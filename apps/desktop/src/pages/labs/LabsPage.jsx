@@ -6,7 +6,7 @@ import {
 import { Link } from 'react-router-dom';
 import { api } from '../../services/api.js';
 import { useAuth } from '../../services/auth.jsx';
-import { useClinic } from '../../hooks/useClinic.js';
+import { useClinic, useDentists } from '../../hooks/useClinic.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { formatDate, formatMoney, humanize, todayISO } from '../../utils/format.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
@@ -21,8 +21,15 @@ import PatientPicker from '../../components/PatientPicker.jsx';
 import DoccureKpiCard from '../../components/ui/DoccureKpiCard.jsx';
 import heroTooth from '../../assets/dental/hero-tooth.svg';
 
-const STATUSES = ['created', 'sent_to_lab', 'in_progress', 'received', 'fitted', 'cancelled'];
-const AWAITING = ['created', 'sent_to_lab', 'in_progress'];
+const LAB_CATEGORIES = [
+  { value: 'dental_lab', label: 'Dental Lab' },
+  { value: 'ct_lab', label: 'CT Lab' },
+  { value: '3d_lab', label: '3D Lab' },
+  { value: 'other_lab', label: 'Other Lab' }
+];
+const LAB_CATEGORY_LABELS = Object.fromEntries(LAB_CATEGORIES.map((c) => [c.value, c.label]));
+const STATUSES = ['pending', 'sent_to_lab', 'processing', 'received', 'completed', 'cancelled'];
+const AWAITING = ['pending', 'sent_to_lab', 'processing'];
 const FALLBACK_WORK_TYPES = [
   'Zirconia crown', 'PFM crown', 'E-max crown', 'Veneer', 'Bridge', 'Complete denture',
   'Partial denture', 'Denture repair', 'Implant abutment', 'Clear aligner', 'Orthodontic retainer',
@@ -30,8 +37,9 @@ const FALLBACK_WORK_TYPES = [
 ];
 
 const EMPTY_ORDER = {
-  patient: null, laboratoryId: '', toothNumber: '', workType: '', sentDate: todayISO(),
-  expectedDate: '', charge: '', notes: '', status: 'created'
+  patient: null, laboratoryId: '', labCategory: 'dental_lab', requestingDentistId: '',
+  toothNumber: '', workType: '', sentDate: todayISO(),
+  expectedDate: '', charge: '', notes: '', status: 'pending'
 };
 const EMPTY_LAB = { name: '', contactPerson: '', phone: '', email: '', address: '', isActive: true };
 
@@ -71,12 +79,14 @@ export default function LabsPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const clinic = useClinic();
+  const dentists = useDentists();
   const labEnabled = clinic.data?.labModuleEnabled !== false;
   const workTypes = clinic.data?.labWorkTypes?.length ? clinic.data.labWorkTypes : FALLBACK_WORK_TYPES;
   const today = todayISO();
 
   const [tab, setTab] = useState('orders');
   const [status, setStatus] = useState('');
+  const [labCategoryFilter, setLabCategoryFilter] = useState('');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState({ key: 'createdAt', order: 'desc' });
 
@@ -86,7 +96,7 @@ export default function LabsPage() {
   const [orderError, setOrderError] = useState(null);
 
   const [editingOrder, setEditingOrder] = useState(null);
-  const [updateForm, setUpdateForm] = useState({ status: 'created', expectedDate: '', deliveredDate: '', charge: '', notes: '' });
+  const [updateForm, setUpdateForm] = useState({ status: 'pending', labCategory: 'dental_lab', expectedDate: '', deliveredDate: '', charge: '', notes: '' });
   const [updateBusy, setUpdateBusy] = useState(false);
   const [updateError, setUpdateError] = useState(null);
 
@@ -132,7 +142,10 @@ export default function LabsPage() {
 
   const sortedRows = useMemo(() => {
     const dir = sort.order === 'asc' ? 1 : -1;
-    return [...orderRows].sort((a, b) => {
+    const filtered = labCategoryFilter
+      ? orderRows.filter((o) => (o.labCategory || 'dental_lab') === labCategoryFilter)
+      : orderRows;
+    return [...filtered].sort((a, b) => {
       const av = a[sort.key];
       const bv = b[sort.key];
       if (av == null && bv == null) return 0;
@@ -144,7 +157,7 @@ export default function LabsPage() {
       }
       return String(av).localeCompare(String(bv)) * dir;
     });
-  }, [orderRows, sort]);
+  }, [orderRows, labCategoryFilter, sort]);
 
   const isOverdue = (order) => AWAITING.includes(order.status) && order.expectedDate && String(order.expectedDate).slice(0, 10) < today;
 
@@ -170,6 +183,8 @@ export default function LabsPage() {
       await api.post('/laboratories/orders', {
         patientId: orderForm.patient.id,
         laboratoryId: orderForm.laboratoryId,
+        labCategory: orderForm.labCategory || 'dental_lab',
+        requestingDentistId: orderForm.requestingDentistId || null,
         toothNumber: orderForm.toothNumber || null,
         workType: orderForm.workType.trim(),
         sentDate: orderForm.sentDate || null,
@@ -192,6 +207,7 @@ export default function LabsPage() {
     setEditingOrder(order);
     setUpdateForm({
       status: order.status,
+      labCategory: order.labCategory || 'dental_lab',
       expectedDate: order.expectedDate ? String(order.expectedDate).slice(0, 10) : '',
       deliveredDate: order.deliveredDate ? String(order.deliveredDate).slice(0, 10) : '',
       charge: String(order.charge ?? ''),
@@ -205,9 +221,10 @@ export default function LabsPage() {
     setUpdateBusy(true);
     try {
       await api.patch(`/laboratories/orders/${editingOrder.id}`, {
+        labCategory: updateForm.labCategory || 'dental_lab',
         status: updateForm.status,
         expectedDate: updateForm.expectedDate || null,
-        deliveredDate: updateForm.status === 'received' || updateForm.status === 'fitted' ? updateForm.deliveredDate || null : null,
+        deliveredDate: updateForm.status === 'received' || updateForm.status === 'completed' ? updateForm.deliveredDate || null : null,
         charge: updateForm.charge === '' ? undefined : Number(updateForm.charge),
         notes: updateForm.notes || null
       });
@@ -298,9 +315,19 @@ export default function LabsPage() {
     },
     {
       key: 'laboratoryName',
-      label: 'Laboratory',
+      label: 'Laboratory & Category',
       sortable: true,
-      render: (r) => <span className="text-[12px] text-slate-600">{r.laboratoryName}</span>
+      render: (r) => (
+        <div>
+          <span className="text-[12px] font-medium text-slate-700">{r.laboratoryName}</span>
+          <p className="text-[10.5px] font-semibold text-[#0a7f8b]">{LAB_CATEGORY_LABELS[r.labCategory] || 'Dental Lab'}</p>
+        </div>
+      )
+    },
+    {
+      key: 'requestingDentistName',
+      label: 'Requesting Dentist',
+      render: (r) => <span className="text-[12px] text-slate-600">{r.requestingDentistName || r.createdByName || '—'}</span>
     },
     {
       key: 'workType',
@@ -482,6 +509,10 @@ export default function LabsPage() {
           labEnabled ? (
             <>
               <TableToolbar search={search} onSearchChange={setSearch} placeholder="Search by order number or patient…">
+                <Select value={labCategoryFilter} onChange={(e) => setLabCategoryFilter(e.target.value)} className="h-9 w-[140px] text-[11.5px]" aria-label="Filter by lab category">
+                  <option value="">All lab types</option>
+                  {LAB_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </Select>
                 <Select value={status} onChange={(e) => setStatus(e.target.value)} className="h-9 w-[140px] text-[11.5px]" aria-label="Filter by order status">
                   <option value="">All statuses</option>
                   {STATUSES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
@@ -569,14 +600,23 @@ export default function LabsPage() {
         <div className="space-y-4">
           <div className="space-y-3">
             <PatientPicker value={orderForm.patient} onChange={(p) => setOrderForm({ ...orderForm, patient: p })} required />
-            <FormRow cols={2}>
+            <FormRow cols={3}>
+              <Select label="Lab type" value={orderForm.labCategory} onChange={(e) => setOrderForm({ ...orderForm, labCategory: e.target.value })}>
+                {LAB_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </Select>
               <Select label="Laboratory" required value={orderForm.laboratoryId} onChange={(e) => setOrderForm({ ...orderForm, laboratoryId: e.target.value })}>
                 <option value="">Select laboratory</option>
                 {activeLabs.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </Select>
+              <Select label="Requesting Dentist" value={orderForm.requestingDentistId} onChange={(e) => setOrderForm({ ...orderForm, requestingDentistId: e.target.value })}>
+                <option value="">Logged-in user / auto</option>
+                {(dentists.data || []).map((d) => <option key={d.id} value={d.id}>{d.fullName || d.full_name}</option>)}
+              </Select>
+            </FormRow>
+            <FormRow cols={2}>
+              <Input label="Work type / test" required list="lab-work-types" value={orderForm.workType} onChange={(e) => setOrderForm({ ...orderForm, workType: e.target.value })} placeholder="e.g. Zirconia crown, CBCT scan, 3D model" hint="Pick a configured work type or type your own." />
               <Input label="Tooth number" maxLength={3} value={orderForm.toothNumber} onChange={(e) => setOrderForm({ ...orderForm, toothNumber: e.target.value })} placeholder="e.g. 36" />
             </FormRow>
-            <Input label="Work type" required list="lab-work-types" value={orderForm.workType} onChange={(e) => setOrderForm({ ...orderForm, workType: e.target.value })} placeholder="e.g. Zirconia crown, denture repair" hint="Pick a configured work type or type your own." />
             <datalist id="lab-work-types">
               {workTypes.map((w) => <option key={w} value={w} />)}
             </datalist>
@@ -591,7 +631,7 @@ export default function LabsPage() {
                 <Input label="Lab charge (₹)" type="number" min="0" step="0.01" value={orderForm.charge} onChange={(e) => setOrderForm({ ...orderForm, charge: e.target.value })} />
               </FormRow>
               <Select label="Status" value={orderForm.status} onChange={(e) => setOrderForm({ ...orderForm, status: e.target.value })}>
-                {STATUSES.filter((s) => s !== 'fitted').map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
+                {STATUSES.filter((s) => s !== 'completed').map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
               </Select>
             </div>
           </div>
@@ -716,19 +756,22 @@ export default function LabsPage() {
             </div>
 
             <div className="space-y-3">
-              <FormRow cols={2}>
+              <FormRow cols={3}>
+                <Select label="Lab type" value={updateForm.labCategory || 'dental_lab'} onChange={(e) => setUpdateForm({ ...updateForm, labCategory: e.target.value })}>
+                  {LAB_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </Select>
                 <Select label="Status" value={updateForm.status} onChange={(e) => setUpdateForm({ ...updateForm, status: e.target.value })}>
                   {STATUSES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
                 </Select>
                 <Input label="Expected date" type="date" value={updateForm.expectedDate} onChange={(e) => setUpdateForm({ ...updateForm, expectedDate: e.target.value })} />
               </FormRow>
-              {(updateForm.status === 'received' || updateForm.status === 'fitted') && (
+              {(updateForm.status === 'received' || updateForm.status === 'completed') && (
                 <Input
                   label="Delivered date"
                   type="date"
                   value={updateForm.deliveredDate}
                   onChange={(e) => setUpdateForm({ ...updateForm, deliveredDate: e.target.value })}
-                  hint={updateForm.status === 'received' ? 'Defaults to today when marked received' : 'When the restoration was fitted'}
+                  hint={updateForm.status === 'received' ? 'Defaults to today when marked received (auto-sends WhatsApp/SMS alert)' : 'When the work/crown was completed'}
                 />
               )}
               <Input label="Lab charge (₹)" type="number" min="0" step="0.01" value={updateForm.charge} onChange={(e) => setUpdateForm({ ...updateForm, charge: e.target.value })} />

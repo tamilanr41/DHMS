@@ -45,7 +45,10 @@ const settingsSchema = z.object({
   toothNumbering: z.enum(['fdi', 'universal', 'palmer']).optional(),
   periodontalChartingEnabled: z.boolean().optional(),
   labWorkTypes: z.array(z.string().trim().min(1).max(80)).min(1).max(40).optional(),
-  backupPreferences: z.record(z.any()).optional()
+  backupPreferences: z.record(z.any()).optional(),
+  gstin: z.string().trim().max(30).nullable().optional(),
+  consultationTaxExempt: z.boolean().optional(),
+  automationConfig: z.record(z.any()).optional()
 });
 
 const COLUMN_MAP = {
@@ -76,9 +79,12 @@ const COLUMN_MAP = {
   toothNumbering: 'tooth_numbering',
   periodontalChartingEnabled: 'periodontal_charting_enabled',
   labWorkTypes: 'lab_work_types',
-  backupPreferences: 'backup_preferences'
+  backupPreferences: 'backup_preferences',
+  gstin: 'gstin',
+  consultationTaxExempt: 'consultation_tax_exempt',
+  automationConfig: 'automation_config'
 };
-const JSON_COLUMNS = new Set(['workingHours', 'defaultPaymentMethods', 'labWorkTypes', 'backupPreferences']);
+const JSON_COLUMNS = new Set(['workingHours', 'defaultPaymentMethods', 'labWorkTypes', 'backupPreferences', 'automationConfig']);
 
 router.patch('/', requirePermission('settings.manage'), asyncHandler(async (req, res) => {
   const body = validate(settingsSchema, req.body);

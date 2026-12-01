@@ -35,6 +35,8 @@ import reportsRoutes from './routes/reports.routes.js';
 import recallsRoutes from './routes/recalls.routes.js';
 import backupsRoutes from './routes/backups.routes.js';
 import auditRoutes from './routes/audit.routes.js';
+import followUpsRoutes from './routes/followUps.routes.js';
+import doctorsRoutes from './routes/doctors.routes.js';
 
 export const logger = pino({
   level: config.env === 'test' ? 'silent' : process.env.LOG_LEVEL || 'info',
@@ -130,6 +132,8 @@ export function createApp() {
   app.use('/api/laboratories', labsRoutes);
   app.use('/api/reports', reportsRoutes);
   app.use('/api/recalls', recallsRoutes);
+  app.use('/api/follow-ups', followUpsRoutes);
+  app.use('/api/doctors', doctorsRoutes);
   app.use('/api/backups', backupsRoutes);
   app.use('/api/audit-logs', auditRoutes);
 

@@ -7,6 +7,7 @@ import { authenticate, requirePermission, requireAnyPermission } from '../middle
 import { requireId } from '../middleware/error.js';
 import { logAudit } from '../services/audit.service.js';
 import { getClinic } from '../services/clinic.service.js';
+import { triggerAutomatedNotification, fmtDateNice } from '../services/messaging.service.js';
 
 const router = Router();
 router.use(authenticate);
@@ -199,6 +200,23 @@ router.post('/', requirePermission('appointments.manage'), asyncHandler(async (r
     entityId: appointment.id,
     details: { appointmentNo: appointment.appointment_no, patientId: body.patientId, date: body.appointmentDate }
   });
+
+  // Auto SMS & WhatsApp booking confirmation
+  const dInfo = await query('SELECT full_name FROM users WHERE id = $1', [body.dentistId]).catch(() => ({ rows: [] }));
+  triggerAutomatedNotification({
+    clinicId,
+    patientId: body.patientId,
+    entityType: 'appointment',
+    entityId: appointment.id,
+    eventType: 'appointment_booked',
+    context: {
+      date: fmtDateNice(body.appointmentDate),
+      time: start.slice(0, 5),
+      dentist: dInfo.rows[0]?.full_name || 'your doctor'
+    },
+    triggeredBy: req.user.id
+  });
+
   res.status(201).json({ data: mapAppointment(appointment) });
 }));
 

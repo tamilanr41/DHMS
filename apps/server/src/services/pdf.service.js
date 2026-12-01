@@ -265,25 +265,38 @@ export async function streamInvoice(invoice, res) {
     ['Mobile', invoice.patient.mobile],
     ['Address', invoice.patient.address]
   ]);
+  const statusDisplay = invoice.status === 'partially_paid'
+    ? 'PARTIALLY PAID (BALANCE DUE)'
+    : invoice.status.replace('_', ' ').toUpperCase();
   const rightEnd = keyValueBlock(doc, PAGE.margin + half + 12, y, half - 12, [
     ['Invoice', invoice.invoiceNo],
     ['Date', fmtDate(invoice.invoiceDate)],
-    ['Status', invoice.status.replace('_', ' ').toUpperCase()],
-    ['Consultation', invoice.consultationNo || '-']
+    ['Status', statusDisplay],
+    ['GSTIN / Tax', clinic.gstin || (toPaise(invoice.taxTotal) > 0n ? 'GST Applicable' : 'Exempt / Non-GST')]
   ]);
   y = Math.max(leftEnd, rightEnd) + 8;
+
+  const CAT_LABELS = { consultation: 'Consultation', treatment: 'Treatment', dental_lab: 'Dental Lab', other: 'Other' };
+  const invoiceRows = (invoice.items || []).map((it) => ({
+    ...it,
+    categoryLabel: CAT_LABELS[it.chargeCategory] || 'Treatment',
+    gstLabel: it.isTaxExempt || Number(it.taxPercent || 0) === 0
+      ? 'Exempt (0%)'
+      : `${Number(it.taxPercent).toFixed(0)}% (${fmtMoney(it.taxAmount || 0)})`
+  }));
 
   y = drawTable(
     doc,
     [
-      { key: 'description', label: 'Description', width: 4 },
-      { key: 'toothNumber', label: 'Tooth', width: 1, align: 'center' },
-      { key: 'quantity', label: 'Qty', width: 0.8, align: 'right', format: 'number' },
-      { key: 'unitPrice', label: 'Rate', width: 1.6, align: 'right', format: 'money' },
-      { key: 'discount', label: 'Disc.', width: 1.4, align: 'right', format: 'money' },
-      { key: 'lineTotal', label: 'Amount', width: 1.8, align: 'right', format: 'money' }
+      { key: 'categoryLabel', label: 'Category', width: 1.4 },
+      { key: 'description', label: 'Description', width: 3.1 },
+      { key: 'toothNumber', label: 'Tooth', width: 0.7, align: 'center' },
+      { key: 'quantity', label: 'Qty', width: 0.6, align: 'right', format: 'number' },
+      { key: 'unitPrice', label: 'Rate', width: 1.3, align: 'right', format: 'money' },
+      { key: 'gstLabel', label: 'GST', width: 1.4, align: 'right' },
+      { key: 'lineTotal', label: 'Amount', width: 1.6, align: 'right', format: 'money' }
     ],
-    invoice.items,
+    invoiceRows,
     y + 14
   );
 
@@ -352,21 +365,31 @@ export async function streamPaymentReceipt({ payment, clinic }, res) {
   const effectiveClinic = clinic || (await getClinic(payment?.clinicId || payment?.clinic_id));
   const doc = newDoc();
   let y = clinicHeader(doc, effectiveClinic, 'Payment Receipt', payment.paymentNo);
-  y = keyValueBlock(doc, PAGE.margin, y, doc.page.width - PAGE.margin * 2, [
+  const kv = [
     ['Patient', payment.patientName],
     ['Patient ID', payment.patientNo],
-    ['Invoice', payment.invoiceNo],
-    ['Receipt no.', payment.paymentNo],
-    ['Date', fmtDateTime(payment.paymentDate)],
-    ['Method', payment.method],
-    ['Reference', payment.transactionRef || '-'],
-    ['Amount received', fmtMoney(payment.amount)]
-  ]);
-  doc.font('Helvetica-Bold').fontSize(14).fillColor(COLORS.navy)
-    .text(`Received: ${fmtMoney(payment.amount)}`, PAGE.margin, y + 16);
+    ['Invoice Reference', payment.invoiceNo],
+    ['Receipt No.', payment.paymentNo],
+    ['Payment Date', fmtDateTime(payment.paymentDate)],
+    ['Payment Mode', payment.method],
+    ['Transaction Ref', payment.transactionRef || '-'],
+    ['Recorded By', payment.recordedByName || 'Front Desk']
+  ];
+  if (payment.invoiceTotal !== undefined) {
+    kv.push(['Total Bill Amount', fmtMoney(payment.invoiceTotal)]);
+    kv.push(['Total Paid To Date', fmtMoney(payment.invoicePaid)]);
+    kv.push(['Remaining Balance', fmtMoney(payment.invoiceRemaining)]);
+  }
+  y = keyValueBlock(doc, PAGE.margin, y, doc.page.width - PAGE.margin * 2, kv);
+  doc.font('Helvetica-Bold').fontSize(14).fillColor('#0f766e')
+    .text(`Amount Received Now: ${fmtMoney(payment.amount)}`, PAGE.margin, y + 16);
+  if (Number(payment.invoiceRemaining || 0) > 0) {
+    doc.font('Helvetica-Bold').fontSize(10.5).fillColor('#b45309')
+      .text(`Remaining Balance Due: ${fmtMoney(payment.invoiceRemaining)}`, PAGE.margin, y + 36);
+  }
   doc.font('Helvetica').fontSize(9).fillColor(COLORS.muted)
-    .text(`Received by ${payment.recordedByName || 'clinic staff'}`, PAGE.margin, y + 38);
-  footerOnEveryPage(doc, clinic);
+    .text(`Recorded receptionist: ${payment.recordedByName || 'Clinic Staff'}`, PAGE.margin, y + 54);
+  footerOnEveryPage(doc, effectiveClinic);
   waitForPdf(doc, res, `${payment.paymentNo}.pdf`);
 }
 
@@ -440,6 +463,146 @@ export async function streamPrescription(prescription, res) {
 
   footerOnEveryPage(doc, clinic);
   waitForPdf(doc, res, `${prescription.prescriptionNo}.pdf`);
+}
+
+/* Section 5.3: Official Printable Consultation Clinical Report (10 ordered sections) */
+export async function streamConsultationReport(consultation, res) {
+  const clinic = await getClinic(consultation.clinicId || consultation.clinic_id);
+  const doc = newDoc();
+  let y = clinicHeader(doc, clinic, 'Clinical Consultation Report', `${consultation.consultationNo}  |  ${fmtDateTime(consultation.visitAt)}`);
+
+  const half = (doc.page.width - PAGE.margin * 2) / 2;
+  const patient = consultation.patient || {};
+  const leftEnd = keyValueBlock(doc, PAGE.margin, y, half - 12, [
+    ['Patient Name', patient.fullName || '-'],
+    ['Patient ID', patient.patientNo || '-'],
+    ['Age / Gender', `${patient.age ?? '-'} yrs / ${patient.gender || '-'}`],
+    ['Mobile', patient.mobile || '-']
+  ]);
+  const rightEnd = keyValueBlock(doc, PAGE.margin + half + 12, y, half - 12, [
+    ['Consultation No', consultation.consultationNo],
+    ['Visit Date', fmtDate(consultation.visitAt)],
+    ['Consultant Doctor', consultation.consultantDoctorName || consultation.dentistName || '-'],
+    ['Treating Dentist', `${consultation.dentistName || '-'} (${consultation.dentistCode || 'DOC'})`]
+  ]);
+  y = Math.max(leftEnd, rightEnd) + 10;
+
+  const ensureSpace = (needed = 65) => {
+    if (y + needed > doc.page.height - 90) {
+      doc.addPage();
+      y = PAGE.margin;
+    }
+  };
+
+  const writeClinicalSection = (title, body) => {
+    if (!body && body !== 0) body = 'No findings recorded';
+    ensureSpace(55);
+    y = sectionTitle(doc, title, y);
+    doc.font('Helvetica').fontSize(9.5).fillColor('#1f2d3d')
+      .text(String(body), PAGE.margin, y, { width: doc.page.width - PAGE.margin * 2 });
+    y = doc.y + 10;
+  };
+
+  // 1. Patient details already printed above; 2. Chief complaints
+  writeClinicalSection('Chief Complaints', consultation.chiefComplaint || '-');
+
+  // 3. Patient history & Allergies
+  const mh = consultation.medicalHistory || {};
+  const histLines = [
+    mh.allergies || patient.allergies ? `Allergies: ${mh.allergies || patient.allergies}` : null,
+    mh.conditions || patient.conditions ? `Medical Conditions: ${mh.conditions || patient.conditions}` : null,
+    mh.medications ? `Previous Medication: ${mh.medications}` : null,
+    mh.dentalHistory || mh.previousTreatments ? `Previous Dental Treatment: ${[mh.dentalHistory, mh.previousTreatments].filter(Boolean).join('; ')}` : null
+  ].filter(Boolean);
+  writeClinicalSection('Patient History', histLines.length ? histLines.join('\n') : 'No significant medical or allergy alerts recorded');
+
+  // 4. Extra Oral Examination
+  writeClinicalSection('Extra Oral Examination', consultation.extraOralExam || 'Within normal limits');
+
+  // 5. Intra Oral Examination
+  writeClinicalSection('Intra Oral Examination', consultation.intraOralExam || consultation.examinationFindings || '-');
+
+  // 6. Diagnosis
+  writeClinicalSection('Diagnosis', consultation.diagnosis || '-');
+
+  // 7. Treatment Plan
+  ensureSpace(70);
+  y = sectionTitle(doc, 'Treatment Plan', y);
+  const planLines = (consultation.planItems || []);
+  if (planLines.length > 0) {
+    y = drawTable(
+      doc,
+      [
+        { key: 'toothNumber', label: 'Tooth', width: 0.9, align: 'center' },
+        { key: 'treatmentName', label: 'Treatment Required', width: 3.6 },
+        { key: 'status', label: 'Status', width: 1.4 },
+        { key: 'total', label: 'Estimated Amount', width: 1.8, align: 'right', format: 'money' }
+      ],
+      planLines,
+      y
+    );
+    y += 10;
+  } else {
+    doc.font('Helvetica').fontSize(9.5).fillColor('#1f2d3d')
+      .text(
+        [
+          consultation.treatmentSummary || consultation.recommendations || '-',
+          consultation.plannedVisits ? `Planned Visits: ${consultation.plannedVisits}` : null,
+          consultation.estimatedAmount ? `Estimated Treatment Amount: ${fmtMoney(consultation.estimatedAmount)}` : null
+        ].filter(Boolean).join('  |  '),
+        PAGE.margin, y, { width: doc.page.width - PAGE.margin * 2 }
+      );
+    y = doc.y + 10;
+  }
+
+  // 8. Prescription
+  ensureSpace(65);
+  y = sectionTitle(doc, 'Prescription', y);
+  const rxItems = consultation.prescriptionItems || [];
+  if (rxItems.length > 0) {
+    y = drawTable(
+      doc,
+      [
+        { key: 'medicineName', label: 'Medicine', width: 2.8 },
+        { key: 'dosage', label: 'Dosage', width: 1.1 },
+        { key: 'frequency', label: 'Frequency', width: 1.3 },
+        { key: 'duration', label: 'Duration', width: 1.1 },
+        { key: 'instructions', label: 'Instructions', width: 2.2 }
+      ],
+      rxItems,
+      y
+    );
+    y += 10;
+  } else {
+    doc.font('Helvetica').fontSize(9.5).fillColor('#1f2d3d').text('No medications prescribed during this visit.', PAGE.margin, y);
+    y = doc.y + 10;
+  }
+
+  // 9. Follow-up Details
+  const fuText = [
+    consultation.followUpDate ? `Next Visit Date: ${fmtDate(consultation.followUpDate)}` : 'Next Visit Date: As required',
+    consultation.followUpInstructions ? `Instructions: ${consultation.followUpInstructions}` : null,
+    consultation.recommendations ? `Post-Care Notes: ${consultation.recommendations}` : null
+  ].filter(Boolean).join('\n');
+  writeClinicalSection('Follow-up Details', fuText);
+
+  // 10. Dentist Name, Dentist ID and Signature
+  ensureSpace(95);
+  const sigY = Math.max(y + 10, doc.page.height - 155);
+  const sig = brandingPath(clinic, 'signature');
+  if (sig) {
+    try {
+      doc.image(sig, doc.page.width - PAGE.margin - 135, sigY, { fit: [120, 46] });
+    } catch {}
+  }
+  doc.moveTo(doc.page.width - PAGE.margin - 175, sigY + 50).lineTo(doc.page.width - PAGE.margin, sigY + 50).lineWidth(0.7).strokeColor(COLORS.muted).stroke();
+  doc.font('Helvetica-Bold').fontSize(9.5).fillColor(COLORS.navy)
+    .text(`Dr. ${consultation.dentistName || clinic.dentistName || 'Attending Dentist'}`, doc.page.width - PAGE.margin - 175, sigY + 55, { width: 175, align: 'center' });
+  doc.font('Helvetica').fontSize(8).fillColor(COLORS.muted)
+    .text(`ID: ${consultation.approvedByRegNo || clinic.dentistRegistrationNo || consultation.dentistCode || '-'}  |  ${consultation.approvedAt ? `Approved: ${fmtDateTime(consultation.approvedAt)}` : 'Digital Clinical Record'}`, doc.page.width - PAGE.margin - 175, sigY + 67, { width: 175, align: 'center' });
+
+  footerOnEveryPage(doc, clinic);
+  waitForPdf(doc, res, `Clinical-Report-${consultation.consultationNo}.pdf`);
 }
 
 export async function streamTreatmentEstimate(plan, res, { userName } = {}) {

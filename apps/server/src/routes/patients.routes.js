@@ -11,6 +11,8 @@ import { requireId } from '../middleware/error.js';
 import { uploadDocument, uploadPatientPhoto, uploadClinicalPhoto, DATA_DIRS } from '../middleware/upload.js';
 import { logAudit } from '../services/audit.service.js';
 import { getClinic } from '../services/clinic.service.js';
+import { triggerAutomatedNotification } from '../services/messaging.service.js';
+import { streamPatientStatement } from '../services/pdf.service.js';
 
 const router = Router();
 router.use(authenticate);
@@ -18,8 +20,13 @@ router.use(authenticate);
 const patientSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(150),
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date of birth must be YYYY-MM-DD').nullable().optional().or(z.literal('')),
+  age: z.preprocess((v) => (v === '' || v === null || v === undefined ? undefined : v), z.coerce.number().int().min(0).max(125).nullable().optional()),
   gender: z.enum(['male', 'female', 'other']).nullable().optional(),
   mobile: z.string().trim().min(7, 'Mobile number is required').max(20).regex(/^[0-9+\-\s()]+$/, 'Invalid mobile number'),
+  chiefComplaint: z.string().trim().max(500).nullable().optional(),
+  consultantDoctorId: z.string().uuid().nullable().optional().or(z.literal('')),
+  defaultVisitType: z.enum(['appointment', 'walk_in']).optional(),
+  checkInNow: z.boolean().optional(),
   alternateMobile: z.string().trim().max(20).regex(/^[0-9+\-\s()]*$/, 'Invalid alternate mobile number').nullable().optional().or(z.literal('')),
   email: z.string().trim().email('Invalid email').max(150).nullable().optional().or(z.literal('')),
   address: z.string().trim().max(500).nullable().optional(),
@@ -78,7 +85,14 @@ router.get('/', requirePermission('patients.view'), asyncHandler(async (req, res
   const countQ = await query(`SELECT count(*) AS total FROM patients p ${whereSql}`, params);
   params.push(limit, offset);
   const { rows } = await query(
-    `SELECT p.*, date_part('year', age(p.dob))::int AS age,
+    `SELECT p.*,
+            COALESCE(
+              date_part('year', age(p.dob))::int,
+              CASE WHEN p.age_at_registration IS NOT NULL
+                   THEN p.age_at_registration + GREATEST(0, date_part('year', age(COALESCE(p.age_recorded_at, p.created_at)))::int)
+                   ELSE NULL END
+            ) AS age,
+            cd.full_name AS consultant_doctor_name,
             COALESCE((SELECT sum(i.outstanding_balance) FROM invoices i
                       WHERE i.patient_id = p.id AND i.status NOT IN ('void','draft')), 0) AS outstanding,
             (SELECT max(c.visit_at) FROM consultations c WHERE c.patient_id = p.id) AS last_visit,
@@ -91,6 +105,7 @@ router.get('/', requirePermission('patients.view'), asyncHandler(async (req, res
                 AND a.status IN ('scheduled','confirmed','checked_in')
               ORDER BY a.appointment_date, a.start_time LIMIT 1) AS next_appointment_time
      FROM patients p
+     LEFT JOIN users cd ON cd.id = p.consultant_doctor_id
      ${whereSql}
      ORDER BY ${sort} ${order} NULLS LAST
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
@@ -106,10 +121,18 @@ router.get('/search', requirePermission('patients.view'), asyncHandler(async (re
   const clinicWhere = req.user?.clinicId ? 'AND clinic_id = $2' : '';
   const searchParams = req.user?.clinicId ? [`%${q}%`, req.user.clinicId] : [`%${q}%`];
   const { rows } = await query(
-    `SELECT id, patient_no, full_name, mobile, dob, gender, photo_file, photo_data
-     FROM patients
-     WHERE (full_name ILIKE $1 OR mobile ILIKE $1 OR patient_no ILIKE $1) ${clinicWhere}
-     ORDER BY is_active DESC, full_name LIMIT 10`,
+    `SELECT p.id, p.patient_no, p.full_name, p.mobile, p.dob, p.gender, p.photo_file, p.photo_data,
+            COALESCE(
+              date_part('year', age(p.dob))::int,
+              CASE WHEN p.age_at_registration IS NOT NULL
+                   THEN p.age_at_registration + GREATEST(0, date_part('year', age(COALESCE(p.age_recorded_at, p.created_at)))::int)
+                   ELSE NULL END
+            ) AS age,
+            (SELECT max(c.visit_at)::date FROM consultations c WHERE c.patient_id = p.id) AS last_visit,
+            COALESCE((SELECT sum(i.outstanding_balance) FROM invoices i WHERE i.patient_id = p.id AND i.status NOT IN ('void','draft')), 0) AS outstanding
+     FROM patients p
+     WHERE (p.full_name ILIKE $1 OR p.mobile ILIKE $1 OR p.patient_no ILIKE $1) ${clinicWhere.replace('clinic_id', 'p.clinic_id')}
+     ORDER BY p.is_active DESC, p.full_name LIMIT 15`,
     searchParams
   );
   res.json({
@@ -119,7 +142,10 @@ router.get('/search', requirePermission('patients.view'), asyncHandler(async (re
       fullName: r.full_name,
       mobile: r.mobile,
       dob: r.dob,
+      age: r.age,
       gender: r.gender,
+      lastVisit: r.last_visit,
+      outstanding: r.outstanding ?? '0',
       hasPhoto: Boolean(r.photo_file || r.photo_data)
     }))
   });
@@ -142,18 +168,24 @@ router.post('/', requirePermission('patients.create'), asyncHandler(async (req, 
     const prefix = clinic.patientPrefix || 'P';
     const { rows: seq } = await client.query(`SELECT nextval('seq_patient') AS n`);
     const patientNo = `${prefix}${String(seq[0].n).padStart(6, '0')}`;
+    const ageVal = body.dob ? null : (body.age !== undefined && body.age !== null ? Number(body.age) : null);
     const { rows } = await client.query(
       `INSERT INTO patients (
-         patient_no, full_name, dob, gender, mobile, email, address, city, state, pincode,
+         patient_no, full_name, dob, age_at_registration, age_recorded_at, gender, mobile,
+         chief_complaint, consultant_doctor_id, default_visit_type,
+         email, address, city, state, pincode,
          blood_group, marital_status, occupation, alternate_mobile,
          id_proof_type, id_proof_number,
          emergency_contact_name, emergency_contact_relation, emergency_contact_phone,
          referred_by, insurance_provider, insurance_policy_no,
          notes, data_consent, data_consent_at, created_by, updated_by, clinic_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$26,$27)
-       RETURNING *`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$31,$32)
+       RETURNING *,
+         COALESCE(date_part('year', age(dob))::int, age_at_registration) AS age`,
       [
-        patientNo, body.fullName, body.dob || null, body.gender || null, body.mobile,
+        patientNo, body.fullName, body.dob || null, ageVal, ageVal !== null ? new Date() : null,
+        body.gender || null, body.mobile,
+        body.chiefComplaint || null, body.consultantDoctorId || null, body.defaultVisitType || 'walk_in',
         body.email || null, body.address || null, body.city || null, body.state || null, body.pincode || null,
         body.bloodGroup || null, body.maritalStatus || null, body.occupation || null, body.alternateMobile || null,
         body.idProofType || null, body.idProofNumber || null,
@@ -163,6 +195,24 @@ router.post('/', requirePermission('patients.create'), asyncHandler(async (req, 
         req.user.id, clinicId
       ]
     );
+
+    // Optional instant walk-in check-in at registration if checkInNow + consultantDoctorId
+    if (body.checkInNow && body.consultantDoctorId) {
+      const today = todayISO();
+      const now = new Date();
+      const startTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:00`;
+      const endMinTotal = now.getHours() * 60 + now.getMinutes() + 30;
+      const endTime = `${String(Math.floor(endMinTotal / 60) % 24).padStart(2, '0')}:${String(endMinTotal % 60).padStart(2, '0')}:00`;
+      const { rows: aSeq } = await client.query(`SELECT nextval('seq_appointment') AS n`);
+      const apptNo = `APT-${String(aSeq[0].n).padStart(6, '0')}`;
+      await client.query(
+        `INSERT INTO appointments (appointment_no, patient_id, dentist_id, consultant_doctor_id, appointment_date, start_time, end_time,
+           appointment_type, reason, booking_source, status, created_by, updated_by, clinic_id)
+         VALUES ($1,$2,$3,$3,$4,$5,$6,'consultation',$7,'walk_in','checked_in',$8,$8,$9)`,
+        [apptNo, rows[0].id, body.consultantDoctorId, today, startTime, endTime, body.chiefComplaint || 'Walk-in visit', req.user.id, clinicId]
+      ).catch(() => {}); // Non-fatal if exact slot conflicts
+    }
+
     return rows[0];
   });
 
@@ -172,6 +222,17 @@ router.post('/', requirePermission('patients.create'), asyncHandler(async (req, 
     entityId: patient.id,
     details: { patientNo: patient.patient_no, name: patient.full_name, duplicateConfirmed: Boolean(dupes.length) }
   });
+
+  // Trigger Automated Welcome SMS/WhatsApp asynchronously
+  triggerAutomatedNotification({
+    clinicId,
+    patientId: patient.id,
+    entityType: 'patient',
+    entityId: patient.id,
+    eventType: 'patient_registered',
+    triggeredBy: req.user.id
+  });
+
   res.status(201).json({ data: mapPatient(patient) });
 }));
 
@@ -258,7 +319,7 @@ router.post('/kiosk-checkin', asyncHandler(async (req, res) => {
     [apptNo, patient.id, dentistId, today, startTime, endTime, body.primaryComplaint || 'Walk-in Dental Checkup', `Queue Token: ${tokenStr}`, req.user?.id || dentistId]
   );
 
-  await query(
+  const { rows } = await query(
     `INSERT INTO appointment_status_history (appointment_id, from_status, to_status, note, changed_by)
      VALUES ($1, NULL, 'checked_in', 'Kiosk Self Check-in', $2)`,
     [apptRows[0].id, req.user?.id || dentistId]
@@ -281,20 +342,39 @@ router.get('/:id', requirePermission('patients.view'), asyncHandler(async (req, 
   const clinicWhere = req.user?.clinicId ? ' AND p.clinic_id = $2' : '';
   const queryParams = req.user?.clinicId ? [id, req.user.clinicId] : [id];
   const { rows } = await query(
-    `SELECT p.*, date_part('year', age(p.dob))::int AS age,
+    `SELECT p.*,
+            COALESCE(
+              date_part('year', age(p.dob))::int,
+              CASE WHEN p.age_at_registration IS NOT NULL
+                   THEN p.age_at_registration + GREATEST(0, date_part('year', age(COALESCE(p.age_recorded_at, p.created_at)))::int)
+                   ELSE NULL END
+            ) AS age,
+            cd.full_name AS consultant_doctor_name,
             COALESCE((SELECT sum(i.outstanding_balance) FROM invoices i
                       WHERE i.patient_id = p.id AND i.status NOT IN ('void','draft')), 0) AS outstanding,
+            COALESCE((SELECT sum(i.total) FROM invoices i
+                      WHERE i.patient_id = p.id AND i.status NOT IN ('void','draft')), 0) AS total_billed,
+            COALESCE((SELECT sum(i.amount_paid) FROM invoices i
+                      WHERE i.patient_id = p.id AND i.status NOT IN ('void','draft')), 0) AS total_paid,
             (SELECT max(visit_at) FROM consultations c WHERE c.patient_id = p.id) AS last_visit,
             (SELECT count(*) FROM consultations c WHERE c.patient_id = p.id)::int AS visit_count,
             (SELECT allergies FROM patient_medical_history h WHERE h.patient_id = p.id AND h.is_current LIMIT 1) AS allergies,
-            (SELECT conditions FROM patient_medical_history h WHERE h.patient_id = p.id AND h.is_current LIMIT 1) AS conditions
-     FROM patients p WHERE p.id = $1${clinicWhere}`,
+            (SELECT conditions FROM patient_medical_history h WHERE h.patient_id = p.id AND h.is_current LIMIT 1) AS conditions,
+            (SELECT f.next_visit_date::text FROM follow_ups f WHERE f.patient_id = p.id AND f.status IN ('pending','missed','rescheduled') ORDER BY f.next_visit_date ASC LIMIT 1) AS next_follow_up_date,
+            (SELECT f.status FROM follow_ups f WHERE f.patient_id = p.id AND f.status IN ('pending','missed','rescheduled') ORDER BY f.next_visit_date ASC LIMIT 1) AS next_follow_up_status
+     FROM patients p
+     LEFT JOIN users cd ON cd.id = p.consultant_doctor_id
+     WHERE p.id = $1${clinicWhere}`,
     queryParams
   );
   if (!rows[0]) throw ApiError.notFound('Patient not found');
   const patient = mapPatient(rows[0]);
   patient.lastVisit = rows[0].last_visit;
   patient.visitCount = rows[0].visit_count;
+  patient.totalBilled = rows[0].total_billed ?? '0';
+  patient.totalPaid = rows[0].total_paid ?? '0';
+  patient.nextFollowUpDate = rows[0].next_follow_up_date || null;
+  patient.nextFollowUpStatus = rows[0].next_follow_up_status || null;
   res.json({ data: patient });
 }));
 
@@ -305,6 +385,7 @@ router.patch('/:id', requirePermission('patients.edit'), asyncHandler(async (req
   const params = [id];
   const map = {
     fullName: 'full_name', dob: 'dob', gender: 'gender', mobile: 'mobile',
+    chiefComplaint: 'chief_complaint', consultantDoctorId: 'consultant_doctor_id', defaultVisitType: 'default_visit_type',
     alternateMobile: 'alternate_mobile', email: 'email',
     address: 'address', city: 'city', state: 'state', pincode: 'pincode',
     bloodGroup: 'blood_group', maritalStatus: 'marital_status', occupation: 'occupation',
@@ -320,6 +401,11 @@ router.patch('/:id', requirePermission('patients.edit'), asyncHandler(async (req
     if (body[key] === undefined) continue;
     params.push(body[key] === '' ? null : body[key]);
     sets.push(`${col} = $${params.length}`);
+  }
+  if (body.age !== undefined && body.age !== null && !body.dob) {
+    params.push(Number(body.age));
+    sets.push(`age_at_registration = $${params.length}`);
+    sets.push(`age_recorded_at = now()`);
   }
   if (body.dataConsent !== undefined) {
     params.push(Boolean(body.dataConsent));
@@ -524,6 +610,177 @@ router.get('/:id/timeline', requirePermission('patients.view'), asyncHandler(asy
     [id]
   );
   res.json({ data: rows });
+}));
+
+/* Section 4.3 Chronological Visit Timeline (newest visit first, collapsed summary + expandable details) */
+router.get('/:id/visit-timeline', requirePermission('patients.view'), asyncHandler(async (req, res) => {
+  const id = requireId(req.params.id, 'Patient');
+  const isClinicViewOnly = req.user.role === 'receptionist';
+
+  const [consults, rxRes, labsRes, invRes, payRes, docsRes] = await Promise.all([
+    query(
+      `SELECT c.*, u.full_name AS treating_dentist_name, cd.full_name AS consultant_doctor_name
+       FROM consultations c
+       JOIN users u ON u.id = c.dentist_id
+       LEFT JOIN users cd ON cd.id = COALESCE(c.consultant_doctor_id, c.dentist_id)
+       WHERE c.patient_id = $1
+       ORDER BY c.visit_at DESC`,
+      [id]
+    ),
+    query(
+      `SELECT p.*, u.full_name AS dentist_name,
+              json_agg(json_build_object(
+                'medicineName', pi.medicine_name, 'dosage', pi.dosage,
+                'frequency', pi.frequency, 'duration', pi.duration, 'instructions', pi.instructions
+              ) ORDER BY pi.sort_order) FILTER (WHERE pi.id IS NOT NULL) AS items
+       FROM prescriptions p
+       JOIN users u ON u.id = p.dentist_id
+       LEFT JOIN prescription_items pi ON pi.prescription_id = p.id
+       WHERE p.patient_id = $1
+       GROUP BY p.id, u.full_name
+       ORDER BY p.prescription_date DESC, p.created_at DESC`,
+      [id]
+    ),
+    query(
+      `SELECT o.*, l.name AS laboratory_name, rd.full_name AS requesting_dentist_name
+       FROM dental_lab_orders o
+       JOIN dental_laboratories l ON l.id = o.laboratory_id
+       LEFT JOIN users rd ON rd.id = COALESCE(o.requesting_dentist_id, o.created_by)
+       WHERE o.patient_id = $1
+       ORDER BY o.created_at DESC`,
+      [id]
+    ),
+    query(
+      `SELECT i.* FROM invoices i WHERE i.patient_id = $1 AND i.status <> 'void' ORDER BY i.invoice_date DESC`,
+      [id]
+    ),
+    query(
+      `SELECT p.*, i.invoice_no, u.full_name AS recorded_by_name
+       FROM payments p JOIN invoices i ON i.id = p.invoice_id LEFT JOIN users u ON u.id = p.recorded_by
+       WHERE p.patient_id = $1 AND p.status = 'completed' ORDER BY p.payment_date DESC`,
+      [id]
+    ),
+    query(
+      `SELECT d.id, d.file_name, d.category, d.notes, d.created_at
+       FROM documents d WHERE d.patient_id = $1 ORDER BY d.created_at DESC`,
+      [id]
+    )
+  ]);
+
+  const timeline = consults.rows.map((c) => {
+    const visitDateStr = new Date(c.visit_at).toISOString().slice(0, 10);
+    const visitInvoices = invRes.rows.filter((i) => i.consultation_id === c.id || String(i.invoice_date).slice(0, 10) === visitDateStr);
+    const visitInvIds = new Set(visitInvoices.map((i) => i.id));
+    const visitPayments = payRes.rows.filter((p) => p.consultation_id === c.id || visitInvIds.has(p.invoice_id) || new Date(p.payment_date).toISOString().slice(0, 10) === visitDateStr);
+    const paidAtVisit = visitPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+    const visitRx = rxRes.rows.filter((r) => r.consultation_id === c.id);
+    const visitLabs = labsRes.rows.filter((l) => l.consultation_id === c.id);
+
+    return {
+      id: c.id,
+      consultationNo: c.consultation_no,
+      visitAt: c.visit_at,
+      visitDate: visitDateStr,
+      consultantDoctorName: c.consultant_doctor_name || c.treating_dentist_name,
+      treatingDentistName: c.treating_dentist_name,
+      chiefComplaint: c.chief_complaint,
+      treatmentDone: c.treatment_summary || c.recommendations || c.diagnosis || 'Consultation',
+      amountPaidAtVisit: paidAtVisit.toFixed(2),
+      nextVisitDate: c.follow_up_date,
+      status: c.status,
+      // Expanded details (reception sees non-clinical summary; clinical roles see complete detail)
+      clinicalRecord: isClinicViewOnly ? null : {
+        extraOralExam: c.extra_oral_exam,
+        intraOralExam: c.intra_oral_exam,
+        examinationFindings: c.examination_findings,
+        diagnosis: c.diagnosis,
+        clinicalNotes: c.clinical_notes,
+        recommendations: c.recommendations,
+        estimatedAmount: c.estimated_amount,
+        plannedVisits: c.planned_visits,
+        approvedByName: c.approved_by_name,
+        approvedAt: c.approved_at
+      },
+      prescriptions: isClinicViewOnly ? [] : visitRx.map((r) => ({
+        id: r.id,
+        prescriptionNo: r.prescription_no,
+        prescriptionDate: r.prescription_date,
+        items: r.items || []
+      })),
+      labOrders: visitLabs.map((l) => ({
+        id: l.id,
+        orderNo: l.order_no,
+        labCategory: l.lab_category,
+        laboratoryName: l.laboratory_name,
+        workType: l.work_type,
+        status: l.status,
+        charge: l.charge
+      })),
+      payments: visitPayments.map((p) => ({
+        id: p.id,
+        paymentNo: p.payment_no,
+        amount: p.amount,
+        method: p.method,
+        transactionRef: p.transaction_ref,
+        paymentDate: p.payment_date,
+        recordedByName: p.recorded_by_name
+      })),
+      invoices: visitInvoices.map((i) => ({
+        id: i.id,
+        invoiceNo: i.invoice_no,
+        total: i.total,
+        amountPaid: i.amount_paid,
+        outstanding: i.outstanding_balance,
+        status: i.status
+      })),
+      documents: docsRes.rows.slice(0, 10)
+    };
+  });
+
+  res.json({ data: timeline });
+}));
+
+/* Document 3 of Section 10.3: Outstanding Statement / Pending Amount PDF */
+router.get('/:id/outstanding-statement.pdf', requireAnyPermission('invoices.view', 'payments.view', 'patients.view'), asyncHandler(async (req, res) => {
+  const id = requireId(req.params.id, 'Patient');
+  const { rows: pRows } = await query('SELECT * FROM patients WHERE id = $1', [id]);
+  const patient = pRows[0];
+  if (!patient) throw ApiError.notFound('Patient not found');
+
+  const clinic = await getClinic(req.user?.clinicId || patient.clinic_id);
+  const [invRes, payRes, credRes] = await Promise.all([
+    query(`SELECT * FROM invoices WHERE patient_id = $1 AND status NOT IN ('void','draft') ORDER BY invoice_date ASC`, [id]),
+    query(`SELECT * FROM payments WHERE patient_id = $1 AND status = 'completed' ORDER BY payment_date ASC`, [id]),
+    query(`SELECT COALESCE(sum(amount - used_amount) FILTER (WHERE status IN ('available','partially_used')),0) AS avail FROM patient_credits WHERE patient_id = $1`, [id])
+  ]);
+
+  const totalInvoiced = invRes.rows.reduce((s, r) => s + Number(r.total || 0), 0);
+  const totalPaid = invRes.rows.reduce((s, r) => s + Number(r.amount_paid || 0), 0);
+  const totalOutstanding = invRes.rows.reduce((s, r) => s + Number(r.outstanding_balance || 0), 0);
+
+  const ledgerRows = [];
+  let running = 0;
+  const events = [
+    ...invRes.rows.map((i) => ({ date: i.invoice_date, kind: 'Invoice', reference: i.invoice_no, debit: Number(i.total), credit: 0 })),
+    ...payRes.rows.map((p) => ({ date: p.payment_date, kind: `Payment (${p.method})`, reference: p.payment_no, debit: 0, credit: Number(p.amount) }))
+  ].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  for (const ev of events) {
+    running = Math.max(0, running + ev.debit - ev.credit);
+    ledgerRows.push({ ...ev, balance: running.toFixed(2) });
+  }
+
+  await streamPatientStatement({
+    patient,
+    clinic,
+    summary: {
+      totalInvoiced: totalInvoiced.toFixed(2),
+      totalPaid: totalPaid.toFixed(2),
+      totalOutstanding: totalOutstanding.toFixed(2),
+      totalCreditsAvailable: Number(credRes.rows[0]?.avail || 0).toFixed(2)
+    },
+    entries: ledgerRows
+  }, res);
 }));
 
 router.get('/:id/appointments', requireAnyPermission('appointments.view', 'patients.view'), asyncHandler(async (req, res) => {
@@ -969,13 +1226,20 @@ router.delete('/:id/photos/:photoId', requirePermission('patients.documents'), a
 }));
 
 async function findDuplicates(body, clinicId = null) {
+  const cleanDigits = String(body.mobile || '').replace(/\D/g, '').slice(-10);
   const { rows } = await query(
-    `SELECT id, patient_no, full_name, mobile, dob, created_at
+    `SELECT id, patient_no, full_name, mobile, dob, gender,
+            COALESCE(date_part('year', age(dob))::int, age_at_registration) AS age,
+            created_at
      FROM patients
      WHERE ($4::uuid IS NULL OR clinic_id = $4)
-       AND (mobile = $1 OR (lower(full_name) = lower($2) AND ($3::date IS NOT NULL AND dob = $3::date)))
+       AND (
+         mobile = $1
+         OR ($5 <> '' AND right(regexp_replace(mobile, '[^0-9]', '', 'g'), 10) = $5 AND lower(full_name) ILIKE $6)
+         OR (lower(full_name) = lower($2) AND (($3::date IS NOT NULL AND dob = $3::date) OR ($7::int IS NOT NULL AND age_at_registration = $7::int)))
+       )
      LIMIT 5`,
-    [body.mobile, body.fullName, body.dob || null, clinicId]
+    [body.mobile, body.fullName, body.dob || null, clinicId, cleanDigits, `%${String(body.fullName || '').split(/\s+/)[0]}%`, body.age ?? null]
   );
   return rows;
 }
@@ -988,9 +1252,13 @@ function mapPatient(r) {
     patientNo: r.patient_no,
     fullName: r.full_name,
     dob: r.dob,
-    age: r.age ?? null,
+    age: r.age ?? r.age_at_registration ?? null,
     gender: r.gender,
     mobile: r.mobile,
+    chiefComplaint: r.chief_complaint || null,
+    consultantDoctorId: r.consultant_doctor_id || null,
+    consultantDoctorName: r.consultant_doctor_name || null,
+    defaultVisitType: r.default_visit_type || 'walk_in',
     alternateMobile: r.alternate_mobile || null,
     email: r.email,
     address: r.address,

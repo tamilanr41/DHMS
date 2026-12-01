@@ -14,6 +14,8 @@ import PatientProfilePage from './pages/patients/PatientProfilePage.jsx';
 import AppointmentsPage from './pages/appointments/AppointmentsPage.jsx';
 import QueuePage from './pages/appointments/QueuePage.jsx';
 import RecallsPage from './pages/recalls/RecallsPage.jsx';
+import FollowUpsPage from './pages/recalls/FollowUpsPage.jsx';
+import DoctorsPage from './pages/doctors/DoctorsPage.jsx';
 import ConsultationsPage from './pages/consultations/ConsultationsPage.jsx';
 import ConsultationWorkspacePage from './pages/consultations/ConsultationWorkspacePage.jsx';
 import DentalChartPage from './pages/chart/DentalChartPage.jsx';
@@ -167,7 +169,9 @@ export default function App() {
 
       <Route path="/appointments" element={<Shell permission="appointments.view"><AppointmentsPage /></Shell>} />
       <Route path="/queue" element={<Shell permission="queue.view"><QueuePage /></Shell>} />
+      <Route path="/follow-ups" element={<Shell permission="appointments.view"><FollowUpsPage /></Shell>} />
       <Route path="/recalls" element={<Shell permission="patients.view"><RecallsPage /></Shell>} />
+      <Route path="/doctors" element={<Shell permission="patients.view"><DoctorsPage /></Shell>} />
 
       <Route path="/consultations" element={<Shell permission="consultations.view"><ConsultationsPage /></Shell>} />
       <Route path="/consultations/:id" element={<Shell permission="consultations.view"><ConsultationWorkspacePage /></Shell>} />

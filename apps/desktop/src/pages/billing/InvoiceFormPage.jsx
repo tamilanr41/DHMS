@@ -3,19 +3,38 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Plus, Trash2, Save, Lock, AlertTriangle, ArrowLeft, ReceiptText,
-  Percent, FileText, CheckCircle2, Sparkles, UserCheck, ShieldCheck
+  Percent, FileText, CheckCircle2, Sparkles, UserCheck, ShieldCheck, FlaskConical, Stethoscope
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useAuth } from '../../services/auth.jsx';
-import { useClinic } from '../../hooks/useClinic.js';
+import { useClinic, useDentists } from '../../hooks/useClinic.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { formatMoney, todayISO } from '../../utils/format.js';
-import { fromPaise, linePaise, totalsPaise } from '../../utils/money.js';
+import { fromPaise, linePaise, toPaise } from '../../utils/money.js';
 import { PageLoader, ErrorState } from '../../components/ui/States.jsx';
 import PatientPicker from '../../components/PatientPicker.jsx';
 import heroTooth from '../../assets/dental/hero-tooth.svg';
 
-const newLine = () => ({ treatmentId: '', description: '', toothNumber: '', quantity: '1', unitPrice: '', discount: '' });
+const CHARGE_CATEGORIES = [
+  { value: 'consultation', label: 'Doctor Consultation Fee' },
+  { value: 'treatment', label: 'Treatment Charges' },
+  { value: 'dental_lab', label: 'Dental Laboratory Charges' },
+  { value: 'other', label: 'Other Charges' }
+];
+
+const newLine = (overrides = {}) => ({
+  treatmentId: '',
+  description: '',
+  toothNumber: '',
+  chargeCategory: 'treatment',
+  isTaxExempt: false,
+  taxPercent: '',
+  labOrderId: null,
+  quantity: '1',
+  unitPrice: '',
+  discount: '',
+  ...overrides
+});
 
 export default function InvoiceFormPage() {
   const navigate = useNavigate();
@@ -23,8 +42,11 @@ export default function InvoiceFormPage() {
   const toast = useToast();
   const { user } = useAuth();
   const clinic = useClinic();
+  const dentists = useDentists();
 
   const [patient, setPatient] = useState(null);
+  const [consultantDoctorId, setConsultantDoctorId] = useState('');
+  const [treatingDentistId, setTreatingDentistId] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(todayISO());
   const [taxPercent, setTaxPercent] = useState('0');
   const [notes, setNotes] = useState('');
@@ -35,7 +57,9 @@ export default function InvoiceFormPage() {
 
   const planId = params.get('fromPlan');
   const patientId = params.get('patientId');
+  const consultationId = params.get('consultationId');
   const canDiscount = ['dentist', 'admin'].includes(user.role);
+  const consultTaxExemptDefault = clinic.data?.consultationTaxExempt !== false;
 
   const treatments = useQuery({
     queryKey: ['treatments'],
@@ -49,6 +73,17 @@ export default function InvoiceFormPage() {
     enabled: Boolean(planId)
   });
 
+  const patientLabs = useQuery({
+    queryKey: ['patient-unbilled-labs', patient?.id],
+    queryFn: async () => (await api.get(`/laboratories/orders?patientId=${patient.id}`)).data,
+    enabled: Boolean(patient?.id) && clinic.data?.labModuleEnabled !== false
+  });
+
+  const unbilledLabs = useMemo(
+    () => (patientLabs.data || []).filter((o) => !o.billedInvoiceId && o.status !== 'cancelled' && Number(o.charge) > 0),
+    [patientLabs.data]
+  );
+
   useEffect(() => {
     if (clinic.data && !taxTouched) {
       setTaxPercent(String(clinic.data.taxEnabled ? Number(clinic.data.taxPercent) : 0));
@@ -60,21 +95,32 @@ export default function InvoiceFormPage() {
     setPatient(plan.data.patient);
     const prefilled = (plan.data.items || [])
       .filter((i) => i.status !== 'cancelled')
-      .map((i) => ({
-        treatmentId: i.treatmentId || '',
-        description: i.treatmentName,
-        toothNumber: i.toothNumber || '',
-        quantity: String(i.quantity),
-        unitPrice: String(i.unitPrice),
-        discount: String(i.discount || 0)
-      }));
+      .map((i) => {
+        const isConsult = /consult/i.test(i.treatmentName || '');
+        return newLine({
+          treatmentId: i.treatmentId || '',
+          description: i.treatmentName,
+          toothNumber: i.toothNumber || '',
+          chargeCategory: isConsult ? 'consultation' : 'treatment',
+          isTaxExempt: isConsult ? consultTaxExemptDefault : false,
+          taxPercent: isConsult && consultTaxExemptDefault ? '0' : '',
+          quantity: String(i.quantity),
+          unitPrice: String(i.unitPrice),
+          discount: String(i.discount || 0)
+        });
+      });
     if (prefilled.length) setLines(prefilled);
-  }, [planId, plan.data]);
+  }, [planId, plan.data, consultTaxExemptDefault]);
 
   useEffect(() => {
     if (planId || !patientId) return;
     api.get(`/patients/${patientId}`)
-      .then((res) => setPatient(res.data))
+      .then((res) => {
+        setPatient(res.data);
+        if (res.data?.consultantDoctorId && !consultantDoctorId) {
+          setConsultantDoctorId(res.data.consultantDoctorId);
+        }
+      })
       .catch((err) => setError(err.message));
   }, [planId, patientId]);
 
@@ -87,16 +133,61 @@ export default function InvoiceFormPage() {
     return [...map.entries()];
   }, [treatments.data]);
 
-  const parsedLines = lines.map((l) => ({
-    ...l,
-    quantityNum: Number(l.quantity || 0),
-    unitPriceNum: Number(l.unitPrice || 0),
-    discountNum: Number(l.discount || 0)
-  }));
-  const totals = totalsPaise(parsedLines, Number(taxPercent || 0));
+  const parsedLines = useMemo(() => {
+    const defaultTax = Number(taxPercent || 0);
+    return lines.map((l) => {
+      const quantityNum = Number(l.quantity || 0);
+      const unitPriceNum = Number(l.unitPrice || 0);
+      const discountNum = Number(l.discount || 0);
+      const effectiveTaxPct = l.isTaxExempt
+        ? 0
+        : l.taxPercent !== '' && l.taxPercent !== null && l.taxPercent !== undefined
+          ? Number(l.taxPercent)
+          : defaultTax;
+      const netPaise = linePaise(quantityNum, unitPriceNum, discountNum);
+      const lineTaxPaise = Math.round((netPaise * toPaise(effectiveTaxPct)) / 10000);
+      return {
+        ...l,
+        quantityNum,
+        unitPriceNum,
+        discountNum,
+        effectiveTaxPct,
+        netPaise,
+        lineTaxPaise
+      };
+    });
+  }, [lines, taxPercent]);
+
+  const totals = useMemo(() => {
+    let subtotal = 0;
+    let discountTotal = 0;
+    let taxTotal = 0;
+    const byCategory = { consultation: 0, treatment: 0, dental_lab: 0, other: 0 };
+    for (const l of parsedLines) {
+      const gross = Math.round((toPaise(l.quantityNum) * toPaise(l.unitPriceNum)) / 100);
+      subtotal += gross;
+      discountTotal += toPaise(l.discountNum);
+      taxTotal += l.lineTaxPaise;
+      byCategory[l.chargeCategory || 'treatment'] = (byCategory[l.chargeCategory || 'treatment'] || 0) + l.netPaise;
+    }
+    const taxable = subtotal - discountTotal;
+    return { subtotal, discountTotal, taxTotal, total: taxable + taxTotal, byCategory };
+  }, [parsedLines]);
 
   const setLine = (idx, patch) => setLines((list) => list.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
   const removeLine = (idx) => setLines((list) => (list.length === 1 ? [newLine()] : list.filter((_, i) => i !== idx)));
+
+  const onCategoryChange = (idx, category) => {
+    if (category === 'consultation') {
+      setLine(idx, {
+        chargeCategory: category,
+        isTaxExempt: consultTaxExemptDefault,
+        taxPercent: consultTaxExemptDefault ? '0' : lines[idx].taxPercent
+      });
+    } else {
+      setLine(idx, { chargeCategory: category, isTaxExempt: false });
+    }
+  };
 
   const onTreatmentChange = (idx, value) => {
     const treatment = (treatments.data || []).find((t) => t.id === value);
@@ -104,12 +195,37 @@ export default function InvoiceFormPage() {
       setLine(idx, { treatmentId: '', description: '' });
       return;
     }
+    const isConsult = /consult/i.test(treatment.category || '') || /consult/i.test(treatment.name || '');
+    const isLab = /lab|crown|denture|scan|cbct|xray/i.test(treatment.category || '');
+    const cat = isConsult ? 'consultation' : isLab ? 'dental_lab' : 'treatment';
     setLine(idx, {
       treatmentId: treatment.id,
       description: treatment.name,
       unitPrice: String(treatment.defaultPrice ?? ''),
+      chargeCategory: cat,
+      isTaxExempt: cat === 'consultation' ? consultTaxExemptDefault : false,
+      taxPercent: cat === 'consultation' && consultTaxExemptDefault ? '0' : lines[idx].taxPercent,
       discount: canDiscount ? lines[idx].discount : ''
     });
+  };
+
+  const importUnbilledLabs = () => {
+    const existingIds = new Set(lines.map((l) => l.labOrderId).filter(Boolean));
+    const toAdd = unbilledLabs.filter((o) => !existingIds.has(o.id));
+    if (!toAdd.length) return toast.info('All unbilled lab orders are already added.');
+    const mapped = toAdd.map((o) => newLine({
+      description: `${o.workType} · ${o.laboratoryName}`,
+      toothNumber: o.toothNumber || '',
+      chargeCategory: 'dental_lab',
+      labOrderId: o.id,
+      unitPrice: String(o.charge),
+      isTaxExempt: false
+    }));
+    setLines((curr) => {
+      const nonBlank = curr.filter((l) => l.description.trim() || Number(l.unitPrice || 0) > 0);
+      return [...nonBlank, ...mapped];
+    });
+    toast.success(`Imported ${mapped.length} lab charge(s)`);
   };
 
   const submit = async (finalize) => {
@@ -126,6 +242,9 @@ export default function InvoiceFormPage() {
     try {
       const res = await api.post('/invoices', {
         patientId: patient.id,
+        consultationId: consultationId || null,
+        consultantDoctorId: consultantDoctorId || null,
+        treatingDentistId: treatingDentistId || null,
         invoiceDate,
         notes: notes || null,
         taxPercent: Number(taxPercent || 0),
@@ -134,6 +253,12 @@ export default function InvoiceFormPage() {
           treatmentId: l.treatmentId || null,
           description: l.description.trim(),
           toothNumber: l.toothNumber ? String(l.toothNumber).trim() : null,
+          chargeCategory: l.chargeCategory || 'treatment',
+          isTaxExempt: Boolean(l.isTaxExempt),
+          taxPercent: l.effectiveTaxPct,
+          doctorId: treatingDentistId || null,
+          consultantDoctorId: consultantDoctorId || null,
+          labOrderId: l.labOrderId || null,
           quantity: l.quantityNum,
           unitPrice: l.unitPriceNum,
           discount: l.discountNum || 0
@@ -204,10 +329,51 @@ export default function InvoiceFormPage() {
             <div className="space-y-4">
               <PatientPicker
                 value={patient}
-                onChange={setPatient}
+                onChange={(p) => {
+                  setPatient(p);
+                  if (p?.consultantDoctorId && !consultantDoctorId) {
+                    setConsultantDoctorId(p.consultantDoctorId);
+                  }
+                }}
                 required
                 hint="Select existing patient from the clinic register or create a new profile."
               />
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <Stethoscope size={13} className="text-[#0a7f8b]" />
+                    Consultant Doctor (Initial Checkup)
+                  </label>
+                  <select
+                    value={consultantDoctorId}
+                    onChange={(e) => setConsultantDoctorId(e.target.value)}
+                    className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                  >
+                    <option value="">Select consultant doctor…</option>
+                    {(dentists.data || []).map((d) => (
+                      <option key={d.id} value={d.id}>{d.fullName || d.full_name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <UserCheck size={13} className="text-[#0a7f8b]" />
+                    Treating Dentist (Procedure)
+                  </label>
+                  <select
+                    value={treatingDentistId}
+                    onChange={(e) => setTreatingDentistId(e.target.value)}
+                    className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                  >
+                    <option value="">Select treating dentist…</option>
+                    {(dentists.data || []).map((d) => (
+                      <option key={d.id} value={d.id}>{d.fullName || d.full_name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -225,9 +391,9 @@ export default function InvoiceFormPage() {
 
                 <div>
                   <label className="mb-1.5 flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <span>Tax Percent (%)</span>
+                    <span>Default Tax Percent (%)</span>
                     <span className="text-[10.5px] font-medium text-slate-400">
-                      {clinic.data?.taxEnabled ? `Default: ${clinic.data.taxPercent}%` : 'Tax disabled'}
+                      {consultTaxExemptDefault ? 'Doctor consultation 0% Exempt' : (clinic.data?.taxEnabled ? `Default: ${clinic.data.taxPercent}%` : 'Tax disabled')}
                     </span>
                   </label>
                   <div className="relative">
@@ -250,29 +416,41 @@ export default function InvoiceFormPage() {
 
           {/* Card 2: Dental Procedure Line Items */}
           <div className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-xs backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <ReceiptText size={16} className="text-[#0a7f8b]" />
                 <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                  Dental Procedures &amp; Fee Breakdown
+                  Charges Breakdown (Consultation, Treatment, Lab &amp; Other)
                 </h3>
                 <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-black text-[#0a7f8b] border border-teal-200/60 dark:bg-teal-950/60">
                   {parsedLines.length} item{parsedLines.length === 1 ? '' : 's'}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setLines((l) => [...l, newLine()])}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-black text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900 transition shadow-2xs cursor-pointer"
-              >
-                <Plus size={14} className="stroke-[2.5]" />
-                Add Procedure
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {unbilledLabs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={importUnbilledLabs}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-black text-amber-800 hover:bg-amber-100 transition cursor-pointer"
+                  >
+                    <FlaskConical size={13} />
+                    Import Lab Charges ({unbilledLabs.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setLines((l) => [...l, newLine()])}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-black text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900 transition shadow-2xs cursor-pointer"
+                >
+                  <Plus size={14} className="stroke-[2.5]" />
+                  Add Charge Item
+                </button>
+              </div>
             </div>
 
             <div className="space-y-3">
               {parsedLines.map((line, idx) => {
-                const lineTotal = linePaise(line.quantityNum, line.unitPriceNum, line.discountNum);
+                const lineTotal = line.netPaise + line.lineTaxPaise;
                 return (
                   <div
                     key={idx}
@@ -281,15 +459,24 @@ export default function InvoiceFormPage() {
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12 items-start">
                       {/* Procedure Selector & Description */}
                       <div className="md:col-span-5 space-y-1.5">
-                        <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                          Treatment / Service
-                        </label>
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                            Charge Category &amp; Item
+                          </label>
+                          <select
+                            value={line.chargeCategory}
+                            onChange={(e) => onCategoryChange(idx, e.target.value)}
+                            className="rounded-lg border border-teal-200 bg-teal-50/70 px-2 py-0.5 text-[10.5px] font-bold text-[#0a7f8b] focus:outline-none"
+                          >
+                            {CHARGE_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                          </select>
+                        </div>
                         <select
                           value={line.treatmentId}
                           onChange={(e) => onTreatmentChange(idx, e.target.value)}
                           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
                         >
-                          <option value="">Custom Dental Procedure…</option>
+                          <option value="">Custom Charge / Consultation / Lab…</option>
                           {grouped.map(([category, list]) => (
                             <optgroup key={category} label={category}>
                               {list.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -306,16 +493,16 @@ export default function InvoiceFormPage() {
                       </div>
 
                       {/* Tooth Number */}
-                      <div className="md:col-span-2 space-y-1.5">
+                      <div className="md:col-span-1 space-y-1.5">
                         <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                          Tooth #
+                          Tooth
                         </label>
                         <input
                           value={line.toothNumber}
                           maxLength={3}
-                          placeholder="e.g. 18 / 36"
+                          placeholder="36"
                           onChange={(e) => setLine(idx, { toothNumber: e.target.value })}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold font-mono text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white text-center"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold font-mono text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white text-center"
                         />
                       </div>
 
@@ -337,7 +524,7 @@ export default function InvoiceFormPage() {
                       {/* Unit Price */}
                       <div className="md:col-span-2 space-y-1.5">
                         <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                          Unit Price (₹)
+                          Amount (₹)
                         </label>
                         <input
                           type="number"
@@ -351,9 +538,9 @@ export default function InvoiceFormPage() {
                       </div>
 
                       {/* Line Discount */}
-                      <div className="md:col-span-2 space-y-1.5">
+                      <div className="md:col-span-1 space-y-1.5">
                         <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                          Disc. (₹)
+                          Disc
                         </label>
                         <input
                           type="number"
@@ -363,22 +550,53 @@ export default function InvoiceFormPage() {
                           disabled={!canDiscount}
                           title={!canDiscount ? 'Discounts require dentist or administrator authorization' : undefined}
                           onChange={(e) => setLine(idx, { discount: e.target.value })}
-                          placeholder="0.00"
-                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold tabular-nums text-amber-700 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400 text-right disabled:opacity-50"
+                          placeholder="0"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold tabular-nums text-amber-700 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400 text-right disabled:opacity-50"
+                        />
+                      </div>
+
+                      {/* Per-line GST % */}
+                      <div className="md:col-span-2 space-y-1.5">
+                        <label className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                          <span>GST %</span>
+                          <label className="inline-flex items-center gap-1 cursor-pointer text-[10px] font-semibold text-emerald-700">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(line.isTaxExempt)}
+                              onChange={(e) => setLine(idx, { isTaxExempt: e.target.checked, taxPercent: e.target.checked ? '0' : '' })}
+                              className="h-3 w-3 rounded text-emerald-600"
+                            />
+                            Exempt
+                          </label>
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.01"
+                          disabled={Boolean(line.isTaxExempt)}
+                          value={line.isTaxExempt ? '0' : (line.taxPercent !== '' ? line.taxPercent : taxPercent)}
+                          onChange={(e) => setLine(idx, { taxPercent: e.target.value, isTaxExempt: false })}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold tabular-nums text-slate-800 focus:border-[#0a7f8b] focus:outline-none disabled:bg-emerald-50/70 disabled:text-emerald-700 text-right"
                         />
                       </div>
                     </div>
 
                     {/* Bottom Row of Line: Line Total & Delete */}
                     <div className="flex items-center justify-between border-t border-slate-200/60 pt-2.5 dark:border-slate-700/60">
-                      <div className="text-[11px] text-slate-400 font-medium">
-                        {line.toothNumber ? `Tooth #${line.toothNumber} · ` : ''}
-                        {line.quantityNum > 1 ? `${line.quantityNum} × ${formatMoney(line.unitPriceNum)}` : ''}
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 font-medium">
+                        {line.isTaxExempt ? (
+                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">GST Exempt (0%)</span>
+                        ) : (
+                          <span>GST {line.effectiveTaxPct}% (+{formatMoney(fromPaise(line.lineTaxPaise))})</span>
+                        )}
+                        {line.toothNumber ? <span>· Tooth #{line.toothNumber}</span> : null}
+                        {line.quantityNum > 1 ? <span>· {line.quantityNum} × {formatMoney(line.unitPriceNum)}</span> : null}
                       </div>
 
                       <div className="flex items-center gap-3">
                         <div className="text-right">
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1.5">Net Line:</span>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1.5">Line Total:</span>
                           <span className="text-sm font-black text-slate-900 dark:text-white tabular-nums">
                             {formatMoney(fromPaise(lineTotal))}
                           </span>
@@ -399,7 +617,7 @@ export default function InvoiceFormPage() {
               })}
             </div>
             <p className="text-[11px] text-slate-400 font-medium leading-relaxed">
-              Totals are recalculating dynamically and verified on the server. {canDiscount ? 'Discounts are recorded per procedure line.' : 'Discounts require clinical administrator clearance.'}
+              Doctor consultation fees are GST-exempt by default; dental treatments, lab charges, and taxable items calculate GST per line. {canDiscount ? 'Discounts are recorded per procedure line.' : 'Discounts require clinical administrator clearance.'}
             </p>
           </div>
 
@@ -413,7 +631,7 @@ export default function InvoiceFormPage() {
               maxLength={1000}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Tooth #36 RCT completed. Crown placement due in 7 days. UPI / Card payments accepted at reception."
+              placeholder="e.g. Tooth #36 RCT completed. Crown placement due in 7 days. Partial or full UPI / Card / Cash payments accepted at reception."
               className="w-full rounded-2xl border border-slate-200 bg-white p-3 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
             />
           </div>
@@ -425,15 +643,39 @@ export default function InvoiceFormPage() {
             <div className="mb-4 flex items-center justify-between border-b border-teal-100 pb-3 dark:border-slate-800">
               <span className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                 <ReceiptText size={15} className="text-[#0a7f8b]" />
-                Financial Breakdown
+                Separate Fee &amp; GST Summary
               </span>
               <span className="rounded-full bg-teal-100/80 px-2 py-0.5 text-[10px] font-black text-[#0a7f8b] dark:bg-teal-950/80 dark:text-teal-300">
                 Auto-Calc
               </span>
             </div>
 
-            <dl className="space-y-2.5 text-xs font-semibold">
-              <div className="flex justify-between">
+            <dl className="space-y-2 text-xs font-semibold">
+              {totals.byCategory.consultation > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">Doctor Consultation Fee</dt>
+                  <dd className="tabular-nums text-slate-800 font-bold">{formatMoney(fromPaise(totals.byCategory.consultation))}</dd>
+                </div>
+              )}
+              {totals.byCategory.treatment > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">Treatment Charges</dt>
+                  <dd className="tabular-nums text-slate-800 font-bold">{formatMoney(fromPaise(totals.byCategory.treatment))}</dd>
+                </div>
+              )}
+              {totals.byCategory.dental_lab > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">Dental Lab Charges</dt>
+                  <dd className="tabular-nums text-slate-800 font-bold">{formatMoney(fromPaise(totals.byCategory.dental_lab))}</dd>
+                </div>
+              )}
+              {totals.byCategory.other > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">Other Charges</dt>
+                  <dd className="tabular-nums text-slate-800 font-bold">{formatMoney(fromPaise(totals.byCategory.other))}</dd>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-teal-100/70 pt-2">
                 <dt className="text-slate-500">Gross Subtotal</dt>
                 <dd className="tabular-nums text-slate-900 dark:text-white font-bold">{formatMoney(fromPaise(totals.subtotal))}</dd>
               </div>
@@ -442,7 +684,7 @@ export default function InvoiceFormPage() {
                 <dd className="tabular-nums text-amber-600 dark:text-amber-400 font-bold">− {formatMoney(fromPaise(totals.discountTotal))}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500">Clinic Tax ({Number(taxPercent || 0).toFixed(2)}%)</dt>
+                <dt className="text-slate-500">Total GST (Per-line)</dt>
                 <dd className="tabular-nums text-slate-900 dark:text-white font-bold">{formatMoney(fromPaise(totals.taxTotal))}</dd>
               </div>
             </dl>

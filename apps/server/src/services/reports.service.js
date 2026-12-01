@@ -449,6 +449,37 @@ const REPORTS = {
       { key: 'reference', label: 'Reference' },
       { key: 'performed_by', label: 'By' }
     ]
+  },
+  'doctor-wise-financial': {
+    title: 'Doctor-wise consultation & financial summary',
+    permission: 'reports.financial',
+    run: ({ start, end, user }) => query(
+      `SELECT u.full_name AS doctor,
+              count(DISTINCT c.id)::int AS consultations,
+              count(DISTINCT c.patient_id)::int AS unique_patients,
+              COALESCE(sum(ii.line_total) FILTER (WHERE ii.charge_category = 'consultation'), 0) AS consultation_fees,
+              COALESCE(sum(ii.line_total) FILTER (WHERE ii.charge_category <> 'consultation'), 0) AS treatment_charges,
+              COALESCE(sum(CASE WHEN i.total > 0 THEN (ii.line_total / i.total) * i.amount_paid ELSE 0 END), 0) AS collected,
+              COALESCE(sum(CASE WHEN i.total > 0 THEN (ii.line_total / i.total) * i.outstanding_balance ELSE 0 END), 0) AS outstanding
+       FROM users u
+       JOIN roles r ON r.id = u.role_id
+       LEFT JOIN consultations c ON (c.dentist_id = u.id OR c.consultant_doctor_id = u.id) AND c.visit_at::date BETWEEN $1 AND $2
+       LEFT JOIN invoice_items ii ON ii.doctor_id = u.id
+       LEFT JOIN invoices i ON i.id = ii.invoice_id AND i.status NOT IN ('void','draft') AND i.invoice_date BETWEEN $1 AND $2
+       WHERE r.code = 'dentist' ${clinicWhere(user, 'u.clinic_id')}
+       GROUP BY u.id, u.full_name
+       ORDER BY u.full_name`,
+      [start, end]
+    ),
+    columns: [
+      { key: 'doctor', label: 'Dentist' },
+      { key: 'consultations', label: 'Consultations', format: 'int' },
+      { key: 'unique_patients', label: 'Patients', format: 'int' },
+      { key: 'consultation_fees', label: 'Consult Fees', format: money },
+      { key: 'treatment_charges', label: 'Treatment Charges', format: money },
+      { key: 'collected', label: 'Collected', format: money },
+      { key: 'outstanding', label: 'Outstanding', format: money }
+    ]
   }
 };
 

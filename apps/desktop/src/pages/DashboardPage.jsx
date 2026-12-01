@@ -23,6 +23,7 @@ import { EmptyState, ErrorState, PageLoader, Spinner } from '../components/ui/St
 import PatientAvatar from '../components/PatientAvatar.jsx';
 import PatientTypeBadge from '../components/PatientTypeBadge.jsx';
 import DoccureKpiCard from '../components/ui/DoccureKpiCard.jsx';
+import ReceptionExpressDashboard from '../components/ReceptionExpressDashboard.jsx';
 import heroTooth from '../assets/dental/hero-tooth.svg';
 import revenueCoinsTooth from '../assets/dental/revenue-coins-tooth.svg';
 import cleaningTooth from '../assets/dental/cleaning-tooth.svg';
@@ -59,6 +60,7 @@ export default function DashboardPage() {
   const today = todayISO();
 
   // State
+  const [expressMode, setExpressMode] = useState(user?.role === 'receptionist');
   const [statsPeriod, setStatsPeriod] = useState('week'); // 'week' | 'month'
   const [selectedDayIndex, setSelectedDayIndex] = useState(3);
   const [upcomingDayTab, setUpcomingDayTab] = useState(0); // 0 | 1 | 2
@@ -342,6 +344,17 @@ export default function DashboardPage() {
   if (isLoading) return <PageLoader label="Loading ZhanX Dental Command Center…" />;
   if (error) return <ErrorState error={error} onRetry={refetch} />;
 
+  if (expressMode) {
+    return (
+      <ReceptionExpressDashboard
+        dashboardData={data}
+        schedule={schedule}
+        queueList={queueList}
+        onSwitchFullView={() => setExpressMode(false)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6 animate-fade-in pb-12">
       {/* ── Top Hero Card ────────────────────────────────────────────── */}
@@ -368,6 +381,14 @@ export default function DashboardPage() {
               <Link to="/dental-chart" className="btn-glass">
                 <ToothIcon size={15} /> Dental Chart
               </Link>
+              <button
+                type="button"
+                onClick={() => setExpressMode(true)}
+                className="btn-glass"
+                title="Switch to 7-Item Express Reception Desk Mode"
+              >
+                <Users size={14} /> Express Reception View
+              </button>
               <button
                 type="button"
                 onClick={() => refetch()}

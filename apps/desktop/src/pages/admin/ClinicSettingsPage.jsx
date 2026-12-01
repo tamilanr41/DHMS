@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Save, Upload, Image as ImageIcon, PenTool, Plus, Pencil, Stethoscope, Settings2, CreditCard, Building2,
-  CheckCircle2, Clock, FlaskConical, Percent, Search
+  CheckCircle2, Clock, FlaskConical, Percent, Search, MessageSquare, Send, RefreshCw
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useClinic, useBrandImage } from '../../hooks/useClinic.js';
 import { useToast } from '../../components/ui/Toast.jsx';
-import { formatMoney } from '../../utils/format.js';
+import { formatDateTime, formatMoney, humanize } from '../../utils/format.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -70,6 +70,29 @@ export default function ClinicSettingsPage() {
       labModuleEnabled: Boolean(c.labModuleEnabled),
       taxEnabled: Boolean(c.taxEnabled),
       taxPercent: String(c.taxPercent ?? 0),
+      gstin: c.gstin || '',
+      consultationTaxExempt: c.consultationTaxExempt !== false,
+      automationConfig: {
+        enabled: true,
+        whatsappEnabled: true,
+        smsEnabled: true,
+        provider: 'smart_gateway',
+        webhookUrl: '',
+        apiKey: '',
+        whatsappPhoneId: '',
+        smsSenderId: 'ZHANXD',
+        autoOnPatientRegister: true,
+        autoOnAppointmentBook: true,
+        autoOnAppointmentReminder: true,
+        autoOnFollowUpReminder: true,
+        autoOnConsultationComplete: true,
+        autoOnPaymentReceived: true,
+        autoOnLabReceived: true,
+        autoOnInvoiceDue: true,
+        simpleReceptionLabels: true,
+        tamilReceptionLabels: false,
+        ...(c.automationConfig || {})
+      },
       recallMonths: String(c.recallMonths ?? 6),
       toothNumbering: c.toothNumbering || 'fdi',
       periodontalChartingEnabled: c.periodontalChartingEnabled !== false,
@@ -87,7 +110,29 @@ export default function ClinicSettingsPage() {
     enabled: tab === 'services'
   });
 
+  const automationLogs = useQuery({
+    queryKey: ['automation-logs'],
+    queryFn: async () => (await api.get('/reminders/automation/logs?pageSize=50')).data,
+    enabled: tab === 'automation'
+  });
+
+  const [sweepBusy, setSweepBusy] = useState(false);
+
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const setAuto = (patch) => setForm((f) => ({ ...f, automationConfig: { ...(f.automationConfig || {}), ...patch } }));
+
+  const triggerSweep = async () => {
+    setSweepBusy(true);
+    try {
+      const res = await api.post('/reminders/automation/sweep', {});
+      toast.success(`Automation sweep complete · ${res.data?.sent ?? 0} messages queued`);
+      automationLogs.refetch();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSweepBusy(false);
+    }
+  };
 
   const save = async () => {
     if (saving) return;
@@ -122,6 +167,9 @@ export default function ClinicSettingsPage() {
         labModuleEnabled: form.labModuleEnabled,
         taxEnabled: form.taxEnabled,
         taxPercent: Number(form.taxPercent || 0),
+        gstin: form.gstin?.trim() || null,
+        consultationTaxExempt: Boolean(form.consultationTaxExempt),
+        automationConfig: form.automationConfig,
         defaultPaymentMethods: methods,
         recallMonths: Number(form.recallMonths || 6),
         toothNumbering: form.toothNumbering,
@@ -142,7 +190,7 @@ export default function ClinicSettingsPage() {
   useEffect(() => {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        if (!form || !['general', 'clinical', 'billing'].includes(tab)) return;
+        if (!form || !['general', 'clinical', 'billing', 'automation'].includes(tab)) return;
         e.preventDefault();
         save();
       }
@@ -330,7 +378,8 @@ export default function ClinicSettingsPage() {
             tabs={[
               { value: 'general', label: 'General', icon: Building2 },
               { value: 'clinical', label: 'Clinical', icon: Stethoscope },
-              { value: 'billing', label: 'Billing & tax', icon: CreditCard },
+              { value: 'billing', label: 'Billing & GST', icon: CreditCard },
+              { value: 'automation', label: 'SMS & WhatsApp', icon: MessageSquare },
               { value: 'branding', label: 'Branding', icon: ImageIcon },
               { value: 'services', label: 'Services', icon: Settings2 }
             ]}
@@ -432,20 +481,191 @@ export default function ClinicSettingsPage() {
 
           {tab === 'billing' && (
             <div className="space-y-4">
-              <FormRow cols={3}>
+              <FormRow cols={4}>
                 <Input label="Invoice prefix" value={form.invoicePrefix} onChange={(e) => set({ invoicePrefix: e.target.value })} />
                 <Input label="Patient prefix" value={form.patientPrefix} onChange={(e) => set({ patientPrefix: e.target.value })} />
                 <Input label="Prescription prefix" value={form.prescriptionPrefix} onChange={(e) => set({ prescriptionPrefix: e.target.value })} />
+                <Input label="Clinic GSTIN" value={form.gstin} onChange={(e) => set({ gstin: e.target.value.toUpperCase() })} placeholder="e.g. 33AAACZ1234F1Z5" hint="Printed on tax invoices when applicable" />
               </FormRow>
-              <div className="rounded-md border border-line p-3">
-                <Checkbox label="Apply tax on invoices" checked={form.taxEnabled} onChange={(e) => set({ taxEnabled: e.target.checked })} />
-                <div className="mt-3 max-w-xs">
-                  <Input label="Tax percent" type="number" min="0" max="100" step="0.01" value={form.taxPercent} onChange={(e) => set({ taxPercent: e.target.value })} disabled={!form.taxEnabled} />
+              <div className="rounded-md border border-line p-4 space-y-3">
+                <div className="flex flex-wrap items-center gap-6">
+                  <Checkbox label="Apply default GST on taxable procedures & lab items" checked={form.taxEnabled} onChange={(e) => set({ taxEnabled: e.target.checked })} />
+                  <Checkbox label="Exempt doctor consultation fees from GST (0%)" checked={form.consultationTaxExempt} onChange={(e) => set({ consultationTaxExempt: e.target.checked })} />
                 </div>
-                <p className="mt-2 text-[11px] text-slate-500">New invoices default to this rate. Each invoice stores the tax rate used at the time it was raised.</p>
+                <div className="max-w-xs">
+                  <Input label="Default GST percent (%)" type="number" min="0" max="100" step="0.01" value={form.taxPercent} onChange={(e) => set({ taxPercent: e.target.value })} disabled={!form.taxEnabled} />
+                </div>
+                <p className="text-[11px] text-slate-500">Doctor consultation fees stay GST-exempt (0%) by default. Individual invoice lines allow overriding GST % per treatment or dental lab charge.</p>
               </div>
               <Input label="Payment methods" value={form.paymentMethodsText} onChange={(e) => set({ paymentMethodsText: e.target.value })} hint="Comma separated. These appear when collecting payments." />
               <Textarea label="Receipt footer" rows={2} value={form.receiptFooter} onChange={(e) => set({ receiptFooter: e.target.value })} hint="Printed at the bottom of invoices and receipts" />
+            </div>
+          )}
+
+          {tab === 'automation' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200/80 bg-teal-50/60 p-4">
+                <div>
+                  <h3 className="text-sm font-bold text-[#08636d]">Full SMS &amp; WhatsApp Automation Engine</h3>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    Automatically dispatches WhatsApp &amp; SMS alerts on patient registration, appointment booking, reminders, consultation completion, payment receipts (with remaining balance), lab ready, and overdue follow-ups.
+                  </p>
+                </div>
+                <Button size="sm" variant="accent" icon={Send} loading={sweepBusy} onClick={triggerSweep}>
+                  Run Reminder Sweep Now
+                </Button>
+              </div>
+
+              <div className="rounded-xl border border-line p-4 space-y-4">
+                <div className="flex flex-wrap items-center gap-6">
+                  <Checkbox
+                    label="Enable automated messaging"
+                    checked={Boolean(form.automationConfig?.enabled)}
+                    onChange={(e) => setAuto({ enabled: e.target.checked })}
+                  />
+                  <Checkbox
+                    label="WhatsApp channel"
+                    checked={Boolean(form.automationConfig?.whatsappEnabled)}
+                    onChange={(e) => setAuto({ whatsappEnabled: e.target.checked })}
+                  />
+                  <Checkbox
+                    label="SMS channel"
+                    checked={Boolean(form.automationConfig?.smsEnabled)}
+                    onChange={(e) => setAuto({ smsEnabled: e.target.checked })}
+                  />
+                </div>
+
+                <FormRow cols={3}>
+                  <Select
+                    label="Gateway Provider"
+                    value={form.automationConfig?.provider || 'smart_gateway'}
+                    onChange={(e) => setAuto({ provider: e.target.value })}
+                    hint="Use Built-in Smart Gateway to log & queue immediately or plug in live API keys."
+                  >
+                    <option value="smart_gateway">Built-in Smart Gateway (Zero-Config + Logs)</option>
+                    <option value="fast2sms">Fast2SMS (India SMS DLT)</option>
+                    <option value="meta_whatsapp">Meta WhatsApp Cloud API</option>
+                    <option value="webhook">Custom Webhook / n8n / Zapier</option>
+                  </Select>
+                  <Input
+                    label="SMS Sender ID"
+                    value={form.automationConfig?.smsSenderId || 'ZHANXD'}
+                    onChange={(e) => setAuto({ smsSenderId: e.target.value })}
+                    placeholder="ZHANXD"
+                  />
+                  <Input
+                    label="WhatsApp Phone Number ID"
+                    value={form.automationConfig?.whatsappPhoneId || ''}
+                    onChange={(e) => setAuto({ whatsappPhoneId: e.target.value })}
+                    placeholder="Optional unless using Meta Cloud API"
+                  />
+                </FormRow>
+
+                {['webhook', 'fast2sms', 'meta_whatsapp'].includes(form.automationConfig?.provider) && (
+                  <FormRow cols={2}>
+                    <Input
+                      label={form.automationConfig?.provider === 'webhook' ? 'Webhook Endpoint URL' : 'API Key / Access Token'}
+                      type={form.automationConfig?.provider === 'webhook' ? 'url' : 'password'}
+                      value={form.automationConfig?.provider === 'webhook' ? (form.automationConfig?.webhookUrl || '') : (form.automationConfig?.apiKey || '')}
+                      onChange={(e) =>
+                        form.automationConfig?.provider === 'webhook'
+                          ? setAuto({ webhookUrl: e.target.value })
+                          : setAuto({ apiKey: e.target.value })
+                      }
+                      placeholder={form.automationConfig?.provider === 'webhook' ? 'https://your-gateway/send' : 'Paste gateway bearer / auth key'}
+                    />
+                    {form.automationConfig?.provider === 'webhook' && (
+                      <Input
+                        label="Webhook Auth Header Key (optional)"
+                        type="password"
+                        value={form.automationConfig?.apiKey || ''}
+                        onChange={(e) => setAuto({ apiKey: e.target.value })}
+                      />
+                    )}
+                  </FormRow>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-line p-4 space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">Automated Trigger Events</h4>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <Checkbox label="New Patient Welcome" checked={Boolean(form.automationConfig?.autoOnPatientRegister)} onChange={(e) => setAuto({ autoOnPatientRegister: e.target.checked })} />
+                  <Checkbox label="Appointment Confirmed" checked={Boolean(form.automationConfig?.autoOnAppointmentBook)} onChange={(e) => setAuto({ autoOnAppointmentBook: e.target.checked })} />
+                  <Checkbox label="Appointment Reminder" checked={Boolean(form.automationConfig?.autoOnAppointmentReminder)} onChange={(e) => setAuto({ autoOnAppointmentReminder: e.target.checked })} />
+                  <Checkbox label="Overdue Follow-up Alert" checked={Boolean(form.automationConfig?.autoOnFollowUpReminder)} onChange={(e) => setAuto({ autoOnFollowUpReminder: e.target.checked })} />
+                  <Checkbox label="Consultation Summary" checked={Boolean(form.automationConfig?.autoOnConsultationComplete)} onChange={(e) => setAuto({ autoOnConsultationComplete: e.target.checked })} />
+                  <Checkbox label="Payment Receipt & Balance" checked={Boolean(form.automationConfig?.autoOnPaymentReceived)} onChange={(e) => setAuto({ autoOnPaymentReceived: e.target.checked })} />
+                  <Checkbox label="Dental Lab Ready Alert" checked={Boolean(form.automationConfig?.autoOnLabReceived)} onChange={(e) => setAuto({ autoOnLabReceived: e.target.checked })} />
+                  <Checkbox label="Pending Amount Reminder" checked={Boolean(form.automationConfig?.autoOnInvoiceDue)} onChange={(e) => setAuto({ autoOnInvoiceDue: e.target.checked })} />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-line p-4 space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">Reception Terminology Mode</h4>
+                <div className="flex flex-wrap gap-6">
+                  <Checkbox label="Plain non-technical reception labels (Recommended)" checked={form.automationConfig?.simpleReceptionLabels !== false} onChange={(e) => setAuto({ simpleReceptionLabels: e.target.checked })} />
+                  <Checkbox label="Include Tamil/English bilingual reception hints" checked={Boolean(form.automationConfig?.tamilReceptionLabels)} onChange={(e) => setAuto({ tamilReceptionLabels: e.target.checked })} />
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-semibold text-navy">Live Automated Outbox Logs (SMS &amp; WhatsApp)</h4>
+                    <p className="text-xs text-slate-500">Every automatically triggered message with delivery status and recipient phone.</p>
+                  </div>
+                  <Button size="sm" variant="secondary" icon={RefreshCw} onClick={() => automationLogs.refetch()} loading={automationLogs.isFetching}>
+                    Refresh Logs
+                  </Button>
+                </div>
+                <div className="overflow-hidden rounded-lg border border-line">
+                  <DataTable
+                    columns={[
+                      {
+                        key: 'createdAt',
+                        label: 'Time',
+                        render: (r) => <span className="whitespace-nowrap text-[11px] text-slate-500">{formatDateTime(r.createdAt)}</span>
+                      },
+                      {
+                        key: 'patientName',
+                        label: 'Patient / Phone',
+                        render: (r) => (
+                          <div>
+                            <p className="font-medium text-ink text-xs">{r.patientName || 'Patient'}</p>
+                            <p className="text-[11px] text-slate-500 font-mono">{r.recipientPhone}</p>
+                          </div>
+                        )
+                      },
+                      {
+                        key: 'eventType',
+                        label: 'Trigger & Channel',
+                        render: (r) => (
+                          <div className="flex flex-wrap items-center gap-1">
+                            <Badge tone="accent">{r.channel?.toUpperCase()}</Badge>
+                            <span className="text-[11px] text-slate-600">{humanize(r.eventType)}</span>
+                          </div>
+                        )
+                      },
+                      {
+                        key: 'messageBody',
+                        label: 'Message Sent',
+                        render: (r) => <p className="max-w-md truncate text-[11.5px] text-slate-700" title={r.messageBody}>{r.messageBody}</p>
+                      },
+                      {
+                        key: 'status',
+                        label: 'Status',
+                        render: (r) => <Badge tone={r.status === 'failed' ? 'danger' : 'success'}>{humanize(r.status)}</Badge>
+                      }
+                    ]}
+                    rows={automationLogs.data || []}
+                    loading={automationLogs.isLoading}
+                    error={automationLogs.error}
+                    onRetry={automationLogs.refetch}
+                    emptyTitle="No automated messages yet"
+                    emptyMessage="Messages auto-logged upon registration, appointments, consultations, payments, or Reminder Sweep."
+                  />
+                </div>
+              </div>
             </div>
           )}
 
@@ -513,7 +733,7 @@ export default function ClinicSettingsPage() {
           )}
         </div>
 
-        {['general', 'clinical', 'billing'].includes(tab) && (
+        {['general', 'clinical', 'billing', 'automation'].includes(tab) && (
           <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-line bg-white/95 px-5 py-3 backdrop-blur">
             {saveError ? (
               <p className="text-xs font-medium text-red-700">{saveError}</p>

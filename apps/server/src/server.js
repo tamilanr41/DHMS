@@ -6,6 +6,7 @@ import { runMigrations } from './database/migrate.js';
 import { ensureDataDirs } from './middleware/upload.js';
 import { createBackup, reconcileInterruptedBackups } from './services/backup.service.js';
 import { purgeExpiredSessions } from './services/auth.service.js';
+import { runAutomatedReminderSweep } from './services/messaging.service.js';
 
 async function main() {
   ensureDataDirs();
@@ -32,6 +33,18 @@ async function main() {
       }
     });
     logger.info(`Backup schedule active: ${config.backupSchedule}`);
+  }
+
+  // Daily 09:00 AM IST (03:30 UTC) + startup automated SMS/WhatsApp reminder sweep
+  if (cron.validate('30 3 * * *')) {
+    cron.schedule('30 3 * * *', async () => {
+      try {
+        const res = await runAutomatedReminderSweep();
+        logger.info({ res }, 'daily automated SMS/WhatsApp reminder sweep completed');
+      } catch (err) {
+        logger.warn({ err }, 'automated reminder sweep failed');
+      }
+    });
   }
 
   const purgeTimer = setInterval(() => {

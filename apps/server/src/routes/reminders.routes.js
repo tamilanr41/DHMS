@@ -7,6 +7,11 @@ import { authenticate, requirePermission } from '../middleware/auth.js';
 import { requireId } from '../middleware/error.js';
 import { logAudit } from '../services/audit.service.js';
 import { getClinic } from '../services/clinic.service.js';
+import {
+  DEFAULT_AUTOMATION_CONFIG,
+  triggerAutomatedNotification,
+  runAutomatedReminderSweep
+} from '../services/messaging.service.js';
 
 const router = Router();
 router.use(authenticate);
@@ -241,6 +246,89 @@ router.get('/log', requirePermission('reminders.manage'), asyncHandler(async (re
     params
   );
   res.json({ data: rows });
+}));
+
+/* ---------- Full SMS & WhatsApp Automation Endpoints ---------- */
+router.get('/automation/logs', requirePermission('reminders.manage'), asyncHandler(async (req, res) => {
+  const clinicId = req.user?.clinicId || null;
+  const where = [];
+  const params = [];
+  if (clinicId) {
+    params.push(clinicId);
+    where.push(`l.clinic_id = $${params.length}`);
+  }
+  if (req.query.patientId) {
+    params.push(req.query.patientId);
+    where.push(`l.patient_id = $${params.length}`);
+  }
+  if (req.query.channel) {
+    params.push(req.query.channel);
+    where.push(`l.channel = $${params.length}`);
+  }
+  if (req.query.eventType) {
+    params.push(req.query.eventType);
+    where.push(`l.event_type = $${params.length}`);
+  }
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  params.push(Math.min(300, Number.parseInt(req.query.pageSize, 10) || 100));
+  const { rows } = await query(
+    `SELECT l.*, p.full_name AS patient_name, p.patient_no
+     FROM automation_message_logs l
+     LEFT JOIN patients p ON p.id = l.patient_id
+     ${whereSql}
+     ORDER BY l.created_at DESC
+     LIMIT $${params.length}`,
+    params
+  );
+  res.json({
+    data: rows.map((r) => ({
+      id: r.id,
+      patientId: r.patient_id,
+      patientName: r.patient_name,
+      patientNo: r.patient_no,
+      entityType: r.entity_type,
+      entityId: r.entity_id,
+      eventType: r.event_type,
+      channel: r.channel,
+      recipientPhone: r.recipient_phone,
+      messageBody: r.message_body,
+      status: r.status,
+      provider: r.provider,
+      providerMessageId: r.provider_message_id,
+      error: r.error,
+      createdAt: r.created_at
+    }))
+  });
+}));
+
+router.post('/automation/dispatch', requirePermission('reminders.manage'), asyncHandler(async (req, res) => {
+  const dispatchSchema = z.object({
+    patientId: z.string().uuid('Select a patient'),
+    eventType: z.string().trim().min(2).max(60).default('invoice_due'),
+    channels: z.array(z.enum(['whatsapp', 'sms'])).optional(),
+    context: z.record(z.any()).optional()
+  });
+  const body = validate(dispatchSchema, req.body);
+  const logs = await triggerAutomatedNotification({
+    clinicId: req.user?.clinicId || null,
+    patientId: body.patientId,
+    eventType: body.eventType,
+    context: body.context || {},
+    triggeredBy: req.user.id,
+    forceChannels: body.channels
+  });
+  res.status(201).json({ data: logs });
+}));
+
+router.post('/automation/sweep', requirePermission('reminders.manage'), asyncHandler(async (req, res) => {
+  const summary = await runAutomatedReminderSweep();
+  await logAudit(null, req, { action: 'automation.sweep_triggered', entityType: 'automation', entityId: 'sweep', details: summary });
+  res.json({ data: summary });
+}));
+
+router.get('/automation/config', requirePermission('reminders.manage'), asyncHandler(async (req, res) => {
+  const clinic = await getClinic(req.user?.clinicId || null);
+  res.json({ data: { ...DEFAULT_AUTOMATION_CONFIG, ...(clinic?.automationConfig || {}) } });
 }));
 
 export default router;

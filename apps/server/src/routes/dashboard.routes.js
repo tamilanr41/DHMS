@@ -35,7 +35,10 @@ router.get('/', requirePermission('dashboard.view'), asyncHandler(async (req, re
     expiring,
     procedureBreakdown,
     patientRetention,
-    dailyCollections
+    dailyCollections,
+    todayCollectionsByMode,
+    pendingPaymentPatients,
+    dueFollowUpsList
   ] = await Promise.all([
     query(
       `SELECT count(*)::int AS total,
@@ -136,7 +139,43 @@ router.get('/', requirePermission('dashboard.view'), asyncHandler(async (req, re
               COALESCE((SELECT count(*) FROM consultations WHERE visit_at::date = d), 0)::int AS visits
        FROM days ORDER BY d`,
       [start, end]
-    )
+    ),
+    canSeeFinancials
+      ? query(
+          `SELECT method, COALESCE(sum(amount), 0) AS total, count(*)::int AS count
+           FROM payments
+           WHERE status = 'completed' AND payment_date::date = $1 AND ($2::uuid IS NULL OR clinic_id = $2)
+           GROUP BY method ORDER BY total DESC`,
+          [today, clinicId]
+        )
+      : Promise.resolve({ rows: [] }),
+    canSeeFinancials
+      ? query(
+          `SELECT p.id AS patient_id, p.patient_no, p.full_name AS patient_name, p.mobile,
+                  sum(i.outstanding_balance) AS pending_amount,
+                  min(i.id::text)::uuid AS latest_invoice_id,
+                  count(i.id)::int AS invoice_count
+           FROM invoices i
+           JOIN patients p ON p.id = i.patient_id
+           WHERE i.status IN ('issued','partially_paid') AND i.outstanding_balance > 0
+             AND ($1::uuid IS NULL OR i.clinic_id = $1)
+           GROUP BY p.id, p.patient_no, p.full_name, p.mobile
+           ORDER BY pending_amount DESC LIMIT 12`,
+          [clinicId]
+        )
+      : Promise.resolve({ rows: [] }),
+    query(
+      `SELECT f.id, f.patient_id, p.patient_no, p.full_name AS patient_name, p.mobile,
+              f.next_visit_date, f.reason, f.status, u.full_name AS dentist_name
+       FROM follow_ups f
+       JOIN patients p ON p.id = f.patient_id
+       LEFT JOIN users u ON u.id = f.dentist_id
+       WHERE f.status IN ('pending', 'missed', 'rescheduled')
+         AND f.next_visit_date <= CURRENT_DATE
+         AND ($1::uuid IS NULL OR f.clinic_id = $1)
+       ORDER BY f.next_visit_date ASC LIMIT 12`,
+      [clinicId]
+    ).catch(() => ({ rows: [] }))
   ]);
 
   const collected = clampNonNegative(toPaise(collections.rows[0].paid) - toPaise(collections.rows[0].refunded));
@@ -210,6 +249,31 @@ router.get('/', requirePermission('dashboard.view'), asyncHandler(async (req, re
         revenue: Number(r.revenue || 0),
         appointments: Number(r.appointments || 0),
         visits: Number(r.visits || 0)
+      })),
+      todayCollectionsByMode: (canSeeFinancials ? todayCollectionsByMode.rows : []).map((r) => ({
+        method: r.method,
+        total: Number(r.total || 0),
+        count: r.count || 0
+      })),
+      pendingPaymentPatients: (canSeeFinancials ? pendingPaymentPatients.rows : []).map((r) => ({
+        patientId: r.patient_id,
+        patientNo: r.patient_no,
+        patientName: r.patient_name,
+        mobile: r.mobile,
+        pendingAmount: Number(r.pending_amount || 0),
+        latestInvoiceId: r.latest_invoice_id,
+        invoiceCount: r.invoice_count || 1
+      })),
+      dueFollowUps: dueFollowUpsList.rows.map((r) => ({
+        id: r.id,
+        patientId: r.patient_id,
+        patientNo: r.patient_no,
+        patientName: r.patient_name,
+        mobile: r.mobile,
+        nextVisitDate: r.next_visit_date,
+        reason: r.reason,
+        status: r.status,
+        dentistName: r.dentist_name
       }))
     }
   });

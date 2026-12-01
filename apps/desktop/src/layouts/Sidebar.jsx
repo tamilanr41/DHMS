@@ -26,7 +26,8 @@ const NAV = [
     items: [
       { to: '/appointments', label: 'Appointments', icon: CalendarDays, permission: 'appointments.view' },
       { to: '/patients', label: 'Patients', icon: Users, permission: 'patients.view' },
-      { to: '/recalls', label: 'Recall Visits', icon: BellRing, permission: 'patients.view' }
+      { to: '/follow-ups', label: 'Follow-ups', simpleLabel: 'Next Visits', icon: BellRing, permission: 'appointments.view' },
+      { to: '/recalls', label: 'Recall Visits', icon: Activity, permission: 'patients.view' }
     ]
   },
   {
@@ -35,14 +36,15 @@ const NAV = [
       { to: '/consultations', label: 'Consultations', icon: Stethoscope, permission: 'consultations.view' },
       { to: '/dental-chart', label: 'Dental Chart', icon: Grid3X3, permission: 'chart.view' },
       { to: '/treatment-plans', label: 'Treatment Plans', icon: ClipboardList, permission: 'plans.view' },
-      { to: '/prescriptions', label: 'Prescriptions', icon: Pill, permission: 'prescriptions.view' }
+      { to: '/prescriptions', label: 'Prescriptions', simpleLabel: 'Medicines', icon: Pill, permission: 'prescriptions.view' },
+      { to: '/doctors', label: 'Doctors', icon: UserCog, permission: 'patients.view' }
     ]
   },
   {
     title: 'Billing & Finance',
     items: [
-      { to: '/invoices', label: 'Invoices', icon: ReceiptText, permission: 'invoices.view' },
-      { to: '/payments', label: 'Transactions', icon: Wallet, permission: 'payments.view' },
+      { to: '/invoices', label: 'Invoices & Billing', icon: ReceiptText, permission: 'invoices.view' },
+      { to: '/payments', label: 'Transactions', simpleLabel: 'Payment History', icon: Wallet, permission: 'payments.view' },
       { to: '/claims', label: 'Insurance Claims', icon: ShieldCheck, permission: 'claims.view' }
     ]
   },
@@ -50,7 +52,7 @@ const NAV = [
     title: 'Operations',
     items: [
       { to: '/inventory', label: 'Inventory', icon: Package, permission: 'inventory.view' },
-      { to: '/labs', label: 'Dental Labs', icon: FlaskConical, permission: 'labs.view', labOnly: true },
+      { to: '/labs', label: 'Laboratory Requests', simpleLabel: 'Lab Work', icon: FlaskConical, permission: 'labs.view', labOnly: true },
       { to: '/reports', label: 'Reports & Analytics', icon: BarChart3, permission: 'reports.view' }
     ]
   },
@@ -168,7 +170,9 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                           }
                         />
                         {(!collapsed || mobileOpen) && (
-                          <span className="flex-1 truncate">{item.label}</span>
+                          <span className="flex-1 truncate">
+                            {user?.role === 'receptionist' && item.simpleLabel ? item.simpleLabel : item.label}
+                          </span>
                         )}
                         {(!collapsed || mobileOpen) && item.badge && (
                           <span

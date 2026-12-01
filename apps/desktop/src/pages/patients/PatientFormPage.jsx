@@ -8,10 +8,12 @@ import {
   CalendarDays, Camera, CheckCircle2, ClipboardList, FileText, HeartPulse, IdCard, ImagePlus,
   Lock, Phone, Save, ShieldCheck, Trash2, Upload, UserPlus, UserRound, Wallet,
   AlertTriangle, Sparkles, Activity, Pill, Stethoscope, ChevronRight, ChevronLeft,
-  Flame, Check, Droplet, MapPin, Building, ShieldAlert, AlertCircle, Smile, Meh, Frown
+  Flame, Check, Droplet, MapPin, Building, ShieldAlert, AlertCircle, Smile, Meh, Frown,
+  Mic, ScanLine
 } from 'lucide-react';
 import { api, ApiError } from '../../services/api.js';
 import { useAuth } from '../../services/auth.jsx';
+import { useDentists } from '../../hooks/useClinic.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -21,6 +23,7 @@ import Badge from '../../components/ui/Badge.jsx';
 import { PageLoader } from '../../components/ui/States.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import PatientAvatar from '../../components/PatientAvatar.jsx';
+import { VoiceIntakeModal, CardScannerModal } from '../../components/patients/VoiceAndCardScannerModal.jsx';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges.jsx';
 import { ageFromDob, formatDate, humanize } from '../../utils/format.js';
 import heroTooth from '../../assets/dental/hero-tooth.svg';
@@ -76,6 +79,11 @@ const proofConfig = (type) => ID_PROOF_TYPES.find((p) => p.value === type);
 const schema = z.object({
   fullName: z.string().trim().min(2, 'Enter the full name'),
   mobile: z.string().trim().min(7, 'Enter a valid mobile number').regex(/^[0-9+\-\s()]+$/, 'Only digits, spaces and + - ( ) allowed'),
+  age: z.string().optional(),
+  chiefComplaint: z.string().optional(),
+  consultantDoctorId: z.string().optional(),
+  defaultVisitType: z.string().optional(),
+  checkInNow: z.boolean().optional(),
   alternateMobile: z.string().trim().regex(/^[0-9+\-\s()]*$/, 'Only digits, spaces and + - ( ) allowed').optional(),
   dob: z.string().optional(),
   gender: z.string().optional(),
@@ -171,9 +179,14 @@ export default function PatientFormPage() {
   const photoInputRef = useRef(null);
   const proofInputRef = useRef(null);
 
-  // Stepper state for intake workflow
+  // Stepper state for intake workflow ('express' | 'wizard' | 'all')
   const [activeStep, setActiveStep] = useState(1);
-  const [mode, setMode] = useState('wizard'); // 'wizard' | 'all'
+  const [mode, setMode] = useState(editing ? 'wizard' : 'express');
+  const [voiceModalOpen, setVoiceModalOpen] = useState(false);
+  const [scannerModalOpen, setScannerModalOpen] = useState(false);
+  const [scannedCardFile, setScannedCardFile] = useState(null);
+  const [showDobField, setShowDobField] = useState(false);
+  const dentists = useDentists();
 
   // Clinical dental intake state
   const [selectedComplaints, setSelectedComplaints] = useState([]);
@@ -227,7 +240,8 @@ export default function PatientFormPage() {
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
-      fullName: '', mobile: '', alternateMobile: '', dob: '', gender: '', bloodGroup: '',
+      fullName: '', mobile: '', age: '', chiefComplaint: '', consultantDoctorId: '', defaultVisitType: 'walk_in', checkInNow: true,
+      alternateMobile: '', dob: '', gender: '', bloodGroup: '',
       maritalStatus: '', occupation: '', email: '', address: '', city: '', state: '', pincode: '',
       idProofType: '', idProofNumber: '', emergencyContactName: '', emergencyContactRelation: '',
       emergencyContactPhone: '', referredBy: '', insuranceProvider: '', insurancePolicyNo: '',
@@ -237,12 +251,31 @@ export default function PatientFormPage() {
 
   const values = watch();
 
+  // Live duplicate lookup as receptionist enters mobile or name (Section 3.3)
+  const searchCandidate = (values.mobile || '').replace(/\D/g, '').length >= 6
+    ? (values.mobile || '').trim()
+    : (values.fullName || '').trim().length >= 3
+    ? (values.fullName || '').trim()
+    : '';
+  const liveDupQuery = useQuery({
+    queryKey: ['patient-live-dup', searchCandidate],
+    queryFn: async () => (await api.get(`/patients/search?q=${encodeURIComponent(searchCandidate)}`)).data,
+    enabled: !editing && searchCandidate.length >= 3,
+    staleTime: 10_000
+  });
+  const liveMatches = liveDupQuery.data || [];
+
   // Populate form if editing
   useEffect(() => {
     if (patient) {
       reset({
         fullName: patient.fullName || '',
         mobile: patient.mobile || '',
+        age: patient.age != null ? String(patient.age) : '',
+        chiefComplaint: patient.chiefComplaint || '',
+        consultantDoctorId: patient.consultantDoctorId || '',
+        defaultVisitType: patient.defaultVisitType || 'walk_in',
+        checkInNow: false,
         alternateMobile: patient.alternateMobile || '',
         dob: patient.dob || '',
         gender: patient.gender || '',
@@ -364,6 +397,11 @@ export default function PatientFormPage() {
     const payload = {
       ...formValues,
       dob: formValues.dob || null,
+      age: formValues.dob ? null : (formValues.age ? Number(formValues.age) : null),
+      chiefComplaint: formValues.chiefComplaint?.trim() || (selectedComplaints.length ? selectedComplaints.join(', ') : null),
+      consultantDoctorId: formValues.consultantDoctorId || null,
+      defaultVisitType: formValues.defaultVisitType || 'walk_in',
+      checkInNow: Boolean(formValues.checkInNow && !editing),
       gender: formValues.gender || null,
       bloodGroup: formValues.bloodGroup || null,
       maritalStatus: formValues.maritalStatus || null,
@@ -461,6 +499,18 @@ export default function PatientFormPage() {
         await api.upload(`/patients/${patientId}/documents`, fd);
       } catch (err) {
         failed.push(`ID proof (${err.message})`);
+      }
+    }
+
+    if (scannedCardFile) {
+      try {
+        const fd = new FormData();
+        fd.append('file', scannedCardFile);
+        fd.append('category', 'other');
+        fd.append('notes', 'Physical Patient Card Scan (Verified at Registration)');
+        await api.upload(`/patients/${patientId}/documents`, fd);
+      } catch (err) {
+        failed.push(`scanned card (${err.message})`);
       }
     }
 
@@ -569,25 +619,52 @@ export default function PatientFormPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-start rounded-2xl border border-white/25 bg-white/15 p-1 backdrop-blur-md">
+          <div className="flex flex-wrap items-center gap-2 self-start">
             <button
               type="button"
-              onClick={() => setMode('wizard')}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-black transition-all ${
-                mode === 'wizard' ? 'bg-white text-[#0a7f8b] shadow-md' : 'text-white/90 hover:bg-white/20'
-              }`}
+              onClick={() => setVoiceModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-white/30 bg-white/15 px-3.5 py-2 text-xs font-black text-white backdrop-blur-md hover:bg-white/25 transition cursor-pointer"
             >
-              Step-by-Step
+              <Mic size={14} /> Voice Entry
             </button>
             <button
               type="button"
-              onClick={() => setMode('all')}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-black transition-all ${
-                mode === 'all' ? 'bg-white text-[#0a7f8b] shadow-md' : 'text-white/90 hover:bg-white/20'
-              }`}
+              onClick={() => setScannerModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-white/30 bg-white/15 px-3.5 py-2 text-xs font-black text-white backdrop-blur-md hover:bg-white/25 transition cursor-pointer"
             >
-              Expanded View
+              <ScanLine size={14} /> Scan Card
             </button>
+            <div className="flex items-center gap-1 rounded-2xl border border-white/25 bg-white/15 p-1 backdrop-blur-md">
+              {!editing && (
+                <button
+                  type="button"
+                  onClick={() => setMode('express')}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
+                    mode === 'express' ? 'bg-white text-[#0a7f8b] shadow-md' : 'text-white/90 hover:bg-white/20'
+                  }`}
+                >
+                  Express (1-Screen)
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setMode('wizard')}
+                className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
+                  mode === 'wizard' ? 'bg-white text-[#0a7f8b] shadow-md' : 'text-white/90 hover:bg-white/20'
+                }`}
+              >
+                Step-by-Step
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('all')}
+                className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
+                  mode === 'all' ? 'bg-white text-[#0a7f8b] shadow-md' : 'text-white/90 hover:bg-white/20'
+                }`}
+              >
+                Full Form
+              </button>
+            </div>
           </div>
         </div>
 
@@ -637,6 +714,235 @@ export default function PatientFormPage() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        {/* Live Duplicate Warning Banner (Section 3.3 — Non-blocking, default action Open Existing) */}
+        {!editing && liveMatches.length > 0 && (
+          <div className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm dark:border-amber-800 dark:bg-amber-950/40">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-2 text-xs font-black text-amber-900 dark:text-amber-200">
+                <AlertTriangle size={16} className="text-amber-600" />
+                Possible existing patient found matching &quot;{searchCandidate}&quot; — avoid creating duplicate records!
+              </p>
+              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                Family members can share a mobile number
+              </span>
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {liveMatches.slice(0, 4).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => navigate(`/patients/${m.id}`)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-xs hover:bg-teal-50 hover:border-teal-400 transition cursor-pointer"
+                >
+                  <span className="font-mono text-[#0a7f8b]">{m.patientNo}</span>
+                  <span>{m.fullName}</span>
+                  <span className="text-slate-400">· {m.mobile}{m.age != null ? ` · ${m.age}y` : ''}</span>
+                  <span className="text-[#0a7f8b] font-black">Open Existing →</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {mode === 'express' && !editing ? (
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-card dark:border-slate-800 dark:bg-slate-900">
+              <SectionHeader
+                icon={UserPlus}
+                title="Express 1-Screen Patient Registration"
+                subtitle="Only required reception fields (Section 3.1). Optional details can be filled by the dentist or later."
+                badge="15-Second Entry"
+              />
+              <div className="p-6 space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label="Patient Name"
+                    required
+                    placeholder="e.g. Ravi Kumar"
+                    autoFocus
+                    error={errors.fullName?.message}
+                    {...register('fullName')}
+                  />
+                  <Input
+                    label="Mobile Number (WhatsApp & SMS)"
+                    required
+                    inputMode="tel"
+                    placeholder="e.g. 9876543210"
+                    error={errors.mobile?.message}
+                    {...register('mobile')}
+                  />
+
+                  {/* Direct Age Entry (Optional DOB toggle) */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                        {showDobField ? 'Date of Birth (Optional)' : 'Age (Direct Entry — e.g. 55)'}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowDobField((v) => !v)}
+                        className="text-[11px] font-bold text-[#0a7f8b] hover:underline cursor-pointer"
+                      >
+                        {showDobField ? 'Type Age Directly' : '+ Enter DOB Instead'}
+                      </button>
+                    </div>
+                    {showDobField ? (
+                      <Input
+                        type="date"
+                        hint={previewAge != null ? `Age: ${previewAge} years` : 'Optional'}
+                        error={errors.dob?.message}
+                        {...register('dob')}
+                      />
+                    ) : (
+                      <Input
+                        type="number"
+                        min="0"
+                        max="125"
+                        placeholder="e.g. 55 (No birth-year math needed)"
+                        error={errors.age?.message}
+                        {...register('age')}
+                      />
+                    )}
+                  </div>
+
+                  {/* Quick 1-Tap Gender Pills */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Gender</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {['male', 'female', 'other'].map((g) => (
+                        <button
+                          key={g}
+                          type="button"
+                          onClick={() => setValue('gender', g, { shouldDirty: true })}
+                          className={`rounded-xl border py-2.5 text-xs font-bold capitalize transition cursor-pointer ${
+                            values.gender === g
+                              ? 'border-[#0a7f8b] bg-[#0a7f8b] text-white shadow-sm'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                          }`}
+                        >
+                          {g}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Chief Complaints Quick-Picks + Free Text */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                    Chief Complaints (1-Tap Quick-Pick or Type)
+                  </label>
+                  <div className="flex flex-wrap gap-1.5 mb-2.5">
+                    {DENTAL_COMPLAINTS.map((c) => {
+                      const active = selectedComplaints.includes(c.label);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            toggleComplaint(c.label);
+                            const current = String(values.chiefComplaint || '').trim();
+                            if (!active && !current.includes(c.label)) {
+                              setValue('chiefComplaint', current ? `${current}, ${c.label}` : c.label, { shouldDirty: true });
+                            }
+                          }}
+                          className={`rounded-full px-3 py-1 text-xs font-bold border transition cursor-pointer ${
+                            active
+                              ? 'border-[#0a7f8b] bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300'
+                              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                          }`}
+                        >
+                          {c.icon} {c.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <Input
+                    placeholder="Reason for visit as stated by patient (optional free text)"
+                    {...register('chiefComplaint')}
+                  />
+                </div>
+
+                {/* Consultant Doctor & Visit Type */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <Select label="Consultant Doctor" {...register('consultantDoctorId')}>
+                    <option value="">Assign consultant doctor (optional)</option>
+                    {(dentists.data || []).map((d) => (
+                      <option key={d.id} value={d.id}>Dr. {d.fullName}</option>
+                    ))}
+                  </Select>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                      Visit Type &amp; Queue Status
+                    </label>
+                    <div className="flex gap-2">
+                      {[
+                        { val: 'walk_in', label: 'Walk-in (Queue Now)' },
+                        { val: 'appointment', label: 'Appointment' }
+                      ].map((vt) => (
+                        <button
+                          key={vt.val}
+                          type="button"
+                          onClick={() => {
+                            setValue('defaultVisitType', vt.val, { shouldDirty: true });
+                            setValue('checkInNow', vt.val === 'walk_in', { shouldDirty: true });
+                          }}
+                          className={`flex-1 rounded-xl border py-2.5 px-3 text-xs font-bold transition cursor-pointer ${
+                            values.defaultVisitType === vt.val
+                              ? 'border-[#0a7f8b] bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300'
+                              : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                          }`}
+                        >
+                          {vt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setMode('all')}
+                    className="text-xs font-bold text-slate-500 hover:text-[#0a7f8b] underline cursor-pointer"
+                  >
+                    Need ID Proof, Address or Medical History? Switch to Full Form
+                  </button>
+                  <Button type="submit" size="lg" loading={isSubmitting} icon={UserPlus}>
+                    Register Patient &amp; Send Auto Welcome
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Express Live Card Preview */}
+            <aside className="space-y-4">
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-[11px] font-black uppercase tracking-wider text-[#0a7f8b]">Digital Patient Pass</p>
+                <p className="mt-1 text-lg font-black text-slate-900 dark:text-white">{values.fullName || 'New Patient'}</p>
+                <p className="text-xs font-mono text-slate-500">{values.mobile || 'Mobile number pending'}</p>
+                <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+                  {(values.age || previewAge != null) && (
+                    <span className="rounded-lg bg-teal-50 px-2.5 py-1 font-bold text-[#0a7f8b]">
+                      {values.age || previewAge} yrs
+                    </span>
+                  )}
+                  {values.gender && (
+                    <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-bold capitalize text-slate-700">
+                      {values.gender}
+                    </span>
+                  )}
+                </div>
+                {scannedCardFile && (
+                  <p className="mt-3 rounded-xl bg-emerald-50 p-2.5 text-xs font-bold text-emerald-700 border border-emerald-200">
+                    ✅ Scanned card attached ({scannedCardFile.name})
+                  </p>
+                )}
+              </div>
+            </aside>
+          </div>
+        ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* Main Form Body */}
           <div className="space-y-6">
@@ -1410,20 +1716,55 @@ export default function PatientFormPage() {
             )}
           </aside>
         </div>
+        )}
       </form>
+
+      <VoiceIntakeModal
+        open={voiceModalOpen}
+        onClose={() => setVoiceModalOpen(false)}
+        onApply={(parsed) => {
+          if (parsed.fullName) setValue('fullName', parsed.fullName, { shouldDirty: true });
+          if (parsed.mobile) setValue('mobile', parsed.mobile, { shouldDirty: true });
+          if (parsed.age) setValue('age', parsed.age, { shouldDirty: true });
+          if (parsed.gender) setValue('gender', parsed.gender, { shouldDirty: true });
+          if (parsed.chiefComplaint) setValue('chiefComplaint', parsed.chiefComplaint, { shouldDirty: true });
+          toast.success('Voice details filled! Please confirm and click Register.');
+        }}
+      />
+
+      <CardScannerModal
+        open={scannerModalOpen}
+        onClose={() => setScannerModalOpen(false)}
+        onApply={(ext) => {
+          if (ext.fullName) setValue('fullName', ext.fullName, { shouldDirty: true });
+          if (ext.mobile) setValue('mobile', ext.mobile, { shouldDirty: true });
+          if (ext.age) setValue('age', ext.age, { shouldDirty: true });
+          if (ext.gender) setValue('gender', ext.gender, { shouldDirty: true });
+          if (ext.chiefComplaint) setValue('chiefComplaint', ext.chiefComplaint, { shouldDirty: true });
+          if (ext.cardNotes) setValue('notes', ext.cardNotes, { shouldDirty: true });
+          if (ext.cardFile) setScannedCardFile(ext.cardFile);
+          toast.success('Card details verified and filled!');
+        }}
+      />
 
       {/* Duplicate Patient Alert Dialog */}
       <Modal
         open={Boolean(duplicates)}
         onClose={() => setDuplicates(null)}
-        title="Potential Duplicate Patient Record"
-        subtitle="A patient with the same mobile number or full name was found in the clinic database."
+        title="Existing Patient Record Found"
+        subtitle="Open the existing patient to avoid duplicates, or confirm to register a family member sharing this mobile number."
         footer={
           <>
             <Button variant="secondary" onClick={() => setDuplicates(null)}>
-              Review Details
+              Go Back
             </Button>
+            {duplicates?.[0]?.id && (
+              <Button onClick={() => navigate(`/patients/${duplicates[0].id}`)}>
+                Open Existing Patient
+              </Button>
+            )}
             <Button
+              variant="secondary"
               onClick={() => {
                 const pending = pendingValues;
                 setDuplicates(null);
@@ -1431,7 +1772,7 @@ export default function PatientFormPage() {
                 save(pending, true);
               }}
             >
-              Confirm & Register Anyway
+              Register as New Patient
             </Button>
           </>
         }

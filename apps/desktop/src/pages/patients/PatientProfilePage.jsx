@@ -3,9 +3,10 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Phone, Mail, MapPin, CalendarPlus, Stethoscope, ReceiptText, Pencil, AlertTriangle, ShieldCheck,
-  FileText, Upload, Download, Trash2, Plus, HeartPulse, Wallet, Grid3X3, ClipboardList, Pill, ChevronRight,
+  FileText, Upload, Download, Trash2, Plus, HeartPulse, Wallet, Grid3X3, ClipboardList, Pill, ChevronRight, ChevronDown,
   IdCard, Briefcase, Droplet, UserRound, Copy, Check, MessageCircle, CalendarDays, Activity,
-  Clock, Landmark, FolderOpen, Image as ImageIcon, ShieldAlert, Sparkles, AlertCircle, ZoomIn, X, Maximize2
+  Clock, Landmark, FolderOpen, Image as ImageIcon, ShieldAlert, Sparkles, AlertCircle, ZoomIn, X, Maximize2,
+  FlaskConical, BellRing, Printer
 } from 'lucide-react';
 import { api, openBlob, downloadBlob, ApiError } from '../../services/api.js';
 import { useAuth } from '../../services/auth.jsx';
@@ -104,9 +105,8 @@ export default function PatientProfilePage() {
                 ring={false}
               />
               <span
-                className={`absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-navy-900 ${
-                  p.isActive ? 'bg-emerald-400' : 'bg-slate-400'
-                }`}
+                className={`absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-navy-900 ${p.isActive ? 'bg-emerald-400' : 'bg-slate-400'
+                  }`}
               />
             </div>
 
@@ -255,18 +255,16 @@ export default function PatientProfilePage() {
 
           <div className="flex items-center gap-3">
             <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                Number(p.outstanding) > 0 ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'
-              }`}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${Number(p.outstanding) > 0 ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'
+                }`}
             >
               <Wallet size={16} />
             </span>
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Balance Status</p>
               <p
-                className={`text-sm font-bold ${
-                  Number(p.outstanding) > 0 ? 'text-amber-300' : 'text-emerald-300'
-                }`}
+                className={`text-sm font-bold ${Number(p.outstanding) > 0 ? 'text-amber-300' : 'text-emerald-300'
+                  }`}
               >
                 {Number(p.outstanding) > 0 ? `${formatMoney(p.outstanding)} Due` : 'Nil (Cleared)'}
               </p>
@@ -275,15 +273,35 @@ export default function PatientProfilePage() {
 
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent-300">
-              <ShieldCheck size={16} />
+              <BellRing size={16} />
             </span>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Insurance & ID</p>
-              <p className="text-sm font-bold text-white truncate max-w-[150px]">
-                {p.insuranceProvider || (p.idProofType ? `${humanize(p.idProofType)} on file` : 'Direct billing')}
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">Next Follow-up</p>
+              <p className="text-sm font-bold text-white truncate max-w-[180px]">
+                {p.nextFollowUpDate
+                  ? `${formatDate(p.nextFollowUpDate)} (${humanize(p.nextFollowUpStatus || 'pending')})`
+                  : 'None scheduled'}
               </p>
             </div>
           </div>
+        </div>
+
+        {/* Section 10.3 Plain Billing Summary Strip */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-black/20 px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-5">
+            <span>Total Treatment: <strong className="font-mono text-white">{formatMoney(p.totalBilled || 0)}</strong></span>
+            <span>Paid Amount: <strong className="font-mono text-emerald-300">{formatMoney(p.totalPaid || 0)}</strong></span>
+            <span>Pending Amount: <strong className="font-mono text-amber-300">{formatMoney(p.outstanding || 0)}</strong></span>
+          </div>
+          {(has('invoices.view') || has('payments.view')) && (
+            <button
+              type="button"
+              onClick={() => openBlob(`/patients/${id}/outstanding-statement.pdf`, `Statement-${p.patientNo}.pdf`)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-1 text-[11px] font-bold text-white hover:bg-white/25 transition cursor-pointer"
+            >
+              <FileText size={13} /> Pending Amount Statement (PDF)
+            </button>
+          )}
         </div>
       </div>
 
@@ -333,11 +351,10 @@ export default function PatientProfilePage() {
                 key={t.value}
                 type="button"
                 onClick={() => setParams({ tab: t.value }, { replace: true })}
-                className={`flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-[12.5px] font-bold transition-all ${
-                  active
+                className={`flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-[12.5px] font-bold transition-all ${active
                     ? 'bg-accent text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
-                }`}
+                  }`}
               >
                 <Icon size={15} />
                 <span>{t.label}</span>
@@ -368,10 +385,13 @@ export default function PatientProfilePage() {
 }
 
 function OverviewTab({ patient, onOpenTab }) {
-  const { has } = useAuth();
-  const timeline = useQuery({
-    queryKey: ['patient-timeline', patient.id],
-    queryFn: async () => (await api.get(`/patients/${patient.id}/timeline`)).data
+  const { user, has } = useAuth();
+  const isReception = user?.role === 'receptionist';
+  const [expandedVisitId, setExpandedVisitId] = useState(null);
+
+  const visitTimeline = useQuery({
+    queryKey: ['patient-visit-timeline', patient.id],
+    queryFn: async () => (await api.get(`/patients/${patient.id}/visit-timeline`)).data
   });
 
   return (
@@ -397,9 +417,8 @@ function OverviewTab({ patient, onOpenTab }) {
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Outstanding</span>
               <span
-                className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-                  Number(patient.outstanding) > 0 ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'
-                }`}
+                className={`flex h-8 w-8 items-center justify-center rounded-lg ${Number(patient.outstanding) > 0 ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'
+                  }`}
               >
                 <Wallet size={16} />
               </span>
@@ -522,54 +541,145 @@ function OverviewTab({ patient, onOpenTab }) {
             </dl>
 
             <div
-              className={`mt-4 flex items-center gap-2 rounded-xl border p-3 text-[12px] font-medium ${
-                patient.dataConsent
+              className={`mt-4 flex items-center gap-2 rounded-xl border p-3 text-[12px] font-medium ${patient.dataConsent
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                   : 'border-amber-200 bg-amber-50 text-amber-800'
-              }`}
+                }`}
             >
               <ShieldCheck size={16} />
               <span>
                 {patient.dataConsent
-                  ? `Patient digital consent confirmed${
-                      patient.dataConsentAt ? ` on ${formatDate(patient.dataConsentAt)}` : ''
-                    }. Stored securely.`
+                  ? `Patient digital consent confirmed${patient.dataConsentAt ? ` on ${formatDate(patient.dataConsentAt)}` : ''
+                  }. Stored securely.`
                   : 'Data storage & dental treatment consent not yet verified.'}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Clinical Activity Timeline */}
+        {/* Chronological Visit Timeline (Section 4.3: newest first, collapsed by default, expandable) */}
         <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-          <div className="border-b border-line bg-slate-50/70 px-5 py-3.5">
-            <h3 className="text-sm font-bold text-navy-900">Recent Dental Clinical Timeline</h3>
+          <div className="flex items-center justify-between border-b border-line bg-slate-50/70 px-5 py-3.5">
+            <div>
+              <h3 className="text-sm font-bold text-navy-900">Chronological Visit History Timeline</h3>
+              <p className="text-[11px] text-slate-500">Newest visit first · Click any visit row to expand complete details</p>
+            </div>
+            <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-[#0a7f8b]">
+              {(visitTimeline.data || []).length} visit(s)
+            </span>
           </div>
           <div className="p-5">
-            {timeline.isLoading ? (
+            {visitTimeline.isLoading ? (
               <div className="py-6 text-center"><Spinner /></div>
-            ) : (timeline.data || []).length === 0 ? (
-              <EmptyState title="No clinical activity recorded" message="Visits, consultations and procedures will appear here." />
+            ) : (visitTimeline.data || []).length === 0 ? (
+              <EmptyState title="No visits recorded yet" message="Completed consultations, treatments and payments will appear chronologically here." />
             ) : (
-              <ol className="space-y-3.5 border-l-2 border-line pl-4">
-                {(timeline.data || []).slice(0, 8).map((item) => (
-                  <li key={`${item.kind}-${item.id}`} className="relative">
-                    <span
-                      className={`absolute -left-[23px] top-1 h-3.5 w-3.5 rounded-full border-2 border-white ${
-                        TIMELINE_DOT[item.kind] || 'bg-slate-400'
-                      }`}
-                    />
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[13px] font-bold text-navy-900">{item.title}</p>
-                      <Badge status={item.status} />
+              <div className="space-y-3">
+                {(visitTimeline.data || []).map((v) => {
+                  const isOpen = expandedVisitId === v.id;
+                  return (
+                    <div key={v.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs transition">
+                      {/* Collapsed Visit Summary Row */}
+                      <button
+                        type="button"
+                        onClick={() => setExpandedVisitId(isOpen ? null : v.id)}
+                        className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 transition cursor-pointer"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-xs font-black text-[#0a7f8b]">{formatDate(v.visitDate)}</span>
+                            <span className="text-xs font-bold text-slate-900">{v.consultationNo}</span>
+                            <Badge status={v.status} />
+                            <span className="text-[11px] text-slate-500">
+                              Consultant: <strong>Dr. {v.consultantDoctorName}</strong> · Treating: <strong>Dr. {v.treatingDentistName}</strong>
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                            <span><strong>Problem:</strong> {v.chiefComplaint || '—'}</span>
+                            <span><strong>Treatment:</strong> {v.treatmentDone}</span>
+                            <span><strong>Paid at Visit:</strong> <span className="font-bold text-emerald-700">{formatMoney(v.amountPaidAtVisit)}</span></span>
+                            {v.nextVisitDate && (
+                              <span><strong>Next Visit:</strong> <span className="font-bold text-purple-700">{formatDate(v.nextVisitDate)}</span></span>
+                            )}
+                          </div>
+                        </div>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                          <ChevronDown size={15} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                        </span>
+                      </button>
+
+                      {/* Expanded Full Detail View */}
+                      {isOpen && (
+                        <div className="border-t border-slate-100 bg-slate-50/70 p-4 space-y-3 text-xs">
+                          {!isReception && v.clinicalRecord && (
+                            <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-1.5">
+                              <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                                <span className="font-black uppercase tracking-wider text-[10.5px] text-[#0a7f8b]">Dentist Clinical Record</span>
+                                <button
+                                  type="button"
+                                  onClick={() => openBlob(`/consultations/${v.id}/report.pdf`, `Clinical-Report-${v.consultationNo}.pdf`)}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-[#0a7f8b] hover:bg-teal-100 cursor-pointer"
+                                >
+                                  <Printer size={12} /> Print Clinical Report PDF
+                                </button>
+                              </div>
+                              {v.clinicalRecord.extraOralExam && <p><strong>Extra Oral Exam:</strong> {v.clinicalRecord.extraOralExam}</p>}
+                              {(v.clinicalRecord.intraOralExam || v.clinicalRecord.examinationFindings) && (
+                                <p><strong>Intra Oral Exam:</strong> {v.clinicalRecord.intraOralExam || v.clinicalRecord.examinationFindings}</p>
+                              )}
+                              <p><strong>Diagnosis:</strong> {v.clinicalRecord.diagnosis || '—'}</p>
+                              {v.clinicalRecord.recommendations && <p><strong>Post-Care / Plan:</strong> {v.clinicalRecord.recommendations}</p>}
+                            </div>
+                          )}
+
+                          {!isReception && v.prescriptions?.length > 0 && (
+                            <div className="rounded-xl border border-slate-200 bg-white p-3">
+                              <p className="font-black uppercase tracking-wider text-[10.5px] text-indigo-700 mb-1.5">Medicines Prescribed</p>
+                              {v.prescriptions.map((rx) => (
+                                <div key={rx.id} className="mb-1">
+                                  <span className="font-mono font-bold text-slate-700">{rx.prescriptionNo}: </span>
+                                  <span>{(rx.items || []).map((m) => `${m.medicineName} (${m.frequency || ''} ${m.duration || ''})`).join(', ')}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {v.labOrders?.length > 0 && (
+                            <div className="rounded-xl border border-slate-200 bg-white p-3">
+                              <p className="font-black uppercase tracking-wider text-[10.5px] text-amber-700 mb-1.5">Lab Requests &amp; Status</p>
+                              {v.labOrders.map((l) => (
+                                <p key={l.id}>
+                                  <span className="font-mono font-bold">{l.orderNo}</span> · {humanize(l.labCategory)} · {l.workType} ({l.laboratoryName}) — <strong className="uppercase">{humanize(l.status)}</strong> ({formatMoney(l.charge)})
+                                </p>
+                              ))}
+                            </div>
+                          )}
+
+                          {v.payments?.length > 0 && (
+                            <div className="rounded-xl border border-slate-200 bg-white p-3">
+                              <p className="font-black uppercase tracking-wider text-[10.5px] text-emerald-700 mb-1.5">Payments &amp; Receipts</p>
+                              <div className="space-y-1">
+                                {v.payments.map((pay) => (
+                                  <div key={pay.id} className="flex items-center justify-between">
+                                    <span>{pay.paymentNo} · {pay.method} · {formatMoney(pay.amount)}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => openBlob(`/payments/${pay.id}/receipt.pdf`, `${pay.paymentNo}.pdf`)}
+                                      className="font-bold text-[#0a7f8b] hover:underline cursor-pointer"
+                                    >
+                                      Receipt PDF
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <p className="text-[11.5px] text-slate-500">
-                      {formatDate(item.occurred_on)}
-                      {item.subtitle ? ` · ${item.subtitle}` : ''}
-                    </p>
-                  </li>
-                ))}
-              </ol>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>
@@ -695,9 +805,8 @@ function MedicalTab({ patient }) {
               <h3 className="text-sm font-bold text-navy-900">Current Medical History & Allergies</h3>
               <p className="text-[11px] text-slate-500">
                 {current
-                  ? `Recorded ${formatDateTime(current.createdAt)}${
-                      current.recordedBy ? ` by ${current.recordedBy}` : ''
-                    }`
+                  ? `Recorded ${formatDateTime(current.createdAt)}${current.recordedBy ? ` by ${current.recordedBy}` : ''
+                  }`
                   : 'No medical history recorded yet.'}
               </p>
             </div>
@@ -720,11 +829,10 @@ function MedicalTab({ patient }) {
                   <div key={key} className={key === 'clinicianNotes' ? 'sm:col-span-2' : ''}>
                     <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</dt>
                     <dd
-                      className={`mt-1 text-sm ${
-                        key === 'allergies' && current[key]
+                      className={`mt-1 text-sm ${key === 'allergies' && current[key]
                           ? 'font-bold text-rose-700 bg-rose-50 p-2 rounded-lg border border-rose-200'
                           : 'font-medium text-navy-900'
-                      }`}
+                        }`}
                     >
                       {current[key] || '—'}
                     </dd>
@@ -732,11 +840,10 @@ function MedicalTab({ patient }) {
                 ))}
                 <div className="sm:col-span-2 border-t border-slate-100 pt-3">
                   <div
-                    className={`flex items-center gap-2 rounded-xl border p-3 text-xs font-semibold ${
-                      current.consentConfirmed
+                    className={`flex items-center gap-2 rounded-xl border p-3 text-xs font-semibold ${current.consentConfirmed
                         ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                         : 'border-amber-200 bg-amber-50 text-amber-800'
-                    }`}
+                      }`}
                   >
                     <ShieldCheck size={16} />
                     {current.consentConfirmed
@@ -757,9 +864,8 @@ function MedicalTab({ patient }) {
           {(data?.history || []).map((h) => (
             <li
               key={h.id}
-              className={`rounded-xl border p-3 text-xs ${
-                h.is_current ? 'border-accent-200 bg-accent-50/50' : 'border-line'
-              }`}
+              className={`rounded-xl border p-3 text-xs ${h.is_current ? 'border-accent-200 bg-accent-50/50' : 'border-line'
+                }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-navy-900">{formatDateTime(h.created_at)}</span>
@@ -1572,9 +1678,8 @@ export function SimpleTable({ columns, rows, loading, error, retry, empty, onRow
             {columns.map((c) => (
               <th
                 key={c.key}
-                className={`whitespace-nowrap px-4 py-3 text-[11.5px] font-bold uppercase tracking-wider text-slate-400 ${
-                  c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left'
-                }`}
+                className={`whitespace-nowrap px-4 py-3 text-[11.5px] font-bold uppercase tracking-wider text-slate-400 ${c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left'
+                  }`}
               >
                 {c.label}
               </th>
@@ -1591,9 +1696,8 @@ export function SimpleTable({ columns, rows, loading, error, retry, empty, onRow
               {columns.map((c) => (
                 <td
                   key={c.key}
-                  className={`table-cell px-4 py-3 text-[13px] ${
-                    c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : ''
-                  }`}
+                  className={`table-cell px-4 py-3 text-[13px] ${c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : ''
+                    }`}
                 >
                   {c.render ? c.render(row) : row[c.key] ?? '—'}
                 </td>

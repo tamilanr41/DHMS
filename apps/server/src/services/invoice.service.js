@@ -58,16 +58,32 @@ export async function recalcInvoice(client, invoiceId) {
   return rows[0];
 }
 
-export function computeInvoiceTotals(items, taxPercent) {
+export function computeInvoiceTotals(items, defaultTaxPercent = 0) {
   let subtotal = 0n;
   let discountTotal = 0n;
+  let taxTotal = 0n;
+  const hasPerLineTax = items.some((item) => item.taxPercent !== undefined || item.isTaxExempt !== undefined || item.chargeCategory === 'consultation');
+
   for (const item of items) {
-    subtotal += multiplyMoney(toPaise(item.unitPrice, 'Unit price'), item.quantity);
-    discountTotal += toPaise(item.discount || 0, 'Discount');
+    const gross = multiplyMoney(toPaise(item.unitPrice, 'Unit price'), item.quantity);
+    const disc = toPaise(item.discount || 0, 'Discount');
+    if (disc > gross) throw new Error('Discount cannot exceed line amount');
+    subtotal += gross;
+    discountTotal += disc;
+
+    if (hasPerLineTax) {
+      const lineNet = gross - disc;
+      const exempt = item.isTaxExempt === true || (item.chargeCategory === 'consultation' && item.isTaxExempt !== false && item.taxPercent === undefined);
+      const rate = exempt ? 0 : Number(item.taxPercent ?? defaultTaxPercent ?? 0);
+      taxTotal += percentageOf(lineNet, rate);
+    }
   }
+
   if (discountTotal > subtotal) throw new Error('Discount cannot exceed subtotal');
   const taxable = subtotal - discountTotal;
-  const taxTotal = percentageOf(taxable, taxPercent || 0);
+  if (!hasPerLineTax) {
+    taxTotal = percentageOf(taxable, defaultTaxPercent || 0);
+  }
   const total = taxable + taxTotal;
   return {
     subtotal: fromPaise(subtotal),

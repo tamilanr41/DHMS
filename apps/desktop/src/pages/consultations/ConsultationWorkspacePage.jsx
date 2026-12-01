@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { api, openBlob } from '../../services/api.js';
 import { useAuth } from '../../services/auth.jsx';
+import { useDentists } from '../../hooks/useClinic.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { formatDate, formatDateTime, formatMoney, humanize, initials, todayISO, addDaysISO } from '../../utils/format.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
@@ -15,7 +16,7 @@ import Tabs from '../../components/ui/Tabs.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import { Card } from '../../components/ui/Card.jsx';
-import { Textarea, Input, FormRow } from '../../components/ui/Input.jsx';
+import { Textarea, Input, Select, FormRow } from '../../components/ui/Input.jsx';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal.jsx';
 import { PageLoader, ErrorState, EmptyState } from '../../components/ui/States.jsx';
 import Odontogram from '../../components/Odontogram.jsx';
@@ -143,6 +144,7 @@ export default function ConsultationWorkspacePage() {
   const { has } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const dentists = useDentists();
   const [tab, setTab] = useState('record');
   const [form, setForm] = useState(null);
   const [completeOpen, setCompleteOpen] = useState(false);
@@ -216,12 +218,20 @@ export default function ConsultationWorkspacePage() {
   useEffect(() => {
     if (data) {
       setForm({
+        consultantDoctorId: data.consultantDoctorId || data.dentistId || '',
+        dentistId: data.dentistId || '',
         chiefComplaint: data.chiefComplaint || '',
+        extraOralExam: data.extraOralExam || '',
+        intraOralExam: data.intraOralExam || data.examinationFindings || '',
         examinationFindings: data.examinationFindings || '',
         diagnosis: data.diagnosis || '',
         clinicalNotes: data.clinicalNotes || '',
         recommendations: data.recommendations || '',
-        followUpDate: data.followUpDate || '',
+        treatmentSummary: data.treatmentSummary || '',
+        plannedVisits: data.plannedVisits ? String(data.plannedVisits) : '',
+        estimatedAmount: data.estimatedAmount ? String(data.estimatedAmount) : '',
+        followUpDate: data.followUpDate ? String(data.followUpDate).slice(0, 10) : '',
+        followUpInstructions: data.followUpInstructions || '',
         vitals: data.vitals || {}
       });
     }
@@ -236,16 +246,25 @@ export default function ConsultationWorkspacePage() {
     onError: (err) => toast.error(err.message)
   });
 
+  const savePayload = {
+    ...form,
+    plannedVisits: form.plannedVisits ? Number(form.plannedVisits) : null,
+    estimatedAmount: form.estimatedAmount !== '' ? Number(form.estimatedAmount) : null,
+    examinationFindings: form.intraOralExam || form.examinationFindings || '',
+    followUpDate: form.followUpDate || null
+  };
+
   const completeMutation = useMutation({
     mutationFn: async () => {
-      await saveMutation.mutateAsync({ ...form, followUpDate: form.followUpDate || null });
+      await saveMutation.mutateAsync(savePayload);
       return api.post(`/consultations/${id}/complete`);
     },
     onSuccess: () => {
-      toast.success('Consultation completed');
+      toast.success('Consultation approved, locked & summary sent if automation enabled');
       queryClient.invalidateQueries({ queryKey: ['consultation', id] });
       queryClient.invalidateQueries({ queryKey: ['consultations'] });
       queryClient.invalidateQueries({ queryKey: ['queue'] });
+      queryClient.invalidateQueries({ queryKey: ['follow-ups'] });
       setCompleteOpen(false);
     },
     onError: (err) => toast.error(err.message)
@@ -326,6 +345,14 @@ export default function ConsultationWorkspacePage() {
             </button>
             <button
               type="button"
+              onClick={() => openBlob(`/consultations/${id}/report.pdf`, `Clinical-Report-${c.consultationNo}.pdf`)}
+              className="inline-flex items-center gap-1.5 rounded-2xl bg-white/20 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition-all hover:bg-white/30 border border-white/25 shadow-sm cursor-pointer"
+            >
+              <Download size={14} />
+              Print Report (PDF)
+            </button>
+            <button
+              type="button"
               onClick={() => setPadOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-2xl bg-white/20 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition-all hover:bg-white/30 border border-white/25 shadow-sm"
             >
@@ -337,7 +364,7 @@ export default function ConsultationWorkspacePage() {
                 <button
                   type="button"
                   disabled={saveMutation.isPending}
-                  onClick={() => saveMutation.mutate({ ...form, followUpDate: form.followUpDate || null })}
+                  onClick={() => saveMutation.mutate(savePayload)}
                   className="inline-flex items-center gap-1.5 rounded-2xl bg-white/20 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition-all hover:bg-white/30 border border-white/25 shadow-sm"
                 >
                   <Save size={14} />
@@ -349,7 +376,7 @@ export default function ConsultationWorkspacePage() {
                   className="inline-flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2 text-xs font-black text-[#0a7f8b] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
                 >
                   <CheckCircle2 size={15} className="text-[#0a7f8b]" />
-                  Complete Care
+                  Approve &amp; Lock
                 </button>
               </>
             )}
@@ -367,11 +394,12 @@ export default function ConsultationWorkspacePage() {
         </div>
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line/80 bg-line/70 shadow-soft sm:grid-cols-4">
-        <MetaCell icon={FileText} label="Consultation" value={c.consultationNo} />
-        <MetaCell icon={CalendarDays} label="Visit" value={formatDate(c.visitAt)} hint={formatDateTime(c.visitAt).split(', ')[1]} />
-        <MetaCell icon={Stethoscope} label="Treating dentist" value={c.dentistName} />
-        <MetaCell icon={Clock3} label="Follow-up" value={c.followUpDate ? formatDate(c.followUpDate) : 'Not scheduled'} hint={c.followUpDate ? undefined : 'Optional'} />
+      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line/80 bg-line/70 shadow-soft sm:grid-cols-5">
+        <MetaCell icon={FileText} label="01 Patient Overview" value={c.consultationNo} hint={`${c.patient?.patientNo || ''}`} />
+        <MetaCell icon={CalendarDays} label="Visit Date" value={formatDate(c.visitAt)} hint={formatDateTime(c.visitAt).split(', ')[1]} />
+        <MetaCell icon={UserRound} label="Consultant Doctor" value={c.consultantDoctorName || c.dentistName} />
+        <MetaCell icon={Stethoscope} label="Treating Dentist" value={c.dentistName} />
+        <MetaCell icon={Clock3} label="08 Follow-up" value={c.followUpDate ? formatDate(c.followUpDate) : 'Not scheduled'} hint={c.followUpDate ? undefined : 'Optional'} />
       </div>
 
       {(c.patient?.allergies || c.patient?.conditions) && (
@@ -398,14 +426,54 @@ export default function ConsultationWorkspacePage() {
           {tab === 'record' && (
             <div className="space-y-4">
               <Card
-                title="Chief complaint & oral examination"
-                subtitle="Record the patient's presenting concern and objective clinical findings."
+                title="01–04 Doctor Attribution, Chief Complaint & Clinical Examination"
+                subtitle="Consultant vs Treating Doctor, Chief Complaint, Extra Oral Exam (outside mouth), and Intra Oral Exam (inside mouth)."
                 actions={isDraft ? <Badge tone="warn" dot={false}>Draft</Badge> : <Badge status={c.status} />}
               >
                 <div className="space-y-5">
+                  {/* Section 6.3: Consultant Doctor vs Treating Dentist (Always separate & visible) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-teal-200/60 bg-teal-50/40 p-3.5">
+                    <Select
+                      label="Consultant Doctor (Examined & Advised)"
+                      value={form.consultantDoctorId || ''}
+                      onChange={update('consultantDoctorId')}
+                      disabled={!canEdit}
+                    >
+                      <option value="">Select consultant doctor</option>
+                      {(dentists.data || []).map((d) => (
+                        <option key={d.id} value={d.id}>Dr. {d.fullName}</option>
+                      ))}
+                    </Select>
+                    <Select
+                      label="Treating Dentist (Performed Treatment)"
+                      value={form.dentistId || ''}
+                      onChange={update('dentistId')}
+                      disabled={!canEdit}
+                    >
+                      <option value="">Select treating dentist</option>
+                      {(dentists.data || []).map((d) => (
+                        <option key={d.id} value={d.id}>Dr. {d.fullName}</option>
+                      ))}
+                    </Select>
+                  </div>
+
+                  {/* Block 03: Patient History & Medical Alerts */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-black uppercase tracking-wider text-[10.5px] text-slate-600">03 Patient Medical &amp; Dental History</span>
+                      <Link to={`/patients/${c.patientId}?tab=medical`} className="font-bold text-[#0a7f8b] hover:underline">Edit History →</Link>
+                    </div>
+                    <p><strong>Previous Dental Treatment:</strong> {c.patient?.dentalHistory || c.patient?.previousTreatments || 'None recorded'}</p>
+                    <p><strong>Medical History:</strong> {c.patient?.conditions || 'No systemic conditions'}</p>
+                    <p className={c.patient?.allergies ? 'text-rose-700 font-bold' : ''}>
+                      <strong>Allergies:</strong> {c.patient?.allergies || 'No known drug allergies'}
+                    </p>
+                    <p><strong>Previous Medication:</strong> {c.patient?.medications || 'None recorded'}</p>
+                  </div>
+
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
-                      <label className="text-xs font-semibold text-slate-700">Chief complaint</label>
+                      <label className="text-xs font-semibold text-slate-700">02 Chief complaint (pre-filled from reception; dentist can refine)</label>
                       <span className="flex items-center gap-1 text-[11px] font-medium text-sky-600">
                         <Sparkles size={12} /> Dental Quick Complaints
                       </span>
@@ -425,7 +493,7 @@ export default function ConsultationWorkspacePage() {
                       </div>
                     )}
                     <Textarea
-                      rows={3}
+                      rows={2}
                       value={form.chiefComplaint}
                       onChange={update('chiefComplaint')}
                       disabled={!canEdit}
@@ -433,35 +501,47 @@ export default function ConsultationWorkspacePage() {
                     />
                   </div>
 
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <label className="text-xs font-semibold text-slate-700">Clinical examination findings</label>
-                      <span className="flex items-center gap-1 text-[11px] font-medium text-sky-600">
-                        <Sparkles size={12} /> Common Oral Findings
-                      </span>
+                  {/* Block 04: Two Clearly Separated Examination Sections */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-slate-800">
+                        04A. Extra Oral Examination (Outside-mouth findings)
+                      </label>
+                      <Textarea
+                        rows={4}
+                        value={form.extraOralExam}
+                        onChange={update('extraOralExam')}
+                        disabled={!canEdit}
+                        placeholder="Facial symmetry, TMJ, lymph nodes, extra-oral swelling, lip competence…"
+                      />
                     </div>
-                    {canEdit && (
-                      <div className="mb-2 flex flex-wrap gap-1.5">
-                        {DENTAL_FINDING_CHIPS.map((chip) => (
-                          <button
-                            key={chip}
-                            type="button"
-                            onClick={() => appendText('examinationFindings', chip)}
-                            className="rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-2xs hover:border-sky-300 hover:bg-sky-50 hover:text-sky-800 transition cursor-pointer"
-                          >
-                            + {chip}
-                          </button>
-                        ))}
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <label className="text-xs font-bold text-slate-800">04B. Intra Oral Examination (Inside-mouth findings)</label>
                       </div>
-                    )}
-                    <Textarea
-                      rows={4}
-                      value={form.examinationFindings}
-                      onChange={update('examinationFindings')}
-                      disabled={!canEdit}
-                      placeholder="Intra-oral examination, probing depths, mobility, radiographic findings…"
-                    />
+                      <Textarea
+                        rows={4}
+                        value={form.intraOralExam}
+                        onChange={update('intraOralExam')}
+                        disabled={!canEdit}
+                        placeholder="Teeth status, caries, probing depth, mobility, soft tissues, radiographic findings…"
+                      />
+                    </div>
                   </div>
+                  {canEdit && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {DENTAL_FINDING_CHIPS.map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => appendText('intraOralExam', chip)}
+                          className="rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-2xs hover:border-sky-300 hover:bg-sky-50 hover:text-sky-800 transition cursor-pointer"
+                        >
+                          + {chip}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </Card>
 
@@ -479,11 +559,10 @@ export default function ConsultationWorkspacePage() {
                           key={p.category}
                           type="button"
                           onClick={() => setSelectedProcCat(p.category)}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                            selectedProcCat === p.category
+                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${selectedProcCat === p.category
                               ? 'bg-navy-800 text-white shadow-xs'
                               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                          }`}
+                            }`}
                         >
                           {p.category}
                         </button>
@@ -675,7 +754,58 @@ export default function ConsultationWorkspacePage() {
                       />
                     </div>
                   </div>
-                  <Input label="Follow-up date" type="date" value={form.followUpDate || ''} onChange={update('followUpDate')} disabled={!canEdit} wrapperClass="max-w-xs" hint="Leave blank if no review appointment is required." />
+                  {/* Block 06: Treatment Plan Summary & Billing Estimate */}
+                  <div className="rounded-xl border border-teal-200/70 bg-teal-50/30 p-4 space-y-3">
+                    <p className="text-xs font-black uppercase tracking-wider text-teal-800">06 Treatment Plan &amp; Billing Total Link</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <Input
+                        label="Planned Treatment Required"
+                        value={form.treatmentSummary}
+                        onChange={update('treatmentSummary')}
+                        disabled={!canEdit}
+                        placeholder="e.g. Root Canal #16 + Zirconia Crown"
+                        wrapperClass="md:col-span-1"
+                      />
+                      <Input
+                        label="Number of Visits"
+                        type="number"
+                        min="1"
+                        max="30"
+                        value={form.plannedVisits}
+                        onChange={update('plannedVisits')}
+                        disabled={!canEdit}
+                        placeholder="e.g. 3"
+                      />
+                      <Input
+                        label="Estimated Treatment Total (₹)"
+                        type="number"
+                        min="0"
+                        value={form.estimatedAmount}
+                        onChange={update('estimatedAmount')}
+                        disabled={!canEdit}
+                        placeholder="e.g. 7000"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Block 08: Follow-up & Automatic Next Visit Creation */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                    <Input
+                      label="08 Follow-up / Next Visit Date"
+                      type="date"
+                      value={form.followUpDate || ''}
+                      onChange={update('followUpDate')}
+                      disabled={!canEdit}
+                      hint="Saving creates a tracked Follow-up record automatically."
+                    />
+                    <Input
+                      label="Follow-up Instructions / Pending Treatment"
+                      value={form.followUpInstructions}
+                      onChange={update('followUpInstructions')}
+                      disabled={!canEdit}
+                      placeholder="e.g. Crown trial & cementation"
+                    />
+                  </div>
                 </div>
               </Card>
 
@@ -683,7 +813,7 @@ export default function ConsultationWorkspacePage() {
                 <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-line bg-white/70 px-3.5 py-2.5">
                   <p className="text-[11px] leading-relaxed text-slate-500">Unsaved changes are stored in this draft only. Press <kbd className="rounded border border-line bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">Ctrl</kbd> + <kbd className="rounded border border-line bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">S</kbd> to save.</p>
                   <div className="flex shrink-0 items-center gap-2">
-                    <Button size="sm" variant="secondary" icon={Save} loading={saveMutation.isPending} onClick={() => saveMutation.mutate({ ...form, followUpDate: form.followUpDate || null })}>Save draft</Button>
+                    <Button size="sm" variant="secondary" icon={Save} loading={saveMutation.isPending} onClick={() => saveMutation.mutate(savePayload)}>Save draft</Button>
                     <Button size="sm" icon={CheckCircle2} onClick={() => setCompleteOpen(true)}>Complete</Button>
                   </div>
                 </div>

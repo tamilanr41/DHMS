@@ -17,7 +17,13 @@ router.use(authenticate);
 const itemSchema = z.object({
   treatmentId: z.string().uuid().nullable().optional(),
   description: z.string().trim().min(1, 'Description is required').max(300),
-  toothNumber: z.string().trim().max(3).nullable().optional(),
+  toothNumber: z.string().trim().max(10).nullable().optional(),
+  chargeCategory: z.enum(['consultation', 'treatment', 'dental_lab', 'other']).default('treatment').optional(),
+  isTaxExempt: z.boolean().optional(),
+  taxPercent: z.coerce.number().min(0).max(100).optional(),
+  doctorId: z.string().uuid().nullable().optional(),
+  consultantDoctorId: z.string().uuid().nullable().optional(),
+  labOrderId: z.string().uuid().nullable().optional(),
   quantity: z.coerce.number().positive('Quantity must be positive').max(1000),
   unitPrice: z.coerce.number().min(0, 'Price cannot be negative'),
   discount: z.coerce.number().min(0).default(0)
@@ -26,6 +32,8 @@ const itemSchema = z.object({
 const invoiceSchema = z.object({
   patientId: z.string().uuid('Select a patient'),
   consultationId: z.string().uuid().nullable().optional(),
+  consultantDoctorId: z.string().uuid().nullable().optional(),
+  treatingDentistId: z.string().uuid().nullable().optional(),
   invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
   taxPercent: z.coerce.number().min(0).max(100).optional(),
@@ -100,13 +108,14 @@ router.post('/', requirePermission('invoices.manage'), asyncHandler(async (req, 
     const { rows: seq } = await client.query(`SELECT nextval('seq_invoice') AS n`);
     const no = `${clinic.invoicePrefix}-${new Date().getFullYear()}-${String(seq[0].n).padStart(5, '0')}`;
     const { rows } = await client.query(
-      `INSERT INTO invoices (invoice_no, patient_id, consultation_id, invoice_date, subtotal, discount_total,
-         tax_percent, tax_total, total, outstanding_balance, status, notes, created_by,
+      `INSERT INTO invoices (invoice_no, patient_id, consultation_id, consultant_doctor_id, treating_dentist_id,
+         invoice_date, subtotal, discount_total, tax_percent, tax_total, total, outstanding_balance, status, notes, created_by,
          finalized_at, clinic_id)
-       VALUES ($1,$2,$3,COALESCE($4::date, CURRENT_DATE),$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       VALUES ($1,$2,$3,$4,$5,COALESCE($6::date, CURRENT_DATE),$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
        RETURNING *`,
       [
-        no, body.patientId, body.consultationId || null, body.invoiceDate || null,
+        no, body.patientId, body.consultationId || null, body.consultantDoctorId || null, body.treatingDentistId || null,
+        body.invoiceDate || null,
         totals.subtotal, totals.discountTotal, formatDecimal(taxPercent), totals.taxTotal,
         totals.total, totals.total,
         body.finalize ? 'issued' : 'draft', body.notes || null, req.user.id,
@@ -116,11 +125,24 @@ router.post('/', requirePermission('invoices.manage'), asyncHandler(async (req, 
     for (let idx = 0; idx < body.items.length; idx++) {
       const item = body.items[idx];
       const lineTotal = invoiceLineTotal(item.unitPrice, item.quantity, item.discount);
+      const cat = item.chargeCategory || 'treatment';
+      const exempt = item.isTaxExempt === true || (cat === 'consultation' && item.isTaxExempt !== false && item.taxPercent === undefined);
+      const itemTaxPct = exempt ? 0 : Number(item.taxPercent ?? taxPercent ?? 0);
+      const itemTaxAmt = Number(((Number(lineTotal) * itemTaxPct) / 100).toFixed(2));
       await client.query(
-        `INSERT INTO invoice_items (invoice_id, treatment_id, description, tooth_number, quantity, unit_price, discount, line_total, sort_order)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-        [rows[0].id, item.treatmentId || null, item.description, item.toothNumber || null, item.quantity, item.unitPrice, item.discount || 0, lineTotal, idx]
+        `INSERT INTO invoice_items (invoice_id, treatment_id, description, tooth_number, charge_category, is_tax_exempt, tax_percent, tax_amount, doctor_id, consultant_doctor_id, lab_order_id, quantity, unit_price, discount, line_total, sort_order)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+        [
+          rows[0].id, item.treatmentId || null, item.description, item.toothNumber || null,
+          cat, exempt, formatDecimal(itemTaxPct), formatDecimal(itemTaxAmt),
+          item.doctorId || body.treatingDentistId || null, item.consultantDoctorId || body.consultantDoctorId || null,
+          item.labOrderId || null,
+          item.quantity, item.unitPrice, item.discount || 0, lineTotal, idx
+        ]
       );
+      if (item.labOrderId) {
+        await client.query(`UPDATE dental_lab_orders SET billed_invoice_id = $1 WHERE id = $2`, [rows[0].id, item.labOrderId]);
+      }
     }
     return rows[0];
   });
@@ -166,10 +188,19 @@ router.patch('/:id', requirePermission('invoices.manage'), asyncHandler(async (r
       for (let idx = 0; idx < body.items.length; idx++) {
         const item = body.items[idx];
         const lineTotal = invoiceLineTotal(item.unitPrice, item.quantity, item.discount);
+        const cat = item.chargeCategory || 'treatment';
+        const exempt = item.isTaxExempt === true || (cat === 'consultation' && item.isTaxExempt !== false && item.taxPercent === undefined);
+        const itemTaxPct = exempt ? 0 : Number(item.taxPercent ?? taxPercent ?? 0);
+        const itemTaxAmt = Number(((Number(lineTotal) * itemTaxPct) / 100).toFixed(2));
         await client.query(
-          `INSERT INTO invoice_items (invoice_id, treatment_id, description, tooth_number, quantity, unit_price, discount, line_total, sort_order)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-          [id, item.treatmentId || null, item.description, item.toothNumber || null, item.quantity, item.unitPrice, item.discount || 0, lineTotal, idx]
+          `INSERT INTO invoice_items (invoice_id, treatment_id, description, tooth_number, charge_category, is_tax_exempt, tax_percent, tax_amount, doctor_id, consultant_doctor_id, lab_order_id, quantity, unit_price, discount, line_total, sort_order)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+          [
+            id, item.treatmentId || null, item.description, item.toothNumber || null,
+            cat, exempt, formatDecimal(itemTaxPct), formatDecimal(itemTaxAmt),
+            item.doctorId || null, item.consultantDoctorId || null, item.labOrderId || null,
+            item.quantity, item.unitPrice, item.discount || 0, lineTotal, idx
+          ]
         );
       }
       await client.query(
@@ -386,6 +417,13 @@ export async function getInvoiceDetail(id, clinicId = null) {
       treatmentId: i.treatment_id,
       description: i.description,
       toothNumber: i.tooth_number,
+      chargeCategory: i.charge_category || 'treatment',
+      isTaxExempt: Boolean(i.is_tax_exempt),
+      taxPercent: i.tax_percent ?? '0.00',
+      taxAmount: i.tax_amount ?? '0.00',
+      doctorId: i.doctor_id || null,
+      consultantDoctorId: i.consultant_doctor_id || null,
+      labOrderId: i.lab_order_id || null,
       quantity: i.quantity,
       unitPrice: i.unit_price,
       discount: i.discount,

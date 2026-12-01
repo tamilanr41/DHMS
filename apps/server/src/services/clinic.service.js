@@ -51,6 +51,25 @@ export async function getClinic(clinicId = null) {
           periodontalChartingEnabled: true,
           labWorkTypes: ['Crown & Bridge', 'Complete Denture', 'Removable Partial Denture', 'Orthodontic Appliance', 'Custom Tray / Night Guard'],
           backupPreferences: {},
+          gstin: t.gstin || '',
+          consultationTaxExempt: true,
+          automationConfig: {
+            enabled: true,
+            preferredChannel: 'both',
+            whatsappEnabled: true,
+            smsEnabled: true,
+            provider: 'smart_gateway',
+            autoOnPatientRegister: true,
+            autoOnAppointmentBook: true,
+            autoOnAppointmentReminder: true,
+            autoOnFollowUpReminder: true,
+            autoOnConsultationComplete: true,
+            autoOnPaymentReceived: true,
+            autoOnLabReceived: true,
+            autoOnInvoiceDue: true,
+            simpleReceptionLabels: true,
+            tamilReceptionLabels: false
+          },
           updatedAt: t.updated_at
         };
       }
@@ -73,6 +92,39 @@ export async function getClinic(clinicId = null) {
     dentistRegistrationNo: '',
     dentistContact: '',
     currency: 'INR',
+    timezone: 'Asia/Kolkata',
+    appointmentSlotMinutes: 30,
+    invoicePrefix: 'INV',
+    patientPrefix: 'P',
+    prescriptionPrefix: 'RX',
+    sessionTimeoutMinutes: 60,
+    labModuleEnabled: true,
+    taxEnabled: false,
+    taxPercent: 0,
+    gstin: '',
+    consultationTaxExempt: true,
+    defaultPaymentMethods: ['Cash', 'UPI / GPay / PhonePe', 'Credit / Debit Card', 'Bank Transfer'],
+    recallMonths: 6,
+    toothNumbering: 'fdi',
+    periodontalChartingEnabled: true,
+    labWorkTypes: ['Crown & Bridge', 'Complete Denture', 'Removable Partial Denture', 'Orthodontic Appliance', 'Custom Tray / Night Guard'],
+    automationConfig: {
+      enabled: true,
+      preferredChannel: 'both',
+      whatsappEnabled: true,
+      smsEnabled: true,
+      provider: 'smart_gateway',
+      autoOnPatientRegister: true,
+      autoOnAppointmentBook: true,
+      autoOnAppointmentReminder: true,
+      autoOnFollowUpReminder: true,
+      autoOnConsultationComplete: true,
+      autoOnPaymentReceived: true,
+      autoOnLabReceived: true,
+      autoOnInvoiceDue: true,
+      simpleReceptionLabels: true,
+      tamilReceptionLabels: false
+    },
     receiptFooter: 'Thank you for choosing our clinic.',
     prescriptionFooter: 'Take medications as directed. Keep out of reach of children.'
   };
@@ -113,6 +165,9 @@ export function mapClinic(r) {
     periodontalChartingEnabled: r.periodontal_charting_enabled,
     labWorkTypes: r.lab_work_types,
     backupPreferences: r.backup_preferences,
+    gstin: r.gstin || '',
+    consultationTaxExempt: r.consultation_tax_exempt !== false,
+    automationConfig: r.automation_config || {},
     updatedAt: r.updated_at
   };
 }

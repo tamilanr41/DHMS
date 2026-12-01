@@ -10,6 +10,7 @@ import { logAudit } from '../services/audit.service.js';
 import { recalcInvoice } from '../services/invoice.service.js';
 import { getClinic } from '../services/clinic.service.js';
 import { streamPaymentReceipt } from '../services/pdf.service.js';
+import { triggerAutomatedNotification, buildPaymentContext } from '../services/messaging.service.js';
 
 const router = Router();
 router.use(authenticate);
@@ -104,17 +105,34 @@ router.post('/', requirePermission('payments.manage'), asyncHandler(async (req, 
        VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7::timestamptz, now()),$8,$9,$10,$11) RETURNING *`,
       [paymentNo, invoice.id, invoice.patient_id, fromPaise(amount), body.method, body.transactionRef || null, body.paymentDate || null, req.user.id, body.notes || null, body.idempotencyKey, req.user?.clinicId || null]
     );
-    await recalcInvoice(client, invoice.id);
-    return rows[0];
+    const updatedInv = await recalcInvoice(client, invoice.id);
+    return { payment: rows[0], invoice: updatedInv };
   });
 
   await logAudit(null, req, {
     action: 'payment.collected',
     entityType: 'payment',
-    entityId: payment.id,
-    details: { paymentNo: payment.payment_no, invoiceId: body.invoiceId, amount: payment.amount, method: payment.method, clinicId: req.user?.clinicId }
+    entityId: payment.payment.id,
+    details: { paymentNo: payment.payment.payment_no, invoiceId: body.invoiceId, amount: payment.payment.amount, method: payment.payment.method, clinicId: req.user?.clinicId }
   });
-  res.status(201).json({ data: mapPayment(payment) });
+
+  // Auto SMS & WhatsApp Payment Receipt + Remaining Balance notification
+  triggerAutomatedNotification({
+    clinicId: req.user?.clinicId || payment.invoice?.clinic_id || null,
+    patientId: payment.payment.patient_id,
+    entityType: 'payment',
+    entityId: payment.payment.id,
+    eventType: 'payment_received',
+    context: buildPaymentContext({
+      invoice: payment.invoice,
+      paymentAmount: payment.payment.amount,
+      method: payment.payment.method,
+      receiptNo: payment.payment.payment_no
+    }),
+    triggeredBy: req.user.id
+  });
+
+  res.status(201).json({ data: mapPayment(payment.payment), meta: { remainingBalance: payment.invoice?.outstanding_balance } });
 }));
 
 router.get('/status/:key', requirePermission('payments.view'), asyncHandler(async (req, res) => {
@@ -125,14 +143,21 @@ router.get('/status/:key', requirePermission('payments.view'), asyncHandler(asyn
 router.get('/:id/receipt.pdf', requirePermission('payments.view'), asyncHandler(async (req, res) => {
   const id = requireId(req.params.id, 'Payment');
   const { rows } = await query(
-    `SELECT p.*, i.invoice_no, pt.full_name AS patient_name, pt.patient_no, pt.mobile,
+    `SELECT p.*, i.invoice_no, i.total AS invoice_total, i.amount_paid AS invoice_paid, i.outstanding_balance AS invoice_remaining,
+            pt.full_name AS patient_name, pt.patient_no, pt.mobile,
             u.full_name AS recorded_by_name
      FROM payments p JOIN invoices i ON i.id = p.invoice_id JOIN patients pt ON pt.id = p.patient_id
      LEFT JOIN users u ON u.id = p.recorded_by WHERE p.id = $1 ${req.user?.clinicId ? 'AND (p.clinic_id = $2 OR i.clinic_id = $2)' : ''}`,
     req.user?.clinicId ? [id, req.user.clinicId] : [id]
   );
   if (!rows[0]) throw ApiError.notFound('Payment not found');
-  await streamPaymentReceipt({ payment: mapPayment(rows[0]), clinic: await getClinic() }, res);
+  const mapped = {
+    ...mapPayment(rows[0]),
+    invoiceTotal: rows[0].invoice_total,
+    invoicePaid: rows[0].invoice_paid,
+    invoiceRemaining: rows[0].invoice_remaining
+  };
+  await streamPaymentReceipt({ payment: mapped, clinic: await getClinic(rows[0].clinic_id || req.user?.clinicId) }, res);
   await logAudit(null, req, { action: 'payment.receipt_printed', entityType: 'payment', entityId: id, details: { clinicId: req.user?.clinicId } });
 }));
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Printer, ReceiptText, Wallet, Undo2, Lock, Trash2, Ban, ArrowLeft, AlertTriangle, Stethoscope
+  Printer, ReceiptText, Wallet, Undo2, Lock, Trash2, Ban, ArrowLeft, AlertTriangle, Stethoscope, FileText, MessageSquare
 } from 'lucide-react';
 import { api, openBlob } from '../../services/api.js';
 import { useAuth } from '../../services/auth.jsx';
@@ -52,6 +52,7 @@ export default function InvoiceDetailPage() {
   const [finalizeBusy, setFinalizeBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [notifyBusy, setNotifyBusy] = useState(false);
 
   const { data: invoice, isLoading, error, refetch } = useQuery({
     queryKey: ['invoice', id],
@@ -87,7 +88,11 @@ export default function InvoiceDetailPage() {
     setPayError(null);
     const amount = Number(payForm.amount);
     if (!Number.isFinite(amount) || amount <= 0) return setPayError('Enter an amount greater than zero.');
-    if (amount > Number(invoice.outstanding)) return setPayError(`Amount cannot exceed the outstanding balance of ${formatMoney(invoice.outstanding)}.`);
+    if (amount > Number(invoice.outstanding)) return setPayError(`Amount cannot exceed the remaining amount of ${formatMoney(invoice.outstanding)}.`);
+    const needsRef = /upi|card|bank|transfer|cheque|online/i.test(payForm.method || '');
+    if (needsRef && !(payForm.transactionRef || '').trim()) {
+      return setPayError(`Enter the transaction reference number for ${payForm.method} payments.`);
+    }
 
     setPayBusy(true);
     try {
@@ -95,12 +100,13 @@ export default function InvoiceDetailPage() {
         invoiceId: id,
         amount,
         method: payForm.method,
-        transactionRef: payForm.transactionRef || null,
+        transactionRef: payForm.transactionRef?.trim() || null,
         paymentDate: new Date(`${payForm.date}T12:00:00`).toISOString(),
         notes: payForm.notes || null,
         idempotencyKey: payForm.idempotencyKey
       });
-      toast.success(`${formatMoney(res.data.amount)} collected · ${res.data.paymentNo}`);
+      const remainingAfter = Math.max(0, Number(invoice.outstanding) - amount);
+      toast.success(`${formatMoney(res.data.amount)} collected · ${res.data.paymentNo} (Balance: ${formatMoney(remainingAfter)} · WhatsApp/SMS receipt queued)`);
       setPayOpen(false);
       invalidate();
     } catch (err) {
@@ -116,6 +122,30 @@ export default function InvoiceDetailPage() {
       setPayError(err.message);
     } finally {
       setPayBusy(false);
+    }
+  };
+
+  const sendBillingNotice = async () => {
+    if (!invoice?.patient?.id || notifyBusy) return;
+    setNotifyBusy(true);
+    try {
+      const hasDue = Number(invoice.outstanding) > 0;
+      await api.post('/reminders/automation/dispatch', {
+        patientId: invoice.patient.id,
+        eventType: hasDue ? 'invoice_due' : 'payment_received',
+        entityType: 'invoice',
+        entityId: invoice.id,
+        context: {
+          amount: hasDue ? String(invoice.outstanding) : String(invoice.amountPaid),
+          remaining_balance: String(invoice.outstanding),
+          invoice_no: invoice.invoiceNo
+        }
+      });
+      toast.success(`Automated WhatsApp & SMS ${hasDue ? 'balance reminder' : 'receipt notice'} sent to ${invoice.patient.fullName}`);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setNotifyBusy(false);
     }
   };
 
@@ -256,20 +286,40 @@ export default function InvoiceDetailPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Billing"
+        eyebrow="Billing & Collections"
         title={
           <span className="flex flex-wrap items-center gap-2">
             {invoice.invoiceNo}
             <Badge status={invoice.status} />
+            {invoice.status === 'partially_paid' && (
+              <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10.5px] font-black uppercase tracking-wider text-amber-800">
+                Partial Payment · Balance Due
+              </span>
+            )}
           </span>
         }
         subtitle={`${invoice.patientName} · ${formatDate(invoice.invoiceDate)}`}
         breadcrumbs={[{ label: 'Invoices', to: '/invoices' }, { label: invoice.invoiceNo }]}
         actions={
-          <>
-            <Button variant="secondary" icon={Printer} onClick={() => print(`/invoices/${id}/pdf`, `${invoice.invoiceNo}.pdf`)}>Invoice PDF</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" icon={Printer} onClick={() => print(`/invoices/${id}/pdf`, `${invoice.invoiceNo}.pdf`)}>Invoice</Button>
             {Number(invoice.amountPaid) > 0 && (
-              <Button variant="secondary" icon={ReceiptText} onClick={() => print(`/invoices/${id}/receipt.pdf`, `${invoice.invoiceNo}-receipt.pdf`)}>Receipt</Button>
+              <Button variant="secondary" icon={ReceiptText} onClick={() => print(`/invoices/${id}/receipt.pdf`, `${invoice.invoiceNo}-receipt.pdf`)}>Payment Receipt</Button>
+            )}
+            {invoice.patient?.id && (
+              <Button variant="secondary" icon={FileText} onClick={() => print(`/patients/${invoice.patient.id}/outstanding-statement.pdf`, `${invoice.patient?.patientNo || invoice.invoiceNo}-pending-statement.pdf`)}>
+                Pending Statement
+              </Button>
+            )}
+            {invoice.consultationId && (
+              <Button variant="secondary" icon={Stethoscope} onClick={() => print(`/consultations/${invoice.consultationId}/report.pdf`, `${invoice.consultationNo || invoice.invoiceNo}-clinical-report.pdf`)}>
+                Clinical Report
+              </Button>
+            )}
+            {invoice.patient?.mobile && invoice.status !== 'void' && invoice.status !== 'draft' && (
+              <Button variant="secondary" icon={MessageSquare} loading={notifyBusy} onClick={sendBillingNotice}>
+                {Number(invoice.outstanding) > 0 ? 'Send Balance SMS/WA' : 'Send Receipt SMS/WA'}
+              </Button>
             )}
             {canRefund && <Button variant="secondary" icon={Undo2} onClick={openRefund}>Refund</Button>}
             {canCollect && <Button variant="accent" icon={Wallet} onClick={openPayment}>Collect payment</Button>}
@@ -308,9 +358,25 @@ export default function InvoiceDetailPage() {
     } catch (e) { toast.error(e.message); }
   }}>Insurance claim</Button>
 )}
-          </>
+          </div>
         }
       />
+
+      {/* Section 9.1 Prominent Summary Banner: Total / Paid / Remaining Amount */}
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Amount</p>
+          <p className="mt-1 text-xl font-black tabular-nums text-navy">{formatMoney(invoice.total)}</p>
+        </div>
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-2xs">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Paid Amount</p>
+          <p className="mt-1 text-xl font-black tabular-nums text-emerald-700">{formatMoney(invoice.amountPaid)}</p>
+        </div>
+        <div className={`rounded-2xl border p-4 shadow-2xs ${Number(invoice.outstanding) > 0 ? 'border-amber-200 bg-amber-50/60' : 'border-emerald-200 bg-emerald-50/40'}`}>
+          <p className={`text-[11px] font-bold uppercase tracking-wider ${Number(invoice.outstanding) > 0 ? 'text-amber-800' : 'text-emerald-700'}`}>Remaining Amount</p>
+          <p className={`mt-1 text-xl font-black tabular-nums ${Number(invoice.outstanding) > 0 ? 'text-amber-800' : 'text-emerald-700'}`}>{formatMoney(invoice.outstanding)}</p>
+        </div>
+      </div>
 
       {invoice.status === 'void' && (
         <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
@@ -343,6 +409,18 @@ export default function InvoiceDetailPage() {
                     <tr key={item.id} className="border-t border-line/80">
                       <td className="table-cell px-4">
                         <p className="font-medium text-ink">{item.description}</p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-slate-500">
+                          {item.chargeCategory && (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.2 font-semibold text-slate-600">
+                              {item.chargeCategory === 'consultation' ? 'Consultation' : item.chargeCategory === 'dental_lab' ? 'Dental Lab' : item.chargeCategory === 'other' ? 'Other' : 'Treatment'}
+                            </span>
+                          )}
+                          {item.isTaxExempt ? (
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.2 font-semibold text-emerald-700">GST Exempt</span>
+                          ) : item.taxPercent != null && Number(item.taxPercent) > 0 ? (
+                            <span>GST {Number(item.taxPercent)}%</span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="table-cell px-3 text-center">
                         {item.toothNumber ? (
@@ -411,7 +489,7 @@ export default function InvoiceDetailPage() {
                                 icon={Ban}
                                 onClick={() => { setPaymentToVoid(p); setVoidReason(''); setVoidError(null); }}
                               >
-                                Void
+                                Reverse / Void
                               </Button>
                             )}
                           </div>
@@ -602,10 +680,18 @@ export default function InvoiceDetailPage() {
             </FormRow>
             <FormRow cols={2}>
               <Input label="Payment date" type="date" value={payForm.date} max={todayISO()} onChange={(e) => setPayForm({ ...payForm, date: e.target.value })} />
-              <Input label="Reference" placeholder="UPI / card / cheque reference" value={payForm.transactionRef} onChange={(e) => setPayForm({ ...payForm, transactionRef: e.target.value })} />
+              <Input
+                label={/upi|card|bank|transfer|cheque|online/i.test(payForm.method || '') ? 'Transaction Reference *' : 'Reference (optional)'}
+                required={/upi|card|bank|transfer|cheque|online/i.test(payForm.method || '')}
+                placeholder="UPI Ref / Card Auth / Bank UTR"
+                value={payForm.transactionRef}
+                onChange={(e) => setPayForm({ ...payForm, transactionRef: e.target.value })}
+              />
             </FormRow>
             <Textarea label="Notes" rows={2} value={payForm.notes} onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })} />
-            <p className="text-[11px] text-slate-500">Each payment carries a unique idempotency key, so a retry after a network drop will not double-charge the patient.</p>
+            <p className="text-[11px] text-slate-500">
+              Recording a payment recalculates remaining balance automatically, sends an instant WhatsApp/SMS payment receipt (if enabled), and prevents duplicate double-billing via idempotency key.
+            </p>
             {payError && (
               <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" />

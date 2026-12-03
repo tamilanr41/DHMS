@@ -29,6 +29,8 @@ import Modal from '../../components/ui/Modal.jsx';
 import Logo from '../../components/ui/Logo.jsx';
 import ZhaWaterLoader from '../../components/ui/ZhaWaterLoader.jsx';
 import heroTooth from '../../assets/dental/hero-tooth.svg';
+import loginBgImg from '../../assets/backgrounds/hero-tooth-wave.jpg';
+import splashBgImg from '../../assets/backgrounds/splash-bg.jpg';
 
 const schema = z.object({
   username: z.string().trim().min(1, 'Username is required'),
@@ -258,7 +260,7 @@ export default function LoginPage() {
     <main className="relative flex min-h-screen min-h-[100dvh] overflow-y-auto bg-[#0b1220] text-white selection:bg-blue-500 selection:text-white">
       {/* Background Image */}
       <img
-        src="/bg_img.png"
+        src={loginBgImg}
         alt=""
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 h-full w-full object-cover"
@@ -627,13 +629,21 @@ export default function LoginPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#030712]/85 backdrop-blur-2xl transition-all duration-300"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#061229]/90 backdrop-blur-2xl transition-all duration-300"
         >
-          <ZhaWaterLoader
-            progress={loginProgress}
-            statusText={loginStatusText}
-            tamilStatusText={tamilStatusText}
+          <img
+            src={splashBgImg}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-30"
           />
+          <div className="relative z-10">
+            <ZhaWaterLoader
+              progress={loginProgress}
+              statusText={loginStatusText}
+              tamilStatusText={tamilStatusText}
+            />
+          </div>
         </div>
       )}
     </main>

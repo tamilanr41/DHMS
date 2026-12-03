@@ -700,7 +700,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
   return (
     <div className="min-h-screen bg-slate-50/70 dark:bg-slate-950 p-4 sm:p-6 lg:p-8 space-y-6">
       {/* Tamilan Signature Command Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-zhanx-dna p-6 text-white shadow-xl">
         <div className="absolute right-0 top-0 bottom-0 flex items-center opacity-15 pointer-events-none">
           <img src={heroTooth} alt="" className="h-64 translate-x-12" />
         </div>

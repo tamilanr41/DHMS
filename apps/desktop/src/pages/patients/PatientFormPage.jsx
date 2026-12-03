@@ -591,7 +591,7 @@ export default function PatientFormPage() {
   return (
     <div className="mx-auto max-w-7xl animate-fade-in pb-12">
       {/* Doccure Dental Hero Banner & Mode Bar */}
-      <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
+      <div className="relative mb-6 overflow-hidden rounded-3xl bg-zhanx-hallway p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
         </div>

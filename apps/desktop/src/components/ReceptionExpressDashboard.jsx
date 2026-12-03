@@ -75,7 +75,7 @@ export default function ReceptionExpressDashboard({
   return (
     <div className="space-y-6 animate-fade-in pb-10">
       {/* Header Bar */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 text-white shadow-xl">
+      <div className="bg-zhanx-hallway sheen rounded-3xl p-6 text-white shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-blue-100">

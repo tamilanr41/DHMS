@@ -851,7 +851,7 @@ export default function DashboardPage() {
 
             {/* Now Serving Card */}
             {nowServingPatient ? (
-              <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-4 text-white shadow-md">
+              <div className="bg-zhanx-chair mt-4 rounded-2xl p-4 text-white shadow-md">
                 <p className="text-[10px] font-black uppercase tracking-wider text-blue-200">Now Serving · Operatory Chair</p>
                 <div className="mt-2.5 flex items-center justify-between gap-3">
                   <span className="flex size-9 items-center justify-center rounded-xl bg-white/20 text-xs font-black">
@@ -1221,7 +1221,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Highlight Received Today Card */}
-          <div className="relative mt-4 overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/80 via-white to-cyan-50/60 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-800">
+          <div className="bg-zhanx-light-medical relative mt-4 overflow-hidden rounded-2xl border border-blue-100 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-800">
             <img src={receivedTodayTooth} alt="" className="pointer-events-none absolute -bottom-2 right-2 size-20 object-contain opacity-90" />
             <span className="text-xs text-slate-400">Collected in database</span>
             <div className="mt-1 flex items-baseline gap-2">

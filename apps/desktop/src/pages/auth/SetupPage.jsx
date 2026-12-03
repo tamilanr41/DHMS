@@ -22,6 +22,7 @@ import { useAuth } from '../../services/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import Logo from '../../components/ui/Logo.jsx';
 import heroTooth from '../../assets/dental/hero-tooth.svg';
+import setupBgImg from '../../assets/backgrounds/clinic-chair-glow.jpg';
 
 const schema = z
   .object({
@@ -119,7 +120,7 @@ export default function SetupPage({ status }) {
     <main className="relative flex min-h-screen min-h-[100dvh] overflow-y-auto bg-[#0b1220] text-white font-sans selection:bg-blue-500 selection:text-white">
       {/* Background Image */}
       <img
-        src="/bg_img.png"
+        src={setupBgImg}
         alt=""
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 h-full w-full object-cover"

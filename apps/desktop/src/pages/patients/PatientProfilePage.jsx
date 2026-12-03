@@ -88,7 +88,7 @@ export default function PatientProfilePage() {
   return (
     <div className="animate-fade-in space-y-5 pb-12">
       {/* Executive Dental Patient Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 sm:p-7 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.5)] backdrop-blur-xl">
+      <div className="bg-zhanx-hallway relative overflow-hidden rounded-3xl border border-white/20 p-6 sm:p-7 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.5)] backdrop-blur-xl">
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/20 blur-3xl"

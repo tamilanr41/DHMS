@@ -324,7 +324,7 @@ export default function InventoryPage() {
   return (
     <div>
       {/* Doccure Dental Signature Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 text-white shadow-xl mb-6">
+      <div className="relative overflow-hidden rounded-3xl bg-zhanx-ribbon p-6 text-white shadow-xl mb-6">
         <div className="absolute right-0 top-0 bottom-0 flex items-center opacity-15 pointer-events-none">
           <img src={heroTooth} alt="" className="h-64 translate-x-12" />
         </div>

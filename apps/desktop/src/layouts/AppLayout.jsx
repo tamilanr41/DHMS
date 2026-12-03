@@ -4,6 +4,8 @@ import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 import SubscriptionWarningBanner from '../components/SubscriptionWarningBanner.jsx';
 import ZhaDentalAiBot from '../components/ai/ZhaDentalAiBot.jsx';
+import contentWaveBg from '../assets/backgrounds/light-content-wave.jpg';
+import medicalPatternBg from '../assets/backgrounds/light-medical-pattern.jpg';
 
 const STORAGE_KEY = 'zhanx.sidebarCollapsed';
 
@@ -48,6 +50,19 @@ export default function AppLayout({ children }) {
 
   return (
     <div className="relative min-h-screen max-w-[100vw] overflow-x-hidden bg-[#eef4ff] font-sans text-slate-800 transition-colors dark:bg-[#060d1c] dark:text-slate-100">
+      {/* Light Wave & Medical Pattern Background Canvas */}
+      <img
+        src={contentWaveBg}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-55 dark:opacity-10"
+      />
+      <img
+        src={medicalPatternBg}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-20 mix-blend-multiply dark:opacity-5 dark:mix-blend-screen"
+      />
       {/* Luminous Full-Glow Ambient Aura Layers */}
       <div
         aria-hidden="true"

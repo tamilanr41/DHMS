@@ -316,7 +316,7 @@ export default function ConsultationWorkspacePage() {
   return (
     <div>
       {/* Doccure Dental Hero Banner */}
-      <div className="relative mb-5 overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
+      <div className="relative mb-5 overflow-hidden rounded-3xl bg-zhanx-mirror p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-48 w-48 object-contain" />
         </div>

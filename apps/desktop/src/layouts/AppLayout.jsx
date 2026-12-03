@@ -47,15 +47,19 @@ export default function AppLayout({ children }) {
   }, [mobileOpen]);
 
   return (
-    <div className="relative min-h-screen max-w-[100vw] overflow-x-hidden bg-slate-50/70 font-sans text-slate-800 transition-colors dark:bg-slate-950 dark:text-slate-100">
-      {/* Background ambient dental glows */}
+    <div className="relative min-h-screen max-w-[100vw] overflow-x-hidden bg-[#eef4ff] font-sans text-slate-800 transition-colors dark:bg-[#060d1c] dark:text-slate-100">
+      {/* Luminous Full-Glow Ambient Aura Layers */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed -top-40 right-0 h-96 w-96 rounded-full bg-primary-200/20 blur-3xl dark:bg-primary-900/10"
+        className="pointer-events-none fixed -top-48 right-10 h-[520px] w-[520px] rounded-full bg-blue-400/20 blur-[110px] dark:bg-blue-600/15"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed bottom-0 left-64 h-96 w-96 rounded-full bg-cyan-200/20 blur-3xl dark:bg-cyan-950/10"
+        className="pointer-events-none fixed top-1/3 left-56 h-[420px] w-[420px] rounded-full bg-sky-300/25 blur-[100px] dark:bg-cyan-600/10"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -bottom-32 right-1/4 h-[440px] w-[440px] rounded-full bg-indigo-300/20 blur-[110px] dark:bg-indigo-700/15"
       />
 
       {/* Mobile Backdrop Overlay */}

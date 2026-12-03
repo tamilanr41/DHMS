@@ -75,16 +75,16 @@ export default function ReceptionExpressDashboard({
   return (
     <div className="space-y-6 animate-fade-in pb-10">
       {/* Header Bar */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#075964] via-[#0a7f8b] to-[#14b8c8] p-6 text-white shadow-xl">
+      <div className="glow-sapphire sheen rounded-3xl p-6 text-white">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-teal-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-sky-200 border border-sky-300/25">
               Reception Front Desk · Simple Mode
             </span>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight">
+            <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-white">
               {clinic.data?.clinicName || 'ZhanX DentalCare'} — Daily Desk
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-teal-50/90">
+            <p className="mt-1 text-xs sm:text-sm text-sky-100/90">
               Today ({formatDate(today)}): Quick check-in, patient search, waiting queue, collections &amp; next visits.
             </p>
           </div>
@@ -93,7 +93,7 @@ export default function ReceptionExpressDashboard({
             {has('patients.create') && (
               <Link
                 to="/patients/new"
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-black text-[#075964] shadow-lg transition hover:bg-teal-50"
+                className="glow-pill-blue inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-black text-white transition hover:brightness-110 border border-sky-300/40"
               >
                 <UserPlus size={18} />
                 <span>3. New Patient</span>
@@ -103,9 +103,9 @@ export default function ReceptionExpressDashboard({
               <button
                 type="button"
                 onClick={onSwitchFullView}
-                className="rounded-2xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition cursor-pointer"
+                className="btn-glass cursor-pointer"
               >
-                Switch to Analytics View
+                Switch to Full Glow View
               </button>
             )}
           </div>
@@ -113,8 +113,8 @@ export default function ReceptionExpressDashboard({
 
         {/* Item 4: Existing Patient Search (Name, Mobile Number, or Patient ID) */}
         <div className="mt-5 relative">
-          <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-slate-900 shadow-lg">
-            <Search size={19} className="text-[#0a7f8b] shrink-0" />
+          <div className="flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 text-slate-900 shadow-[0_10px_28px_-6px_rgba(37,99,235,0.4)]">
+            <Search size={19} className="text-blue-600 shrink-0" />
             <input
               type="search"
               value={searchQ}
@@ -134,10 +134,10 @@ export default function ReceptionExpressDashboard({
           </div>
 
           {searchQ.trim().length >= 2 && (
-            <div className="mt-2 rounded-2xl border border-teal-200 bg-white text-slate-900 shadow-2xl overflow-hidden">
-              <div className="border-b border-slate-100 bg-slate-50 px-4 py-2 flex items-center justify-between text-xs font-bold text-slate-500">
+            <div className="mt-2 rounded-2xl border border-blue-200 bg-white text-slate-900 shadow-2xl overflow-hidden">
+              <div className="border-b border-slate-100 bg-blue-50/50 px-4 py-2 flex items-center justify-between text-xs font-bold text-slate-500">
                 <span>Search Results ({results.length})</span>
-                <Link to={`/patients/new`} className="text-[#0a7f8b] hover:underline">
+                <Link to={`/patients/new`} className="text-blue-600 hover:underline">
                   + Register New Patient Instead
                 </Link>
               </div>

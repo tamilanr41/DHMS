@@ -1,12 +1,12 @@
 import { Loader2 } from 'lucide-react';
 
 const VARIANTS = {
-  primary: 'bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] text-white border-0 shadow-[0_4px_16px_rgba(10,127,139,0.25)] hover:shadow-[0_8px_22px_rgba(10,127,139,0.4)] hover:brightness-105 disabled:bg-slate-300 disabled:shadow-none disabled:from-slate-300 disabled:to-slate-300',
-  accent: 'bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] text-white border-0 shadow-[0_4px_16px_rgba(10,127,139,0.25)] hover:shadow-[0_8px_22px_rgba(10,127,139,0.4)] hover:brightness-105 disabled:bg-slate-300 disabled:shadow-none',
-  secondary: 'bg-white/90 text-slate-700 border-slate-200/80 shadow-xs hover:bg-teal-50/60 hover:border-teal-300 hover:text-teal-800 disabled:text-slate-400 disabled:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700',
-  ghost: 'bg-transparent text-slate-600 border-transparent hover:bg-teal-50/70 hover:text-teal-800 disabled:text-slate-400 dark:text-slate-300 dark:hover:bg-slate-800',
-  danger: 'bg-gradient-to-r from-rose-600 to-red-500 text-white border-0 shadow-sm hover:brightness-105 disabled:bg-slate-300 disabled:shadow-none',
-  subtle: 'bg-teal-50 text-teal-700 border-teal-200/70 hover:bg-teal-100 font-bold dark:bg-teal-950/60 dark:text-teal-300'
+  primary: 'bg-gradient-to-r from-[#2563eb] via-[#1d6ef2] to-[#0ea5e9] text-white border-0 shadow-[0_6px_22px_-4px_rgba(37,99,235,0.55)] hover:shadow-[0_10px_28px_-4px_rgba(37,99,235,0.7)] hover:brightness-105 disabled:bg-slate-300 disabled:shadow-none disabled:from-slate-300 disabled:to-slate-300',
+  accent: 'bg-gradient-to-r from-[#2563eb] via-[#1d6ef2] to-[#0ea5e9] text-white border-0 shadow-[0_6px_22px_-4px_rgba(37,99,235,0.55)] hover:shadow-[0_10px_28px_-4px_rgba(37,99,235,0.7)] hover:brightness-105 disabled:bg-slate-300 disabled:shadow-none',
+  secondary: 'bg-white/90 text-slate-700 border-blue-100/90 shadow-[0_4px_16px_-6px_rgba(37,99,235,0.16)] hover:bg-blue-50/70 hover:border-blue-300 hover:text-blue-700 disabled:text-slate-400 disabled:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700',
+  ghost: 'bg-transparent text-slate-600 border-transparent hover:bg-blue-50/70 hover:text-blue-700 disabled:text-slate-400 dark:text-slate-300 dark:hover:bg-slate-800',
+  danger: 'bg-gradient-to-r from-rose-600 to-red-500 text-white border-0 shadow-[0_6px_18px_-4px_rgba(225,29,72,0.45)] hover:brightness-105 disabled:bg-slate-300 disabled:shadow-none',
+  subtle: 'bg-blue-50 text-blue-700 border-blue-200/70 hover:bg-blue-100 font-bold dark:bg-blue-950/60 dark:text-blue-300'
 };
 
 const SIZES = {

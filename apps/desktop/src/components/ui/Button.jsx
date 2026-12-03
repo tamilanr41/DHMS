@@ -30,7 +30,7 @@ export default function Button({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex shrink-0 items-center justify-center border font-extrabold leading-none transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center border font-extrabold leading-none transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:-blue-/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       {...rest}
     >
       {loading ? <Loader2 size={size === 'sm' ? 14 : 16} className="animate-spin" /> : Icon ? <Icon size={size === 'sm' ? 14 : 16} strokeWidth={2.2} /> : null}
@@ -46,7 +46,7 @@ export function IconButton({ icon: Icon, label, className = '', variant = 'ghost
       type="button"
       aria-label={label}
       title={label}
-      className={`inline-flex shrink-0 items-center justify-center border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 ${dims} ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:-blue-/30 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 ${dims} ${VARIANTS[variant]} ${className}`}
       {...rest}
     >
       <Icon size={size === 'sm' ? 15 : 18} strokeWidth={2.2} />

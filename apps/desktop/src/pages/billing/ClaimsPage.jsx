@@ -163,7 +163,7 @@ export default function ClaimsPage() {
   return (
     <div className="space-y-4">
       {/* Doccure Dental Signature Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#009da6] via-[#0a7f8b] to-[#08636d] p-6 text-white shadow-xl mb-6">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 text-white shadow-xl mb-6">
         <div className="absolute right-0 top-0 bottom-0 flex items-center opacity-15 pointer-events-none">
           <img src={heroTooth} alt="" className="h-64 translate-x-12" />
         </div>
@@ -176,7 +176,7 @@ export default function ClaimsPage() {
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
               Dental Insurance &amp; Claims Tracker
             </h1>
-            <p className="max-w-xl text-xs sm:text-sm font-medium text-teal-50/90 leading-relaxed">
+            <p className="max-w-xl text-xs sm:text-sm font-medium text-blue-50/90 leading-relaxed">
               Manage pre-authorizations, track approved values, copay splits, and settlement reconciliation with TPAs and dental insurers.
             </p>
           </div>
@@ -184,7 +184,7 @@ export default function ClaimsPage() {
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-2.5 text-xs font-black text-[#0a7f8b] shadow-lg hover:bg-teal-50 hover:shadow-xl transition cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-2.5 text-xs font-black text-[#2563eb] shadow-lg hover:bg-blue-50 hover:shadow-xl transition cursor-pointer"
             >
               <Plus size={16} className="stroke-[3]" />
               New Claim

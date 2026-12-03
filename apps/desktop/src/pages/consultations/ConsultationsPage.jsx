@@ -153,7 +153,7 @@ export default function ConsultationsPage() {
       sortable: true,
       render: (r) => (
         <div>
-          <span className="font-mono text-xs font-black text-[#0a7f8b] dark:text-teal-300">{r.consultationNo}</span>
+          <span className="font-mono text-xs font-black text-[#2563eb] dark:text-blue-300">{r.consultationNo}</span>
           <p className="mt-0.5 text-[11px] text-slate-400 font-semibold">{formatDate(r.visitAt)}</p>
         </div>
       )
@@ -188,7 +188,7 @@ export default function ConsultationsPage() {
       sortable: true,
       render: (r) => (
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
-          <Stethoscope size={13} className="text-[#0a7f8b]" />
+          <Stethoscope size={13} className="text-[#2563eb]" />
           {r.dentistName}
         </span>
       )
@@ -210,7 +210,7 @@ export default function ConsultationsPage() {
           <span className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-0.5 text-xs font-bold ${
             String(r.followUpDate).slice(0, 10) < today
               ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-300'
-              : 'bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/40 dark:text-teal-300'
+              : 'bg-blue-50 text-[#2563eb] dark:bg-blue-950/40 dark:text-blue-300'
           }`}>
             <CalendarClock size={12} /> {formatDate(r.followUpDate)}
           </span>
@@ -252,8 +252,8 @@ export default function ConsultationsPage() {
           onClick={() => navigate(`/consultations/${r.id}`)}
           className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black transition ${
             r.status === 'draft'
-              ? 'bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] text-white shadow-xs hover:opacity-95'
-              : 'bg-teal-50 text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900'
+              ? 'bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-white shadow-xs hover:opacity-95'
+              : 'bg-blue-50 text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900'
           }`}
         >
           {r.status === 'draft' ? (
@@ -275,7 +275,7 @@ export default function ConsultationsPage() {
   return (
     <div className="animate-fade-in space-y-6 pb-12">
       {/* ── Doccure Dental Hero Banner ────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a7f8b] via-[#0e95a3] to-[#14b8c8] p-6 text-white shadow-[0_20px_50px_-20px_rgba(10,127,139,0.35)]">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
         </div>
@@ -310,9 +310,9 @@ export default function ConsultationsPage() {
               <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#0a7f8b] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
+                className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#2563eb] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
               >
-                <Plus size={16} className="text-[#0a7f8b]" />
+                <Plus size={16} className="text-[#2563eb]" />
                 Start Consultation
               </button>
             )}
@@ -370,7 +370,7 @@ export default function ConsultationsPage() {
                     onClick={() => setStatus(tab.key)}
                     className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all ${
                       isActive
-                        ? 'bg-[#0a7f8b] text-white shadow-sm'
+                        ? 'bg-[#2563eb] text-white shadow-sm'
                         : 'bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                     }`}
                   >
@@ -401,7 +401,7 @@ export default function ConsultationsPage() {
                 title="Card Grid View"
                 className={`flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all ${
                   viewMode === 'cards'
-                    ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-700 dark:text-white'
+                    ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-700 dark:text-white'
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                 }`}
               >
@@ -414,7 +414,7 @@ export default function ConsultationsPage() {
                 title="Table View"
                 className={`flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all ${
                   viewMode === 'table'
-                    ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-700 dark:text-white'
+                    ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-700 dark:text-white'
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                 }`}
               >
@@ -438,7 +438,7 @@ export default function ConsultationsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by patient name, consultation #, patient ID, diagnosis..."
-                className="h-10 w-full rounded-2xl border border-slate-200 bg-slate-50/60 pl-10 pr-9 text-xs font-semibold text-slate-800 placeholder-slate-400 transition focus:border-[#0a7f8b] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="h-10 w-full rounded-2xl border border-slate-200 bg-slate-50/60 pl-10 pr-9 text-xs font-semibold text-slate-800 placeholder-slate-400 transition focus:border-[#2563eb] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               />
               {search && (
                 <button
@@ -477,12 +477,12 @@ export default function ConsultationsPage() {
           <div className="p-6">
             {isLoading ? (
               <div className="py-20 text-center">
-                <RefreshCw size={24} className="mx-auto animate-spin text-[#0a7f8b]" />
+                <RefreshCw size={24} className="mx-auto animate-spin text-[#2563eb]" />
                 <p className="mt-3 text-xs font-bold text-slate-500">Loading consultation records...</p>
               </div>
             ) : rows.length === 0 ? (
               <div className="py-16 text-center">
-                <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300">
+                <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300">
                   <Stethoscope size={28} />
                 </div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">No consultations found</h3>
@@ -493,7 +493,7 @@ export default function ConsultationsPage() {
                   <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] px-4 py-2 text-xs font-black text-white shadow-md hover:opacity-95 transition"
+                    className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-4 py-2 text-xs font-black text-white shadow-md hover:opacity-95 transition"
                   >
                     <Plus size={15} />
                     Start First Consultation
@@ -510,16 +510,16 @@ export default function ConsultationsPage() {
                     <article
                       key={r.id}
                       onClick={() => navigate(`/consultations/${r.id}`)}
-                      className={`group relative flex flex-col justify-between rounded-3xl border bg-white p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_-12px_rgba(10,127,139,0.22)] dark:bg-slate-850 cursor-pointer ${
+                      className={`group relative flex flex-col justify-between rounded-3xl border bg-white p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_-12px_rgba(37, 99, 235,0.22)] dark:bg-slate-850 cursor-pointer ${
                         isDraft
                           ? 'border-amber-200/80 bg-gradient-to-b from-amber-50/25 to-white hover:border-amber-400 dark:border-amber-800/60 dark:from-amber-950/20'
-                          : 'border-slate-100 hover:border-[#14b8c8]/50 dark:border-slate-800'
+                          : 'border-slate-100 hover:border-[#0ea5e9]/50 dark:border-slate-800'
                       }`}
                     >
                       <div>
                         {/* Top: Consultation Number & Status Badge */}
                         <div className="flex items-center justify-between gap-2 border-b border-slate-100/80 pb-3 dark:border-slate-800">
-                          <span className="font-mono text-xs font-black text-[#0a7f8b] dark:text-teal-300">
+                          <span className="font-mono text-xs font-black text-[#2563eb] dark:text-blue-300">
                             {r.consultationNo}
                           </span>
                           {isDraft ? (
@@ -545,7 +545,7 @@ export default function ConsultationsPage() {
                             className="rounded-2xl ring-2 ring-slate-100 dark:ring-slate-800 shadow-xs shrink-0"
                           />
                           <div className="min-w-0 flex-1">
-                            <h4 className="truncate text-sm font-black text-slate-900 group-hover:text-[#0a7f8b] dark:text-white transition-colors">
+                            <h4 className="truncate text-sm font-black text-slate-900 group-hover:text-[#2563eb] dark:text-white transition-colors">
                               {r.patientName}
                             </h4>
                             <p className="font-mono text-[11px] font-bold text-slate-400">
@@ -559,7 +559,7 @@ export default function ConsultationsPage() {
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold text-slate-400">Dentist:</span>
                             <span className="font-black text-slate-800 dark:text-slate-200 flex items-center gap-1">
-                              <Stethoscope size={12} className="text-[#0a7f8b]" />
+                              <Stethoscope size={12} className="text-[#2563eb]" />
                               {r.dentistName}
                             </span>
                           </div>
@@ -589,7 +589,7 @@ export default function ConsultationsPage() {
                       {/* Card Footer: Follow-up & Action Button */}
                       <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                         {r.followUpDate ? (
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2 py-0.5 text-[11px] font-black text-[#0a7f8b] dark:bg-teal-950/40">
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2 py-0.5 text-[11px] font-black text-[#2563eb] dark:bg-blue-950/40">
                             <CalendarClock size={12} />
                             {formatDate(r.followUpDate)}
                           </span>
@@ -605,8 +605,8 @@ export default function ConsultationsPage() {
                           }}
                           className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black transition ${
                             isDraft
-                              ? 'bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] text-white shadow-sm hover:opacity-95'
-                              : 'bg-teal-50 text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900'
+                              ? 'bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-white shadow-sm hover:opacity-95'
+                              : 'bg-blue-50 text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900'
                           }`}
                         >
                           {isDraft ? (
@@ -664,7 +664,7 @@ export default function ConsultationsPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button icon={Stethoscope} loading={saving} onClick={create} className="bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] text-white">
+            <Button icon={Stethoscope} loading={saving} onClick={create} className="bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-white">
               Launch Operatory Workspace
             </Button>
           </>
@@ -701,7 +701,7 @@ export default function ConsultationsPage() {
                     key={chip}
                     type="button"
                     onClick={() => setChiefComplaint((prev) => (prev ? `${prev}, ${chip}` : chip))}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#0a7f8b] hover:bg-teal-50 hover:text-[#0a7f8b] transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#2563eb] hover:bg-blue-50 hover:text-[#2563eb] transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                   >
                     + {chip}
                   </button>
@@ -716,8 +716,8 @@ export default function ConsultationsPage() {
             </div>
           )}
 
-          <div className="rounded-2xl bg-teal-50/60 p-3 text-xs text-slate-600 dark:bg-teal-950/40 dark:text-slate-300 border border-teal-100 dark:border-teal-900/60 flex items-start gap-2.5">
-            <Sparkles size={16} className="text-[#0a7f8b] shrink-0 mt-0.5" />
+          <div className="rounded-2xl bg-blue-50/60 p-3 text-xs text-slate-600 dark:bg-blue-950/40 dark:text-slate-300 border border-blue-100 dark:border-blue-900/60 flex items-start gap-2.5">
+            <Sparkles size={16} className="text-[#2563eb] shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               Clicking <strong>Launch Operatory Workspace</strong> opens the chairside suite with interactive 32-tooth odontogram chart, treatment planning, and e-prescription generator.
             </p>

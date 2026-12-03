@@ -279,7 +279,7 @@ export default function InvoiceFormPage() {
   return (
     <div className="space-y-6">
       {/* Doccure Dental Signature Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#009da6] via-[#0a7f8b] to-[#08636d] p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 text-white shadow-xl">
         <div className="absolute right-0 top-0 bottom-0 flex items-center opacity-15 pointer-events-none">
           <img src={heroTooth} alt="" className="h-64 translate-x-12" />
         </div>
@@ -292,7 +292,7 @@ export default function InvoiceFormPage() {
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
               {planId && plan.data ? `Invoice from Plan #${plan.data.planNo}` : 'Issue Dental Treatment Invoice'}
             </h1>
-            <p className="max-w-xl text-xs sm:text-sm font-medium text-teal-50/90 leading-relaxed">
+            <p className="max-w-xl text-xs sm:text-sm font-medium text-blue-50/90 leading-relaxed">
               {planId && plan.data
                 ? `Pre-filled from approved dental care plan for ${plan.data.patient?.fullName || 'patient'}. Review procedures, teeth codes, and finalize.`
                 : 'Select patient, attach dental procedures, specify affected teeth, apply clinic tax or authorized discounts, and issue tax invoice.'}
@@ -316,7 +316,7 @@ export default function InvoiceFormPage() {
           <div className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-xs backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90">
             <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
               <span className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <UserCheck size={14} className="text-[#0a7f8b]" />
+                <UserCheck size={14} className="text-[#2563eb]" />
                 Patient &amp; Billing Profile
               </span>
               {patient && (
@@ -342,13 +342,13 @@ export default function InvoiceFormPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <Stethoscope size={13} className="text-[#0a7f8b]" />
+                    <Stethoscope size={13} className="text-[#2563eb]" />
                     Consultant Doctor (Initial Checkup)
                   </label>
                   <select
                     value={consultantDoctorId}
                     onChange={(e) => setConsultantDoctorId(e.target.value)}
-                    className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-[#2563eb] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
                   >
                     <option value="">Select consultant doctor…</option>
                     {(dentists.data || []).map((d) => (
@@ -359,13 +359,13 @@ export default function InvoiceFormPage() {
 
                 <div>
                   <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <UserCheck size={13} className="text-[#0a7f8b]" />
+                    <UserCheck size={13} className="text-[#2563eb]" />
                     Treating Dentist (Procedure)
                   </label>
                   <select
                     value={treatingDentistId}
                     onChange={(e) => setTreatingDentistId(e.target.value)}
-                    className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-[#2563eb] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
                   >
                     <option value="">Select treating dentist…</option>
                     {(dentists.data || []).map((d) => (
@@ -385,7 +385,7 @@ export default function InvoiceFormPage() {
                     value={invoiceDate}
                     max={todayISO()}
                     onChange={(e) => setInvoiceDate(e.target.value)}
-                    className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-[#2563eb] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
                   />
                 </div>
 
@@ -405,7 +405,7 @@ export default function InvoiceFormPage() {
                       value={taxPercent}
                       onChange={(e) => { setTaxTouched(true); setTaxPercent(e.target.value); }}
                       placeholder="0.00"
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 pr-8 text-xs font-semibold text-slate-800 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2 pr-8 text-xs font-semibold text-slate-800 focus:border-[#2563eb] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
                     />
                     <Percent size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   </div>
@@ -418,11 +418,11 @@ export default function InvoiceFormPage() {
           <div className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-xs backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <ReceiptText size={16} className="text-[#0a7f8b]" />
+                <ReceiptText size={16} className="text-[#2563eb]" />
                 <h3 className="text-sm font-black text-slate-900 dark:text-white">
                   Charges Breakdown (Consultation, Treatment, Lab &amp; Other)
                 </h3>
-                <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-black text-[#0a7f8b] border border-teal-200/60 dark:bg-teal-950/60">
+                <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-black text-[#2563eb] border border-blue-200/60 dark:bg-blue-950/60">
                   {parsedLines.length} item{parsedLines.length === 1 ? '' : 's'}
                 </span>
               </div>
@@ -440,7 +440,7 @@ export default function InvoiceFormPage() {
                 <button
                   type="button"
                   onClick={() => setLines((l) => [...l, newLine()])}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-black text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900 transition shadow-2xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-black text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900 transition shadow-2xs cursor-pointer"
                 >
                   <Plus size={14} className="stroke-[2.5]" />
                   Add Charge Item
@@ -454,7 +454,7 @@ export default function InvoiceFormPage() {
                 return (
                   <div
                     key={idx}
-                    className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 hover:border-teal-300 transition-colors dark:bg-slate-850 dark:border-slate-800 space-y-3"
+                    className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 hover:border-blue-300 transition-colors dark:bg-slate-850 dark:border-slate-800 space-y-3"
                   >
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12 items-start">
                       {/* Procedure Selector & Description */}
@@ -466,7 +466,7 @@ export default function InvoiceFormPage() {
                           <select
                             value={line.chargeCategory}
                             onChange={(e) => onCategoryChange(idx, e.target.value)}
-                            className="rounded-lg border border-teal-200 bg-teal-50/70 px-2 py-0.5 text-[10.5px] font-bold text-[#0a7f8b] focus:outline-none"
+                            className="rounded-lg border border-blue-200 bg-blue-50/70 px-2 py-0.5 text-[10.5px] font-bold text-[#2563eb] focus:outline-none"
                           >
                             {CHARGE_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                           </select>
@@ -474,7 +474,7 @@ export default function InvoiceFormPage() {
                         <select
                           value={line.treatmentId}
                           onChange={(e) => onTreatmentChange(idx, e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
                         >
                           <option value="">Custom Charge / Consultation / Lab…</option>
                           {grouped.map(([category, list]) => (
@@ -487,7 +487,7 @@ export default function InvoiceFormPage() {
                           value={line.description}
                           onChange={(e) => setLine(idx, { description: e.target.value })}
                           placeholder="Description printed on final invoice"
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
                           aria-label={`Description for line ${idx + 1}`}
                         />
                       </div>
@@ -502,7 +502,7 @@ export default function InvoiceFormPage() {
                           maxLength={3}
                           placeholder="36"
                           onChange={(e) => setLine(idx, { toothNumber: e.target.value })}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold font-mono text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white text-center"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold font-mono text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white text-center"
                         />
                       </div>
 
@@ -517,7 +517,7 @@ export default function InvoiceFormPage() {
                           step="0.01"
                           value={line.quantity}
                           onChange={(e) => setLine(idx, { quantity: e.target.value })}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-800 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white text-center"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-800 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white text-center"
                         />
                       </div>
 
@@ -533,7 +533,7 @@ export default function InvoiceFormPage() {
                           value={line.unitPrice}
                           placeholder="0.00"
                           onChange={(e) => setLine(idx, { unitPrice: e.target.value })}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold tabular-nums text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white text-right"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold tabular-nums text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white text-right"
                         />
                       </div>
 
@@ -551,7 +551,7 @@ export default function InvoiceFormPage() {
                           title={!canDiscount ? 'Discounts require dentist or administrator authorization' : undefined}
                           onChange={(e) => setLine(idx, { discount: e.target.value })}
                           placeholder="0"
-                          className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold tabular-nums text-amber-700 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400 text-right disabled:opacity-50"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold tabular-nums text-amber-700 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-amber-400 text-right disabled:opacity-50"
                         />
                       </div>
 
@@ -577,7 +577,7 @@ export default function InvoiceFormPage() {
                           disabled={Boolean(line.isTaxExempt)}
                           value={line.isTaxExempt ? '0' : (line.taxPercent !== '' ? line.taxPercent : taxPercent)}
                           onChange={(e) => setLine(idx, { taxPercent: e.target.value, isTaxExempt: false })}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold tabular-nums text-slate-800 focus:border-[#0a7f8b] focus:outline-none disabled:bg-emerald-50/70 disabled:text-emerald-700 text-right"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold tabular-nums text-slate-800 focus:border-[#2563eb] focus:outline-none disabled:bg-emerald-50/70 disabled:text-emerald-700 text-right"
                         />
                       </div>
                     </div>
@@ -632,20 +632,20 @@ export default function InvoiceFormPage() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. Tooth #36 RCT completed. Crown placement due in 7 days. Partial or full UPI / Card / Cash payments accepted at reception."
-              className="w-full rounded-2xl border border-slate-200 bg-white p-3 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+              className="w-full rounded-2xl border border-slate-200 bg-white p-3 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
             />
           </div>
         </div>
 
         {/* Right 1 Column: Financial Checkout & Summary */}
         <div className="space-y-4 xl:sticky xl:top-4 xl:self-start">
-          <div className="rounded-3xl border border-teal-100/90 bg-gradient-to-b from-white via-teal-50/20 to-teal-50/50 p-6 shadow-md backdrop-blur-xl dark:border-teal-900/50 dark:bg-slate-900">
-            <div className="mb-4 flex items-center justify-between border-b border-teal-100 pb-3 dark:border-slate-800">
+          <div className="rounded-3xl border border-blue-100/90 bg-gradient-to-b from-white via-blue-50/20 to-blue-50/50 p-6 shadow-md backdrop-blur-xl dark:border-blue-900/50 dark:bg-slate-900">
+            <div className="mb-4 flex items-center justify-between border-b border-blue-100 pb-3 dark:border-slate-800">
               <span className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                <ReceiptText size={15} className="text-[#0a7f8b]" />
+                <ReceiptText size={15} className="text-[#2563eb]" />
                 Separate Fee &amp; GST Summary
               </span>
-              <span className="rounded-full bg-teal-100/80 px-2 py-0.5 text-[10px] font-black text-[#0a7f8b] dark:bg-teal-950/80 dark:text-teal-300">
+              <span className="rounded-full bg-blue-100/80 px-2 py-0.5 text-[10px] font-black text-[#2563eb] dark:bg-blue-950/80 dark:text-blue-300">
                 Auto-Calc
               </span>
             </div>
@@ -675,7 +675,7 @@ export default function InvoiceFormPage() {
                   <dd className="tabular-nums text-slate-800 font-bold">{formatMoney(fromPaise(totals.byCategory.other))}</dd>
                 </div>
               )}
-              <div className="flex justify-between border-t border-teal-100/70 pt-2">
+              <div className="flex justify-between border-t border-blue-100/70 pt-2">
                 <dt className="text-slate-500">Gross Subtotal</dt>
                 <dd className="tabular-nums text-slate-900 dark:text-white font-bold">{formatMoney(fromPaise(totals.subtotal))}</dd>
               </div>
@@ -690,9 +690,9 @@ export default function InvoiceFormPage() {
             </dl>
 
             {/* Total Highlight Box */}
-            <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#0a7f8b] to-[#08636d] p-4 text-white shadow-md shadow-teal-700/25">
+            <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#0b1c3d] p-4 text-white shadow-md shadow-blue-700/25">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider text-teal-100">Net Invoice Total</span>
+                <span className="text-[11px] font-black uppercase tracking-wider text-blue-100">Net Invoice Total</span>
                 <span className="text-2xl font-black tabular-nums tracking-tight">
                   {formatMoney(fromPaise(totals.total))}
                 </span>
@@ -701,7 +701,7 @@ export default function InvoiceFormPage() {
 
             {/* Lock / Safety Advisory Notice */}
             <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-[11px] font-medium text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
-              <Lock size={13} className="mt-0.5 shrink-0 text-[#0a7f8b]" />
+              <Lock size={13} className="mt-0.5 shrink-0 text-[#2563eb]" />
               <span>Finalized invoices are locked and generate permanent receipt numbers. Drafts can be amended anytime.</span>
             </div>
           </div>
@@ -719,7 +719,7 @@ export default function InvoiceFormPage() {
               type="button"
               disabled={saving}
               onClick={() => submit(true)}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0a7f8b] to-[#08636d] py-3 text-xs font-black text-white hover:opacity-95 shadow-md shadow-teal-700/25 transition disabled:opacity-50 cursor-pointer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0b1c3d] py-3 text-xs font-black text-white hover:opacity-95 shadow-md shadow-blue-700/25 transition disabled:opacity-50 cursor-pointer"
             >
               <Lock size={14} />
               {saving ? 'Processing...' : 'Save & Finalize Invoice'}

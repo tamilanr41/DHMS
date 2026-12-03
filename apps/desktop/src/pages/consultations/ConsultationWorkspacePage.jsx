@@ -316,7 +316,7 @@ export default function ConsultationWorkspacePage() {
   return (
     <div>
       {/* Doccure Dental Hero Banner */}
-      <div className="relative mb-5 overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a7f8b] via-[#0e95a3] to-[#14b8c8] p-6 text-white shadow-[0_20px_50px_-20px_rgba(10,127,139,0.35)]">
+      <div className="relative mb-5 overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-48 w-48 object-contain" />
         </div>
@@ -373,9 +373,9 @@ export default function ConsultationWorkspacePage() {
                 <button
                   type="button"
                   onClick={() => setCompleteOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2 text-xs font-black text-[#0a7f8b] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
+                  className="inline-flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2 text-xs font-black text-[#2563eb] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
                 >
-                  <CheckCircle2 size={15} className="text-[#0a7f8b]" />
+                  <CheckCircle2 size={15} className="text-[#2563eb]" />
                   Approve &amp; Lock
                 </button>
               </>
@@ -432,7 +432,7 @@ export default function ConsultationWorkspacePage() {
               >
                 <div className="space-y-5">
                   {/* Section 6.3: Consultant Doctor vs Treating Dentist (Always separate & visible) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-teal-200/60 bg-teal-50/40 p-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-blue-200/60 bg-blue-50/40 p-3.5">
                     <Select
                       label="Consultant Doctor (Examined & Advised)"
                       value={form.consultantDoctorId || ''}
@@ -461,7 +461,7 @@ export default function ConsultationWorkspacePage() {
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="font-black uppercase tracking-wider text-[10.5px] text-slate-600">03 Patient Medical &amp; Dental History</span>
-                      <Link to={`/patients/${c.patientId}?tab=medical`} className="font-bold text-[#0a7f8b] hover:underline">Edit History →</Link>
+                      <Link to={`/patients/${c.patientId}?tab=medical`} className="font-bold text-[#2563eb] hover:underline">Edit History →</Link>
                     </div>
                     <p><strong>Previous Dental Treatment:</strong> {c.patient?.dentalHistory || c.patient?.previousTreatments || 'None recorded'}</p>
                     <p><strong>Medical History:</strong> {c.patient?.conditions || 'No systemic conditions'}</p>
@@ -755,8 +755,8 @@ export default function ConsultationWorkspacePage() {
                     </div>
                   </div>
                   {/* Block 06: Treatment Plan Summary & Billing Estimate */}
-                  <div className="rounded-xl border border-teal-200/70 bg-teal-50/30 p-4 space-y-3">
-                    <p className="text-xs font-black uppercase tracking-wider text-teal-800">06 Treatment Plan &amp; Billing Total Link</p>
+                  <div className="rounded-xl border border-blue-200/70 bg-blue-50/30 p-4 space-y-3">
+                    <p className="text-xs font-black uppercase tracking-wider text-blue-800">06 Treatment Plan &amp; Billing Total Link</p>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <Input
                         label="Planned Treatment Required"

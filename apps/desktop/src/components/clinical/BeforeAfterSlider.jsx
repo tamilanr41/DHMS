@@ -310,7 +310,7 @@ export default function BeforeAfterSlider({ patientName = 'Selected Patient', cl
       {/* Header bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-500/10 text-[#009da6] dark:bg-teal-500/20 dark:text-teal-300">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 text-[#2563eb] dark:bg-blue-500/20 dark:text-blue-300">
             <Sliders size={22} />
           </div>
           <div>
@@ -331,13 +331,13 @@ export default function BeforeAfterSlider({ patientName = 'Selected Patient', cl
         <div className="flex flex-wrap items-center gap-2">
           {/* Custom Upload Buttons */}
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition">
-            <Upload size={14} className="text-teal-600 dark:text-teal-400" />
+            <Upload size={14} className="text-blue-600 dark:text-blue-400" />
             <span>Upload Pre-Op</span>
             <input type="file" accept="image/*" onChange={handleUploadBefore} className="hidden" />
           </label>
 
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition">
-            <Upload size={14} className="text-teal-600 dark:text-teal-400" />
+            <Upload size={14} className="text-blue-600 dark:text-blue-400" />
             <span>Upload Post-Op</span>
             <input type="file" accept="image/*" onChange={handleUploadAfter} className="hidden" />
           </label>
@@ -369,7 +369,7 @@ export default function BeforeAfterSlider({ patientName = 'Selected Patient', cl
               }}
               className={`shrink-0 rounded-2xl border px-3.5 py-2 text-left transition cursor-pointer ${
                 isActive
-                  ? 'border-[#009da6] bg-teal-500/10 text-[#009da6] dark:bg-teal-500/20 dark:text-teal-300 font-bold'
+                  ? 'border-[#2563eb] bg-blue-500/10 text-[#2563eb] dark:bg-blue-500/20 dark:text-blue-300 font-bold'
                   : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-850 dark:text-slate-400'
               }`}
             >
@@ -431,7 +431,7 @@ export default function BeforeAfterSlider({ patientName = 'Selected Patient', cl
             style={{ left: `${sliderPos}%` }}
           >
             {/* Center Floating Puck */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#009da6] text-white shadow-xl hover:scale-110 active:scale-95 transition-transform">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#2563eb] text-white shadow-xl hover:scale-110 active:scale-95 transition-transform">
               <div className="flex items-center gap-0.5">
                 <ChevronLeft size={14} strokeWidth={3} />
                 <ChevronRight size={14} strokeWidth={3} />
@@ -443,7 +443,7 @@ export default function BeforeAfterSlider({ patientName = 'Selected Patient', cl
         {/* Drag Instruction Banner */}
         <div className="flex items-center justify-between border-t border-slate-800 bg-slate-950 px-4 py-2 text-[11px] font-bold text-slate-400">
           <span>👈 Drag center slider to compare pre vs post-op smile</span>
-          <span className="text-teal-400 font-mono font-black">{Math.round(sliderPos)}% Reveal</span>
+          <span className="text-blue-400 font-mono font-black">{Math.round(sliderPos)}% Reveal</span>
         </div>
       </div>
 
@@ -455,7 +455,7 @@ export default function BeforeAfterSlider({ patientName = 'Selected Patient', cl
         </div>
         <div>
           <span className="text-[10.5px] font-bold uppercase text-slate-400">Teeth Involved</span>
-          <p className="font-black text-[#009da6] dark:text-teal-300 mt-0.5">{activePreset.toothRange}</p>
+          <p className="font-black text-[#2563eb] dark:text-blue-300 mt-0.5">{activePreset.toothRange}</p>
         </div>
         <div>
           <span className="text-[10.5px] font-bold uppercase text-slate-400">Pre-Op Shade</span>

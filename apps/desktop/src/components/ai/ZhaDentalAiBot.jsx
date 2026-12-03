@@ -59,8 +59,8 @@ function ZhaDentalRobotAvatar({ isListening = false, isSpeaking = false, size = 
         <defs>
           {/* ZhanX Brand Signature Teal & Cyan Shading */}
           <linearGradient id="zhanxTeal" x1="10" y1="10" x2="90" y2="120" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#00d1dc" />
-            <stop offset="0.35" stopColor="#009da6" />
+            <stop stopColor="#38bdf8" />
+            <stop offset="0.35" stopColor="#2563eb" />
             <stop offset="0.85" stopColor="#034d52" />
             <stop offset="1" stopColor="#022a2e" />
           </linearGradient>
@@ -153,8 +153,8 @@ function ZhaDentalRobotAvatar({ isListening = false, isSpeaking = false, size = 
 
         {/* Chest Core: Illuminated Dental Cross or Terminal Cursor */}
         <g filter="url(#mintGlow)" transform="translate(50, 77)">
-          <rect x="-2" y="-6.5" width="4" height="13" rx="1.5" fill="#009da6" />
-          <rect x="-6.5" y="-2" width="13" height="4" rx="1.5" fill="#009da6" />
+          <rect x="-2" y="-6.5" width="4" height="13" rx="1.5" fill="#2563eb" />
+          <rect x="-6.5" y="-2" width="13" height="4" rx="1.5" fill="#2563eb" />
           <circle cx="0" cy="0" r="2.2" fill="#5eead4" />
         </g>
 
@@ -187,7 +187,7 @@ function ZhaDentalRobotAvatar({ isListening = false, isSpeaking = false, size = 
         />
 
         {/* Top Micro Clinic Antenna */}
-        <line x1="50" y1="20" x2="50" y2="8" stroke="#009da6" strokeWidth="3" strokeLinecap="round" />
+        <line x1="50" y1="20" x2="50" y2="8" stroke="#2563eb" strokeWidth="3" strokeLinecap="round" />
         <circle
           cx="50"
           cy="7"
@@ -273,8 +273,8 @@ function ZhaDentalRobotAvatar({ isListening = false, isSpeaking = false, size = 
       {/* Speaking Voice Waves Indicator */}
       {isSpeaking && (
         <span className="absolute -top-1 -right-1 flex h-4 w-4">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75" />
-          <span className="relative inline-flex rounded-full h-4 w-4 bg-[#009da6] text-[8px] font-black text-white items-center justify-center shadow-sm">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-4 w-4 bg-[#2563eb] text-[8px] font-black text-white items-center justify-center shadow-sm">
             ♪
           </span>
         </span>
@@ -499,7 +499,7 @@ const DENTAL_KNOWLEDGE_BASE = [
 ];
 
 const QUICK_ACTIONS = [
-  { title: 'New Patient', icon: UserPlus, path: '/patients/new', color: 'text-teal-600 bg-teal-50 dark:bg-teal-950/60 dark:text-teal-300' },
+  { title: 'New Patient', icon: UserPlus, path: '/patients/new', color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300' },
   { title: 'Book Appointment', icon: Calendar, path: '/appointments', color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300' },
   { title: 'Live OPD Queue', icon: Clock, path: '/queue', color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300' },
   { title: 'Create Bill', icon: FileText, path: '/invoices/new', color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300' },
@@ -875,20 +875,20 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') setIsOpen(true);
           }}
-          className="group relative mb-2.5 max-w-[280px] cursor-pointer rounded-2xl border border-teal-300/80 bg-white/95 p-3 text-xs font-semibold text-slate-800 shadow-xl backdrop-blur-md transition-all duration-300 hover:scale-105 hover:border-[#009da6] dark:border-teal-700/80 dark:bg-slate-900/95 dark:text-slate-100"
+          className="group relative mb-2.5 max-w-[280px] cursor-pointer rounded-2xl border border-blue-300/80 bg-white/95 p-3 text-xs font-semibold text-slate-800 shadow-xl backdrop-blur-md transition-all duration-300 hover:scale-105 hover:border-[#2563eb] dark:border-blue-700/80 dark:bg-slate-900/95 dark:text-slate-100"
         >
           {/* Subtle Speech Bubble Tail */}
-          <div className="absolute -bottom-2 right-6 h-3 w-3 rotate-45 border-r border-b border-teal-300/80 bg-white dark:border-teal-700/80 dark:bg-slate-900" />
+          <div className="absolute -bottom-2 right-6 h-3 w-3 rotate-45 border-r border-b border-blue-300/80 bg-white dark:border-blue-700/80 dark:bg-slate-900" />
 
           <div className="flex items-start gap-2.5">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-teal-100 text-xs dark:bg-teal-950/80">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs dark:bg-blue-950/80">
               ✨
             </span>
             <div className="space-y-1">
               <p className="leading-snug text-[11.5px] font-bold text-slate-800 dark:text-slate-100">
                 {bubbleText}
               </p>
-              <div className="flex items-center justify-between text-[10px] font-black text-[#009da6] dark:text-teal-400">
+              <div className="flex items-center justify-between text-[10px] font-black text-[#2563eb] dark:text-blue-400">
                 <span>Dr. Zha Dental AI</span>
                 <span className="group-hover:translate-x-0.5 transition-transform">Tap to Chat ➜</span>
               </div>
@@ -900,7 +900,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
       {/* ── Main Bot Modal (Properly elevated above dock, never submerged) ── */}
       {isOpen && (
         <div
-          className="fixed right-3 sm:right-6 z-[9999] flex flex-col rounded-3xl border border-teal-200/90 bg-white shadow-2xl backdrop-blur-xl dark:border-teal-800/80 dark:bg-slate-900 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+          className="fixed right-3 sm:right-6 z-[9999] flex flex-col rounded-3xl border border-blue-200/90 bg-white shadow-2xl backdrop-blur-xl dark:border-blue-800/80 dark:bg-slate-900 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
           style={{
             bottom: '110px',
             width: 'min(420px, calc(100vw - 24px))',
@@ -909,20 +909,20 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
           }}
         >
           {/* Header Bar in Signature ZhanX Dental Teal */}
-          <div className="relative flex items-center justify-between bg-gradient-to-r from-[#009da6] via-[#0a7f8b] to-[#044c54] px-4 py-3 text-white shadow-md shrink-0">
+          <div className="relative flex items-center justify-between bg-gradient-to-r from-[#2563eb] via-[#2563eb] to-[#0b1c3d] px-4 py-3 text-white shadow-md shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-white/20 shadow-inner backdrop-blur-md">
                 <ZhaDentalRobotAvatar isListening={isListening} isSpeaking={isSpeaking} size={36} />
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#009da6] bg-emerald-400" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#2563eb] bg-emerald-400" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
                   <h3 className="text-sm font-black tracking-wide">Dr. Zha</h3>
-                  <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-teal-100">
+                  <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-blue-100">
                     Robotic Dental Companion
                   </span>
                 </div>
-                <p className="text-[10.5px] text-teal-100 font-medium">Smart Clinical &amp; Voice Guide</p>
+                <p className="text-[10.5px] text-blue-100 font-medium">Smart Clinical &amp; Voice Guide</p>
               </div>
             </div>
 
@@ -938,7 +938,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                 title="Conversation Language Mode (Auto / Thanglish / தமிழ் / English)"
                 className="inline-flex items-center gap-1 rounded-lg bg-white/20 px-2 py-1 text-[10px] font-bold text-white hover:bg-white/30 transition cursor-pointer"
               >
-                <Languages size={13} className="text-teal-200" />
+                <Languages size={13} className="text-blue-200" />
                 <span>
                   {chatLang === 'auto'
                     ? `Auto: ${detectedLang === 'thanglish' ? 'Thanglish' : detectedLang === 'ta' ? 'தமிழ்' : 'English'}`
@@ -956,7 +956,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                 onClick={toggleVoice}
                 title={voiceEnabled ? 'Mute AI Voice' : 'Enable AI Voice Response'}
                 className={`rounded-lg p-1.5 transition cursor-pointer ${
-                  voiceEnabled ? 'bg-white/25 text-white' : 'text-teal-200 hover:bg-white/15'
+                  voiceEnabled ? 'bg-white/25 text-white' : 'text-blue-200 hover:bg-white/15'
                 }`}
               >
                 {voiceEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
@@ -976,7 +976,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                   ]);
                 }}
                 title="Reset Chat"
-                className="rounded-lg p-1.5 text-teal-200 hover:bg-white/15 transition cursor-pointer"
+                className="rounded-lg p-1.5 text-blue-200 hover:bg-white/15 transition cursor-pointer"
               >
                 <RotateCcw size={15} />
               </button>
@@ -986,7 +986,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                 type="button"
                 onClick={() => setIsOpen(false)}
                 title="Minimize Dr. Zha"
-                className="rounded-lg p-1.5 text-teal-200 hover:bg-white/15 transition cursor-pointer"
+                className="rounded-lg p-1.5 text-blue-200 hover:bg-white/15 transition cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -1000,7 +1000,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
               onClick={() => setActiveTab('chat')}
               className={`flex-1 py-2 text-center border-b-2 transition cursor-pointer ${
                 activeTab === 'chat'
-                  ? 'border-[#009da6] text-[#009da6] dark:text-teal-300'
+                  ? 'border-[#2563eb] text-[#2563eb] dark:text-blue-300'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
               }`}
             >
@@ -1011,7 +1011,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
               onClick={() => setActiveTab('shortcuts')}
               className={`flex-1 py-2 text-center border-b-2 transition cursor-pointer ${
                 activeTab === 'shortcuts'
-                  ? 'border-[#009da6] text-[#009da6] dark:text-teal-300'
+                  ? 'border-[#2563eb] text-[#2563eb] dark:text-blue-300'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
               }`}
             >
@@ -1022,7 +1022,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
               onClick={() => setActiveTab('guides')}
               className={`flex-1 py-2 text-center border-b-2 transition cursor-pointer ${
                 activeTab === 'guides'
-                  ? 'border-[#009da6] text-[#009da6] dark:text-teal-300'
+                  ? 'border-[#2563eb] text-[#2563eb] dark:text-blue-300'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
               }`}
             >
@@ -1033,7 +1033,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
               onClick={() => setActiveTab('dosages')}
               className={`flex-1 py-2 text-center border-b-2 transition cursor-pointer ${
                 activeTab === 'dosages'
-                  ? 'border-[#009da6] text-[#009da6] dark:text-teal-300'
+                  ? 'border-[#2563eb] text-[#2563eb] dark:text-blue-300'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
               }`}
             >
@@ -1054,7 +1054,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                     <div
                       className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-xs leading-relaxed whitespace-pre-wrap ${
                         m.sender === 'user'
-                          ? 'bg-gradient-to-r from-[#009da6] to-[#0a7f8b] text-white rounded-br-xs'
+                          ? 'bg-gradient-to-r from-[#2563eb] to-[#2563eb] text-white rounded-br-xs'
                           : 'bg-white border border-slate-200/90 text-slate-800 rounded-bl-xs dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100'
                       }`}
                     >
@@ -1069,7 +1069,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                               navigate(m.action.path);
                               setIsOpen(false);
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3 py-1.5 text-[11px] font-black text-[#009da6] hover:bg-teal-100 transition cursor-pointer dark:bg-teal-950/80 dark:text-teal-300"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1.5 text-[11px] font-black text-[#2563eb] hover:bg-blue-100 transition cursor-pointer dark:bg-blue-950/80 dark:text-blue-300"
                           >
                             <span>{m.action.label}</span>
                             <ArrowRight size={13} />
@@ -1086,7 +1086,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                 {isTyping && (
                   <div className="flex items-center gap-2 text-xs text-slate-400 p-2">
                     <ZhaDentalRobotAvatar isSpeaking={true} size={22} />
-                    <span className="font-semibold text-teal-600 dark:text-teal-300">
+                    <span className="font-semibold text-blue-600 dark:text-blue-300">
                       Dr. Zha is thinking…
                     </span>
                   </div>
@@ -1099,7 +1099,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                 <button
                   type="button"
                   onClick={() => handleSendMessage(detectedLang === 'ta' ? 'FDI பற்கள் குறிப்பு முறைமை' : detectedLang === 'thanglish' ? 'FDI pal enn chart' : 'FDI tooth chart numbering')}
-                  className="shrink-0 rounded-full border border-teal-200 bg-teal-50/70 px-2.5 py-1 text-[10.5px] font-bold text-[#009da6] hover:bg-teal-100 transition cursor-pointer dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-300"
+                  className="shrink-0 rounded-full border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-[10.5px] font-bold text-[#2563eb] hover:bg-blue-100 transition cursor-pointer dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
                 >
                   {detectedLang === 'ta' ? '🦷 FDI பற்கள் முறைமை' : detectedLang === 'thanglish' ? '🦷 FDI Pal Enn Chart' : '🦷 FDI Cheat Sheet'}
                 </button>
@@ -1142,7 +1142,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
                     isListening
                       ? 'bg-rose-500 text-white animate-pulse shadow-md shadow-rose-500/30'
-                      : 'bg-teal-50 text-[#009da6] hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-300'
+                      : 'bg-blue-50 text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300'
                   }`}
                 >
                   {isListening ? <MicOff size={16} /> : <Mic size={16} />}
@@ -1157,13 +1157,13 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                       ? (detectedLang === 'ta' ? 'கேட்கிறது... பேசுங்கள்' : detectedLang === 'thanglish' ? 'Listening... pesunga Doctor' : 'Listening… speak now')
                       : (detectedLang === 'ta' ? 'டாக்டர் ழா-விடம் கேட்கவும் (எ.கா: பற்கள், மருந்து அளவு)...' : detectedLang === 'thanglish' ? 'Ask Dr. Zha (e.g. Tooth 46, Amoxicillin dose, billing epdi)...' : 'Ask Dr. Zha or tap mic to speak…')
                   }
-                  className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold focus:border-[#009da6] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
 
                 <button
                   type="submit"
                   disabled={!inputMessage.trim() || isTyping}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#009da6] text-white hover:bg-[#0a7f8b] disabled:opacity-50 transition cursor-pointer"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white hover:bg-[#2563eb] disabled:opacity-50 transition cursor-pointer"
                 >
                   <Send size={15} />
                 </button>
@@ -1194,7 +1194,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                         navigate(qa.path);
                         setIsOpen(false);
                       }}
-                      className="flex flex-col items-start gap-2 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs hover:border-[#009da6] hover:shadow-md transition cursor-pointer dark:bg-slate-800 dark:border-slate-700 text-left"
+                      className="flex flex-col items-start gap-2 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs hover:border-[#2563eb] hover:shadow-md transition cursor-pointer dark:bg-slate-800 dark:border-slate-700 text-left"
                     >
                       <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${qa.color}`}>
                         <Icon size={18} />
@@ -1208,8 +1208,8 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                 })}
               </div>
 
-              <div className="rounded-2xl border border-teal-200/70 bg-gradient-to-br from-teal-500/10 to-transparent p-3.5 text-xs dark:border-teal-900/50">
-                <div className="flex items-center gap-2 font-bold text-[#009da6] dark:text-teal-300">
+              <div className="rounded-2xl border border-blue-200/70 bg-gradient-to-br from-blue-500/10 to-transparent p-3.5 text-xs dark:border-blue-900/50">
+                <div className="flex items-center gap-2 font-bold text-[#2563eb] dark:text-blue-300">
                   <Sparkles size={16} />
                   <span>Pro Tip for Indian Clinics</span>
                 </div>
@@ -1246,7 +1246,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                         className="w-full flex items-center justify-between p-3 text-left font-bold text-xs text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-750 transition cursor-pointer"
                       >
                         <span>{g.title}</span>
-                        {isExp ? <ChevronUp size={16} className="text-[#009da6]" /> : <ChevronDown size={16} className="text-slate-400" />}
+                        {isExp ? <ChevronUp size={16} className="text-[#2563eb]" /> : <ChevronDown size={16} className="text-slate-400" />}
                       </button>
 
                       {isExp && (
@@ -1291,7 +1291,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                         1
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-[10.5px] font-bold text-[#009da6] hover:bg-teal-100 transition cursor-pointer dark:bg-teal-950/80 dark:text-teal-300"
+                    className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-[10.5px] font-bold text-[#2563eb] hover:bg-blue-100 transition cursor-pointer dark:bg-blue-950/80 dark:text-blue-300"
                   >
                     {copiedIndex === 1 ? <Check size={12} /> : <Copy size={12} />}
                     <span>{copiedIndex === 1 ? 'Copied!' : 'Copy for WhatsApp'}</span>
@@ -1316,7 +1316,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                         2
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-[10.5px] font-bold text-[#009da6] hover:bg-teal-100 transition cursor-pointer dark:bg-teal-950/80 dark:text-teal-300"
+                    className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-[10.5px] font-bold text-[#2563eb] hover:bg-blue-100 transition cursor-pointer dark:bg-blue-950/80 dark:text-blue-300"
                   >
                     {copiedIndex === 2 ? <Check size={12} /> : <Copy size={12} />}
                     <span>{copiedIndex === 2 ? 'Copied!' : 'Copy for WhatsApp'}</span>
@@ -1341,7 +1341,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
                         3
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-[10.5px] font-bold text-[#009da6] hover:bg-teal-100 transition cursor-pointer dark:bg-teal-950/80 dark:text-teal-300"
+                    className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-[10.5px] font-bold text-[#2563eb] hover:bg-blue-100 transition cursor-pointer dark:bg-blue-950/80 dark:text-blue-300"
                   >
                     {copiedIndex === 3 ? <Check size={12} /> : <Copy size={12} />}
                     <span>{copiedIndex === 3 ? 'Copied!' : 'Copy for WhatsApp'}</span>
@@ -1357,7 +1357,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
           {/* Footer Status Bar */}
           <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-2 text-[10.5px] font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-850 dark:text-slate-400 shrink-0">
             <span>ZhanX Robotic Dental AI · v2.8</span>
-            <span className="flex items-center gap-1 text-[#009da6] dark:text-teal-400">
+            <span className="flex items-center gap-1 text-[#2563eb] dark:text-blue-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Voice &amp; Neural Active
             </span>
@@ -1379,13 +1379,13 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
           className="group relative -mb-1 flex cursor-pointer items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95"
         >
           {/* Subtle ZhanX Mint/Teal Glow Aura behind robot */}
-          <span className="absolute -inset-2 rounded-full bg-teal-400/25 blur-lg group-hover:bg-teal-400/40 transition duration-500" />
+          <span className="absolute -inset-2 rounded-full bg-blue-400/25 blur-lg group-hover:bg-blue-400/40 transition duration-500" />
 
           {/* Unique Dental Robot Avatar */}
           <ZhaDentalRobotAvatar isListening={isListening} isSpeaking={isSpeaking} size={70} />
 
           {/* Sparkle Tooth Accent on shoulder */}
-          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-[#00d1dc] to-[#009da6] shadow-md border border-white text-[10px]">
+          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-[#38bdf8] to-[#2563eb] shadow-md border border-white text-[10px]">
             🦷
           </span>
         </div>
@@ -1393,19 +1393,19 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
         {/* ── Sleek ZhanX Teal Pill Dock & Action Button ── */}
         <div className="flex items-center gap-2 pt-1">
           {/* Dark Teal Pill Dock Capsule */}
-          <div className="flex items-center gap-3 rounded-full bg-[#041d22]/95 px-3.5 py-2 border border-teal-500/40 shadow-2xl shadow-teal-950/40 backdrop-blur-md">
+          <div className="flex items-center gap-3 rounded-full bg-[#061229]/95 px-3.5 py-2 border border-blue-500/40 shadow-2xl shadow-blue-950/40 backdrop-blur-md">
             {/* Edit / Quick Query Button */}
             <button
               type="button"
               onClick={() => setIsOpen((prev) => !prev)}
               title="Open Clinical AI Assistant"
-              className="text-teal-200 hover:text-white hover:scale-110 transition-all duration-200 cursor-pointer p-0.5"
+              className="text-blue-200 hover:text-white hover:scale-110 transition-all duration-200 cursor-pointer p-0.5"
             >
               <SquarePen size={18} strokeWidth={2.2} />
             </button>
 
             {/* Subtle Divider */}
-            <div className="h-4 w-[1px] bg-teal-700/60" />
+            <div className="h-4 w-[1px] bg-blue-700/60" />
 
             {/* Live Audio Waveform Bars (Click to Speak / Voice Mode) */}
             <button
@@ -1417,29 +1417,29 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
               <span
                 className={`w-1 rounded-full transition-all duration-200 ${
                   isListening
-                    ? 'h-4 bg-teal-300 animate-pulse'
-                    : 'h-2.5 bg-teal-500/80 group-hover/mic:bg-teal-300 group-hover/mic:h-3.5'
+                    ? 'h-4 bg-blue-300 animate-pulse'
+                    : 'h-2.5 bg-blue-500/80 group-hover/mic:bg-blue-300 group-hover/mic:h-3.5'
                 }`}
               />
               <span
                 className={`w-1 rounded-full transition-all duration-200 ${
                   isListening
-                    ? 'h-6 bg-teal-300 animate-bounce'
-                    : 'h-4 bg-teal-400 group-hover/mic:bg-teal-300 group-hover/mic:h-5'
+                    ? 'h-6 bg-blue-300 animate-bounce'
+                    : 'h-4 bg-blue-400 group-hover/mic:bg-blue-300 group-hover/mic:h-5'
                 }`}
               />
               <span
                 className={`w-1 rounded-full transition-all duration-200 ${
                   isListening
-                    ? 'h-5 bg-teal-300 animate-pulse delay-75'
-                    : 'h-3 bg-teal-400 group-hover/mic:bg-teal-300 group-hover/mic:h-4'
+                    ? 'h-5 bg-blue-300 animate-pulse delay-75'
+                    : 'h-3 bg-blue-400 group-hover/mic:bg-blue-300 group-hover/mic:h-4'
                 }`}
               />
               <span
                 className={`w-1 rounded-full transition-all duration-200 ${
                   isListening
-                    ? 'h-3.5 bg-teal-300 animate-bounce delay-150'
-                    : 'h-2 bg-teal-500/80 group-hover/mic:bg-teal-300 group-hover/mic:h-3'
+                    ? 'h-3.5 bg-blue-300 animate-bounce delay-150'
+                    : 'h-2 bg-blue-500/80 group-hover/mic:bg-blue-300 group-hover/mic:h-3'
                 }`}
               />
             </button>
@@ -1450,7 +1450,7 @@ Would you like a step-by-step walkthrough or clinical dosage reference?`;
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
             aria-label="Expand AI Assistant"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-tr from-[#009da6] via-[#088b93] to-[#05777e] hover:from-[#008b93] hover:to-[#036166] text-white shadow-xl shadow-teal-500/40 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer border border-teal-200/40"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-tr from-[#2563eb] via-[#1d6ef2] to-[#1e40af] hover:from-[#1d4ed8] hover:to-[#1e3a8a] text-white shadow-xl shadow-blue-500/40 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer border border-blue-200/40"
           >
             <ArrowRight size={20} strokeWidth={2.4} />
           </button>

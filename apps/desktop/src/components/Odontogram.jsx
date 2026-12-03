@@ -190,7 +190,7 @@ function toothName(number, dentition) {
 
 function ToothGlyph({ kind, color, selected, missing, conditionCode = '', conditionLabel = '' }) {
   const shape = SHAPES[kind] || SHAPES.molar;
-  const stroke = selected ? '#0a7f8b' : color || '#94a3b8';
+  const stroke = selected ? '#2563eb' : color || '#94a3b8';
 
   const isCrown = conditionCode === 'crown' || conditionLabel.toLowerCase().includes('crown') || conditionLabel.toLowerCase().includes('cap');
   const isRct = conditionCode === 'root_canal' || conditionLabel.toLowerCase().includes('root canal') || conditionLabel.toLowerCase().includes('rct') || conditionLabel.toLowerCase().includes('endo');
@@ -299,7 +299,7 @@ function ToothGlyph({ kind, color, selected, missing, conditionCode = '', condit
           key={`groove-${idx}`}
           d={d}
           fill="none"
-          stroke={selected ? '#0a7f8b' : color || '#94a3b8'}
+          stroke={selected ? '#2563eb' : color || '#94a3b8'}
           strokeWidth={0.85}
           strokeLinecap="round"
           opacity={0.65}
@@ -355,13 +355,13 @@ function Tooth({ number, upper, dentition, record, treatments, selected, onSelec
       aria-pressed={selected}
       aria-label={`Tooth ${display}${notation === 'universal' ? ` (FDI ${number})` : ''}, ${toothName(number, dentition)}, ${conditionLabel}${treatmentSummary}`}
       title={`${display}${notation === 'universal' ? ` (FDI ${number})` : ''} · ${toothName(number, dentition)}\n${conditionLabel}${treatments.length ? `\n${treatments.map((t) => `${t.treatmentName} (${TREATMENT_LABEL[t.status] || t.status})`).join('\n')}` : ''}`}
-      className={`group relative flex w-[clamp(42px,3.1vw,48px)] shrink-0 flex-col items-center rounded-xl border px-1 pb-1 pt-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a7f8b]/40 ${
+      className={`group relative flex w-[clamp(42px,3.1vw,48px)] shrink-0 flex-col items-center rounded-xl border px-1 pb-1 pt-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/40 ${
         selected
-          ? 'border-[#0a7f8b] bg-teal-50/80 shadow-md ring-2 ring-[#0a7f8b]/30'
-          : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-[#0a7f8b]/50 hover:shadow-xs dark:border-slate-700 dark:bg-slate-800'
+          ? 'border-[#2563eb] bg-blue-50/80 shadow-md ring-2 ring-[#2563eb]/30'
+          : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-[#2563eb]/50 hover:shadow-xs dark:border-slate-700 dark:bg-slate-800'
       }`}
     >
-      <span className={`text-[10px] font-bold leading-4 tabular-nums ${selected ? 'text-[#0a7f8b] font-black' : 'text-slate-500'}`}>{display}</span>
+      <span className={`text-[10px] font-bold leading-4 tabular-nums ${selected ? 'text-[#2563eb] font-black' : 'text-slate-500'}`}>{display}</span>
       <span className={`block h-[46px] w-[34px] ${upper ? 'rotate-180' : ''}`}>
         <ToothGlyph
           kind={kind}
@@ -561,7 +561,7 @@ export default function Odontogram({ patientId, canEdit = false, consultationId 
                     setSelected(null);
                   }}
                   className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
-                    dentition === d.key ? 'bg-[#0a7f8b] text-white shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                    dentition === d.key ? 'bg-[#2563eb] text-white shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                   }`}
                 >
                   {d.label}
@@ -647,9 +647,9 @@ export default function Odontogram({ patientId, canEdit = false, consultationId 
         </div>
 
         {/* Live Treatment Cost Estimator Banner */}
-        <div className="border-t border-teal-500/20 bg-gradient-to-r from-teal-500/10 via-slate-50 to-emerald-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 dark:from-teal-950/40 dark:to-emerald-950/40">
+        <div className="border-t border-blue-500/20 bg-gradient-to-r from-blue-500/10 via-slate-50 to-emerald-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 dark:from-blue-950/40 dark:to-emerald-950/40">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#009da6] text-white text-xs font-black">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563eb] text-white text-xs font-black">
               ₹
             </span>
             <div>
@@ -668,7 +668,7 @@ export default function Odontogram({ patientId, canEdit = false, consultationId 
           <div className="flex items-center gap-2">
             <Link
               to={`/treatment-plans?patientId=${patientId}`}
-              className="inline-flex items-center gap-1 rounded-xl bg-teal-600 hover:bg-teal-500 px-3 py-1.5 text-xs font-bold text-white transition shadow-2xs"
+              className="inline-flex items-center gap-1 rounded-xl bg-blue-600 hover:bg-blue-500 px-3 py-1.5 text-xs font-bold text-white transition shadow-2xs"
             >
               <span>View Treatment Plans</span>
               <span className="text-[10px]">➜</span>
@@ -868,7 +868,7 @@ export default function Odontogram({ patientId, canEdit = false, consultationId 
                           onClick={() => setSurface(surface === s.key ? '' : s.key)}
                           className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase transition cursor-pointer ${
                             surface === s.key
-                              ? 'bg-teal-700 text-white shadow-2xs'
+                              ? 'bg-blue-700 text-white shadow-2xs'
                               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                           }`}
                         >

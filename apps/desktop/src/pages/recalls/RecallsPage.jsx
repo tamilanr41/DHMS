@@ -107,7 +107,7 @@ export default function RecallsPage() {
             className="rounded-2xl shadow-xs ring-1 ring-slate-100 dark:ring-slate-800"
           />
           <div className="min-w-0">
-            <Link to={`/patients/${r.patientId}`} className="truncate font-black text-slate-800 dark:text-white hover:text-[#0a7f8b] hover:underline block text-xs">
+            <Link to={`/patients/${r.patientId}`} className="truncate font-black text-slate-800 dark:text-white hover:text-[#2563eb] hover:underline block text-xs">
               {r.fullName}
             </Link>
             <p className="text-[11px] text-slate-400 font-semibold">
@@ -181,7 +181,7 @@ export default function RecallsPage() {
                 Due today
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-black text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-black text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300">
                 In {Math.abs(days)}d
               </span>
             )}
@@ -220,7 +220,7 @@ export default function RecallsPage() {
           <button
             type="button"
             onClick={() => navigate(`/appointments?new=1&patientId=${r.patientId}`)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] px-3 py-1.5 text-xs font-black text-white shadow-xs hover:opacity-95 transition"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-3 py-1.5 text-xs font-black text-white shadow-xs hover:opacity-95 transition"
           >
             <CalendarPlus size={13} />
             Book Slot
@@ -233,7 +233,7 @@ export default function RecallsPage() {
   return (
     <div className="animate-fade-in space-y-6 pb-12">
       {/* Doccure Dental Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a7f8b] via-[#0e95a3] to-[#14b8c8] p-6 text-white shadow-[0_20px_50px_-20px_rgba(10,127,139,0.35)]">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
         </div>
@@ -268,9 +268,9 @@ export default function RecallsPage() {
             <button
               type="button"
               onClick={() => navigate('/appointments?new=1')}
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#0a7f8b] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
+              className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#2563eb] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
             >
-              <CalendarPlus size={16} className="text-[#0a7f8b]" />
+              <CalendarPlus size={16} className="text-[#2563eb]" />
               Book Recall Visit
             </button>
           </div>
@@ -325,7 +325,7 @@ export default function RecallsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search patient, phone, doctor or patient no…"
-                className="h-10 w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-3 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="h-10 w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-3 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               />
             </div>
 
@@ -344,7 +344,7 @@ export default function RecallsPage() {
                     onClick={() => setFilterMode(tab.id)}
                     className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all ${
                       filterMode === tab.id
-                        ? 'bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] text-white shadow-xs'
+                        ? 'bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-white shadow-xs'
                         : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
@@ -357,7 +357,7 @@ export default function RecallsPage() {
               <select
                 value={windowDays}
                 onChange={(e) => setWindowDays(e.target.value)}
-                className="h-9 rounded-2xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 focus:border-[#0a7f8b] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="h-9 rounded-2xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 {WINDOWS.map((w) => (
                   <option key={w.value} value={w.value}>{w.label}</option>
@@ -371,7 +371,7 @@ export default function RecallsPage() {
                   onClick={() => setViewMode('cards')}
                   title="Card Grid View"
                   className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
-                    viewMode === 'cards' ? 'bg-[#0a7f8b] text-white shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
+                    viewMode === 'cards' ? 'bg-[#2563eb] text-white shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
                   }`}
                 >
                   <LayoutGrid size={15} />
@@ -381,7 +381,7 @@ export default function RecallsPage() {
                   onClick={() => setViewMode('table')}
                   title="Table View"
                   className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
-                    viewMode === 'table' ? 'bg-[#0a7f8b] text-white shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
+                    viewMode === 'table' ? 'bg-[#2563eb] text-white shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
                   }`}
                 >
                   <List size={16} />
@@ -398,7 +398,7 @@ export default function RecallsPage() {
               <div className="py-20 text-center text-xs font-bold text-slate-500">Loading recall engine…</div>
             ) : filtered.length === 0 ? (
               <div className="py-16 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-50 text-[#0a7f8b] mx-auto mb-3">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb] mx-auto mb-3">
                   <BellRing size={28} />
                 </div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">No recalls match the selected criteria</h3>
@@ -411,7 +411,7 @@ export default function RecallsPage() {
                   return (
                     <div
                       key={r.patientId}
-                      className="group relative flex flex-col justify-between rounded-3xl border border-slate-100 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[#14b8c8]/40 hover:shadow-[0_12px_30px_-10px_rgba(10,127,139,0.2)] dark:border-slate-800 dark:bg-slate-850"
+                      className="group relative flex flex-col justify-between rounded-3xl border border-slate-100 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[#0ea5e9]/40 hover:shadow-[0_12px_30px_-10px_rgba(37, 99, 235,0.2)] dark:border-slate-800 dark:bg-slate-850"
                     >
                       <div>
                         {/* Top Identification Row */}
@@ -425,7 +425,7 @@ export default function RecallsPage() {
                             <div className="min-w-0">
                               <Link
                                 to={`/patients/${r.patientId}`}
-                                className="truncate text-sm font-black text-slate-800 dark:text-white group-hover:text-[#0a7f8b] transition-colors block"
+                                className="truncate text-sm font-black text-slate-800 dark:text-white group-hover:text-[#2563eb] transition-colors block"
                               >
                                 {r.fullName}
                               </Link>
@@ -449,7 +449,7 @@ export default function RecallsPage() {
                               Due today
                             </span>
                           ) : (
-                            <span className="rounded-xl bg-teal-100 px-2 py-0.5 text-[10px] font-black text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300">
+                            <span className="rounded-xl bg-blue-100 px-2 py-0.5 text-[10px] font-black text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300">
                               In {Math.abs(days)}d
                             </span>
                           )}
@@ -467,7 +467,7 @@ export default function RecallsPage() {
                           </div>
                           <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
                             <span className="text-[11px] text-slate-400 font-bold">Recall Date:</span>
-                            <span className="font-black text-[#0a7f8b] dark:text-teal-300">{formatDate(r.dueDate)}</span>
+                            <span className="font-black text-[#2563eb] dark:text-blue-300">{formatDate(r.dueDate)}</span>
                           </div>
                         </div>
 
@@ -515,7 +515,7 @@ export default function RecallsPage() {
                           <button
                             type="button"
                             onClick={() => navigate(`/appointments?new=1&patientId=${r.patientId}`)}
-                            className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] px-3 py-1.5 text-xs font-black text-white shadow-xs hover:opacity-95 transition"
+                            className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-3 py-1.5 text-xs font-black text-white shadow-xs hover:opacity-95 transition"
                           >
                             <CalendarPlus size={13} />
                             <span>Book</span>

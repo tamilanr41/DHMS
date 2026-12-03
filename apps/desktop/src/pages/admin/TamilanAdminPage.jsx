@@ -508,7 +508,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
   // Master Authentication Gate Screen
   if (!isAuthenticated) {
     return (
-      <main className="relative flex min-h-screen min-h-[100dvh] overflow-y-auto bg-[#0b1220] text-white selection:bg-teal-500 selection:text-white">
+      <main className="relative flex min-h-screen min-h-[100dvh] overflow-y-auto bg-[#0b1220] text-white selection:bg-blue-500 selection:text-white">
         {/* Background Image & Ambient Gradients */}
         <img
           src="/bg_img.png"
@@ -524,7 +524,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
           className="pointer-events-none fixed inset-0"
           style={{
             backgroundImage:
-              'radial-gradient(1100px 600px at -10% -10%, rgba(0,157,166,0.22), transparent 60%), radial-gradient(900px 560px at 110% 115%, rgba(14,165,233,0.18), transparent 55%)'
+              'radial-gradient(1100px 600px at -10% -10%, rgba(37, 99, 235,0.22), transparent 60%), radial-gradient(900px 560px at 110% 115%, rgba(14,165,233,0.18), transparent 55%)'
           }}
           aria-hidden="true"
         />
@@ -536,9 +536,9 @@ If you or your staff have any questions regarding patient charts, prescriptions,
               <Logo className="h-11 w-11" />
               <span className="leading-tight">
                 <span className="block font-display text-lg font-extrabold tracking-tight text-white">
-                  ZHANX <span className="bg-gradient-to-r from-teal-300 to-cyan-300 bg-clip-text text-transparent">DENTALCARE</span>
+                  ZHANX <span className="bg-gradient-to-r from-blue-300 to-cyan-300 bg-clip-text text-transparent">DENTALCARE</span>
                 </span>
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-teal-400">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-400">
                   Master Platform Console
                 </span>
               </span>
@@ -549,18 +549,18 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 <img
                   src={heroTooth}
                   alt="Doccure 3D Mascot"
-                  className="size-24 object-contain animate-float-doccure drop-shadow-[0_15px_30px_rgba(0,157,166,0.4)]"
+                  className="size-24 object-contain animate-float-doccure drop-shadow-[0_15px_30px_rgba(37, 99, 235,0.4)]"
                 />
               </div>
 
-              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-teal-400">
+              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-blue-400">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Enterprise Multi-Tenant SaaS
               </p>
               <h1 className="mt-3 font-display text-4xl font-bold leading-[1.1] tracking-tight xl:text-5xl text-white">
                 Master control,
                 <br />
-                <span className="bg-gradient-to-r from-teal-300 via-cyan-300 to-white bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-blue-300 via-cyan-300 to-white bg-clip-text text-transparent">
                   governed simply.
                 </span>
               </h1>
@@ -571,7 +571,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
 
             <ul className="mt-10 grid grid-cols-2 gap-4">
               <li className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-teal-400">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-blue-400">
                   <Building2 size={18} />
                 </span>
                 <span className="leading-tight">
@@ -580,7 +580,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 </span>
               </li>
               <li className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-teal-400">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-blue-400">
                   <CheckCircle2 size={18} />
                 </span>
                 <span className="leading-tight">
@@ -589,7 +589,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 </span>
               </li>
               <li className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-teal-400">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-blue-400">
                   <Database size={18} />
                 </span>
                 <span className="leading-tight">
@@ -598,7 +598,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 </span>
               </li>
               <li className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-teal-400">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-blue-400">
                   <Activity size={18} />
                 </span>
                 <span className="leading-tight">
@@ -619,7 +619,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
         <section className="relative flex flex-1 items-center justify-center p-6 sm:p-10 z-10">
           <div className="w-full max-w-md rounded-3xl border border-slate-700/60 bg-slate-900/85 p-8 shadow-2xl backdrop-blur-2xl">
             <div className="text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#009da6] to-[#08636d] text-white shadow-lg shadow-teal-500/25">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#2563eb] to-[#0b1c3d] text-white shadow-lg shadow-blue-500/25">
                 <ShieldCheck size={28} />
               </div>
 
@@ -647,7 +647,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                       if (pinError) setPinError(false);
                     }}
                     placeholder="Enter authorization key"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-800/80 pl-10 pr-11 py-3 text-sm font-semibold text-white placeholder-slate-500 focus:border-[#009da6] focus:outline-none focus:ring-2 focus:ring-[#009da6]/20 transition"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-800/80 pl-10 pr-11 py-3 text-sm font-semibold text-white placeholder-slate-500 focus:border-[#2563eb] focus:outline-none focus:ring-2 focus:ring-[#2563eb]/20 transition"
                   />
                   <button
                     type="button"
@@ -668,7 +668,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
 
               <button
                 type="submit"
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#009da6] to-[#08636d] py-3 text-sm font-bold text-white shadow-lg shadow-teal-500/25 hover:opacity-95 active:scale-98 transition cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0b1c3d] py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/25 hover:opacity-95 active:scale-98 transition cursor-pointer"
               >
                 <span>Authorize &amp; Continue</span>
                 <ArrowRight size={16} />
@@ -700,7 +700,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
   return (
     <div className="min-h-screen bg-slate-50/70 dark:bg-slate-950 p-4 sm:p-6 lg:p-8 space-y-6">
       {/* Tamilan Signature Command Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#009da6] via-[#0a7f8b] to-[#08636d] p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 text-white shadow-xl">
         <div className="absolute right-0 top-0 bottom-0 flex items-center opacity-15 pointer-events-none">
           <img src={heroTooth} alt="" className="h-64 translate-x-12" />
         </div>
@@ -713,7 +713,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
               Clinic Operations &amp; Issue Resolution Console
             </h1>
-            <p className="max-w-2xl text-xs sm:text-sm font-medium text-teal-50/90 leading-relaxed">
+            <p className="max-w-2xl text-xs sm:text-sm font-medium text-blue-50/90 leading-relaxed">
               Monitor what each clinic is using, enter any clinic workspace in 1-click to solve problems, reset passwords, manage workstation locks, and configure live modules.
             </p>
           </div>
@@ -721,9 +721,9 @@ If you or your staff have any questions regarding patient charts, prescriptions,
             <button
               type="button"
               onClick={() => setCreateModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#08636d] hover:bg-teal-50 shadow-lg shadow-teal-950/20 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#0b1c3d] hover:bg-blue-50 shadow-lg shadow-blue-950/20 transition cursor-pointer"
             >
-              <PlusCircle size={15} className="text-[#009da6]" />
+              <PlusCircle size={15} className="text-[#2563eb]" />
               + Onboard New Clinic
             </button>
             <button
@@ -784,11 +784,11 @@ If you or your staff have any questions regarding patient charts, prescriptions,
               onClick={() => setActiveTab('live')}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-black transition cursor-pointer ${
                 activeTab === 'live'
-                  ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-900 dark:text-teal-300'
+                  ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-900 dark:text-blue-300'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
               }`}
             >
-              <Activity size={13} className="text-[#0a7f8b]" />
+              <Activity size={13} className="text-[#2563eb]" />
               Live Clinic Pulse &amp; Staff Actions
             </button>
             <button
@@ -796,7 +796,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
               onClick={() => setActiveTab('clinics')}
               className={`rounded-xl px-4 py-1.5 text-xs font-black transition cursor-pointer ${
                 activeTab === 'clinics'
-                  ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-900 dark:text-teal-300'
+                  ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-900 dark:text-blue-300'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
               }`}
             >
@@ -807,7 +807,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
               onClick={() => setActiveTab('database')}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-black transition cursor-pointer ${
                 activeTab === 'database'
-                  ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-900 dark:text-teal-300'
+                  ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-900 dark:text-blue-300'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
               }`}
             >
@@ -819,7 +819,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
               onClick={() => setActiveTab('payments')}
               className={`rounded-xl px-4 py-1.5 text-xs font-black transition cursor-pointer ${
                 activeTab === 'payments'
-                  ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-900 dark:text-teal-300'
+                  ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-900 dark:text-blue-300'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
               }`}
             >
@@ -831,7 +831,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
             <button
               type="button"
               onClick={() => setCreateModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#009da6] to-[#08636d] px-3.5 py-1.5 text-xs font-black text-white hover:opacity-95 shadow-xs transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0b1c3d] px-3.5 py-1.5 text-xs font-black text-white hover:opacity-95 shadow-xs transition cursor-pointer"
             >
               <Plus size={14} />
               Onboard Clinic
@@ -847,7 +847,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
               className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 transition shadow-2xs cursor-pointer"
               title="Refresh Registry"
             >
-              <RefreshCw size={14} className={liveActivityQuery.isFetching || clinicsQuery.isFetching ? 'animate-spin text-[#0a7f8b]' : ''} />
+              <RefreshCw size={14} className={liveActivityQuery.isFetching || clinicsQuery.isFetching ? 'animate-spin text-[#2563eb]' : ''} />
             </button>
           </div>
         </div>
@@ -872,10 +872,10 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-teal-200/80 bg-gradient-to-br from-teal-500/10 via-teal-500/5 to-transparent p-4 dark:border-teal-900/40">
+              <div className="rounded-3xl border border-blue-200/80 bg-gradient-to-br from-blue-500/10 via-blue-500/5 to-transparent p-4 dark:border-blue-900/40">
                 <div className="flex items-center justify-between text-slate-500">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-[#0a7f8b] dark:text-teal-300">Appointments Today</span>
-                  <Calendar size={18} className="text-[#0a7f8b]" />
+                  <span className="text-[11px] font-black uppercase tracking-wider text-[#2563eb] dark:text-blue-300">Appointments Today</span>
+                  <Calendar size={18} className="text-[#2563eb]" />
                 </div>
                 <p className="mt-2 text-2xl font-black text-slate-900 dark:text-white">
                   {liveActivityQuery.data?.todayOps?.today_appointments ?? 0}
@@ -913,7 +913,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
                   <div>
                     <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                      <Activity size={16} className="text-[#0a7f8b] animate-pulse" />
+                      <Activity size={16} className="text-[#2563eb] animate-pulse" />
                       Live Staff Activity Stream ("Who Did What in Which Clinic?")
                     </h3>
                     <p className="text-xs text-slate-400">
@@ -925,7 +925,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                     <select
                       value={liveClinicFilter}
                       onChange={(e) => setLiveClinicFilter(e.target.value)}
-                      className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200"
+                      className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs focus:border-[#2563eb] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200"
                     >
                       <option value="all">🏢 All Clinics ({liveActivityQuery.data?.clinics?.length || 0})</option>
                       {(liveActivityQuery.data?.clinics || []).map((c) => (
@@ -942,7 +942,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                         value={activitySearch}
                         onChange={(e) => setActivitySearch(e.target.value)}
                         placeholder="Filter staff or action..."
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs font-semibold focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs font-semibold focus:border-[#2563eb] focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
                       />
                     </div>
                   </div>
@@ -969,7 +969,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                       return (
                         <div
                           key={act.id}
-                          className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs hover:border-[#0a7f8b] transition dark:bg-slate-850 dark:border-slate-800"
+                          className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs hover:border-[#2563eb] transition dark:bg-slate-850 dark:border-slate-800"
                         >
                           <div className="flex items-start gap-3">
                             <div className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-xl text-xs font-black ${
@@ -977,7 +977,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                                 ? 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300'
                                 : isSuccess
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                : 'bg-teal-50 text-[#0a7f8b] border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300'
+                                : 'bg-blue-50 text-[#2563eb] border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300'
                             }`}>
                               {act.username?.slice(0, 2).toUpperCase() || 'ST'}
                             </div>
@@ -985,7 +985,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                               {/* Clinic Badge & Staff Identity */}
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {act.clinic_name ? (
-                                  <span className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0a7f8b] border border-teal-200/60 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/40">
+                                  <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#2563eb] border border-blue-200/60 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/40">
                                     🏥 {act.clinic_name} ({act.clinic_code})
                                   </span>
                                 ) : (
@@ -1050,7 +1050,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:bg-slate-850 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
                     <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-1.5">
-                      <UserCheck size={14} className="text-[#0a7f8b]" />
+                      <UserCheck size={14} className="text-[#2563eb]" />
                       Clinic Staff Roster
                     </h4>
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
@@ -1070,10 +1070,10 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                             <span className={`h-1.5 w-1.5 rounded-full ${u.is_active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                           </p>
                           <p className="text-[10.5px] text-slate-400">
-                            @{u.username} · <span className="font-semibold text-[#0a7f8b]">{u.role_name || u.role_code}</span>
+                            @{u.username} · <span className="font-semibold text-[#2563eb]">{u.role_name || u.role_code}</span>
                           </p>
                           {u.clinic_name && (
-                            <p className="text-[10px] text-teal-600 dark:text-teal-400 font-semibold">
+                            <p className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">
                               🏥 {u.clinic_name} ({u.clinic_code})
                             </p>
                           )}
@@ -1090,10 +1090,10 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:bg-slate-850 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
                     <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-1.5">
-                      <Laptop size={14} className="text-[#0a7f8b]" />
+                      <Laptop size={14} className="text-[#2563eb]" />
                       Active Systems &amp; Workstations
                     </h4>
-                    <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0a7f8b]">
+                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#2563eb]">
                       {(liveActivityQuery.data?.workstations || []).length} Connected
                     </span>
                   </div>
@@ -1106,7 +1106,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                       >
                         <div className="space-y-0.5">
                           <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <Monitor size={12} className="text-[#0a7f8b]" />
+                            <Monitor size={12} className="text-[#2563eb]" />
                             {w.device_name || 'Clinic Workstation'}
                           </p>
                           <p className="text-[10px] font-mono text-slate-400">
@@ -1141,7 +1141,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search clinic code, name, doctor or mobile..."
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 pl-9 pr-4 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:bg-white focus:outline-none dark:bg-slate-800/60 dark:border-slate-700 dark:text-white transition"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 pl-9 pr-4 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:bg-white focus:outline-none dark:bg-slate-800/60 dark:border-slate-700 dark:text-white transition"
                 />
               </div>
 
@@ -1179,7 +1179,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
             {/* Clinics Cards Grid */}
             {clinicsQuery.isLoading ? (
               <div className="py-16 text-center">
-                <RefreshCw size={24} className="mx-auto animate-spin text-[#0a7f8b]" />
+                <RefreshCw size={24} className="mx-auto animate-spin text-[#2563eb]" />
                 <p className="mt-2 text-xs font-bold text-slate-400">Loading clinics registry...</p>
               </div>
             ) : filteredClinics.length === 0 ? (
@@ -1199,12 +1199,12 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                   return (
                     <article
                       key={c.id}
-                      className="group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-[#0a7f8b] hover:shadow-lg hover:-translate-y-0.5 transition-all dark:bg-slate-850 dark:border-slate-800"
+                      className="group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-[#2563eb] hover:shadow-lg hover:-translate-y-0.5 transition-all dark:bg-slate-850 dark:border-slate-800"
                     >
                       <div>
                         {/* Top: Code & Status */}
                         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-                          <span className="font-mono text-xs font-black text-[#0a7f8b] dark:text-teal-300">
+                          <span className="font-mono text-xs font-black text-[#2563eb] dark:text-blue-300">
                             {c.clinic_code}
                           </span>
                           <span
@@ -1222,11 +1222,11 @@ If you or your staff have any questions regarding patient charts, prescriptions,
 
                         {/* Clinic & Doctor Details */}
                         <div className="mt-3.5 space-y-1">
-                          <h4 className="text-base font-black text-slate-900 group-hover:text-[#0a7f8b] dark:text-white transition-colors">
+                          <h4 className="text-base font-black text-slate-900 group-hover:text-[#2563eb] dark:text-white transition-colors">
                             {c.clinic_name}
                           </h4>
                           <p className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                            <UserCheck size={13} className="text-[#0a7f8b]" />
+                            <UserCheck size={13} className="text-[#2563eb]" />
                             {c.doctor_name}
                           </p>
                           <p className="text-[11px] font-mono text-slate-400">
@@ -1244,7 +1244,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                           </div>
                           <div className="border-x border-slate-200/80 dark:border-slate-700">
                             <span className="block text-[10px] font-bold text-slate-400 uppercase">Appts</span>
-                            <span className="font-black text-sm text-[#0a7f8b] dark:text-teal-300 tabular-nums">
+                            <span className="font-black text-sm text-[#2563eb] dark:text-blue-300 tabular-nums">
                               {c.appointment_count ?? 0}
                             </span>
                           </div>
@@ -1257,16 +1257,16 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                         </div>
 
                         {/* Workstations / Seat Lock */}
-                        <div className="mt-3 rounded-2xl bg-teal-50/50 p-2.5 border border-teal-100/70 text-xs dark:bg-teal-950/20 dark:border-teal-900/40">
+                        <div className="mt-3 rounded-2xl bg-blue-50/50 p-2.5 border border-blue-100/70 text-xs dark:bg-blue-950/20 dark:border-blue-900/40">
                           <div className="flex items-center justify-between">
                             <span className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300 text-[11px]">
-                              <Laptop size={13} className="text-[#0a7f8b]" />
+                              <Laptop size={13} className="text-[#2563eb]" />
                               Authorized Workstations:
                             </span>
                             <span className={`font-black font-mono px-2 py-0.5 rounded-lg text-[11px] ${
                               activeDevices >= maxSystems
                                 ? 'bg-amber-100 text-amber-800'
-                                : 'bg-white text-[#0a7f8b] border border-teal-200'
+                                : 'bg-white text-[#2563eb] border border-blue-200'
                             }`}>
                               {activeDevices} / {maxSystems} system{maxSystems === 1 ? '' : 's'}
                             </span>
@@ -1298,7 +1298,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                               </span>
                             ))}
                             {(c.active_modules?.length ? c.active_modules : c.requested_modules || []).length > 4 && (
-                              <span className="rounded-md bg-teal-50 px-1 py-0.5 text-[9.5px] font-bold text-[#0a7f8b]">
+                              <span className="rounded-md bg-blue-50 px-1 py-0.5 text-[9.5px] font-bold text-[#2563eb]">
                                 +{(c.active_modules?.length ? c.active_modules : c.requested_modules || []).length - 4} more
                               </span>
                             )}
@@ -1314,7 +1314,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                             <button
                               type="button"
                               onClick={() => handleImpersonate(c)}
-                              className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm hover:from-teal-600 hover:to-cyan-700 transition cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm hover:from-blue-600 hover:to-cyan-700 transition cursor-pointer"
                               title="Enter Clinic Workspace in Master Support Mode to troubleshoot or solve any problem"
                             >
                               <ExternalLink size={12} />
@@ -1367,7 +1367,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                           <button
                             type="button"
                             onClick={() => openActivation(c)}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#009da6] to-[#08636d] px-3 py-1.5 text-xs font-black text-white hover:opacity-95 shadow-sm transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0b1c3d] px-3 py-1.5 text-xs font-black text-white hover:opacity-95 shadow-sm transition cursor-pointer"
                           >
                             <CreditCard size={12} />
                             {isPending ? 'Approve & Activate' : 'Renew / License'}
@@ -1401,7 +1401,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                   {(paymentsQuery.data || []).map((p) => (
                     <tr key={p.id} className="hover:bg-slate-50/50">
-                      <td className="px-4 py-3 font-mono font-bold text-[#0a7f8b]">{p.receipt_no}</td>
+                      <td className="px-4 py-3 font-mono font-bold text-[#2563eb]">{p.receipt_no}</td>
                       <td className="px-4 py-3">
                         <p className="font-bold text-slate-900">{p.clinic_name}</p>
                         <p className="text-[10.5px] text-slate-400">{p.doctor_name} · {p.mobile}</p>
@@ -1427,7 +1427,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <Database size={16} className="text-[#0a7f8b]" />
+                  <Database size={16} className="text-[#2563eb]" />
                   Central Database &amp; System Health Telemetry
                 </h3>
                 <p className="text-xs text-slate-400">
@@ -1439,17 +1439,17 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 onClick={() => queryClient.invalidateQueries({ queryKey: ['tamilan-db-health'] })}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200"
               >
-                <RefreshCw size={12} className={dbHealthQuery.isFetching ? 'animate-spin text-[#0a7f8b]' : ''} />
+                <RefreshCw size={12} className={dbHealthQuery.isFetching ? 'animate-spin text-[#2563eb]' : ''} />
                 Refresh DB Stats
               </button>
             </div>
 
             {/* Health KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="rounded-2xl border border-teal-200/80 bg-teal-50/50 p-4 dark:bg-teal-950/20 dark:border-teal-900/40">
+              <div className="rounded-2xl border border-blue-200/80 bg-blue-50/50 p-4 dark:bg-blue-950/20 dark:border-blue-900/40">
                 <div className="flex items-center justify-between text-slate-500">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-[#0a7f8b]">DB Storage Used</span>
-                  <HardDrive size={18} className="text-[#0a7f8b]" />
+                  <span className="text-[11px] font-black uppercase tracking-wider text-[#2563eb]">DB Storage Used</span>
+                  <HardDrive size={18} className="text-[#2563eb]" />
                 </div>
                 <p className="mt-2 text-2xl font-black text-slate-900 dark:text-white">
                   {dbHealthQuery.data?.databaseSize || '32 MB'}
@@ -1495,7 +1495,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:bg-slate-800 dark:border-slate-700 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
-                  <FileText size={15} className="text-[#0a7f8b]" />
+                  <FileText size={15} className="text-[#2563eb]" />
                   <span>Financial Invoices &amp; Receipts</span>
                 </div>
                 <p className="text-xl font-black text-slate-900 dark:text-white">
@@ -1530,7 +1530,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
             {/* Cloud Architecture Status */}
             <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 dark:bg-slate-800/40 dark:border-slate-700 space-y-3">
               <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                <Server size={14} className="text-[#0a7f8b]" />
+                <Server size={14} className="text-[#2563eb]" />
                 Live Cloud Deployment Architecture
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
@@ -1542,7 +1542,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                       Live / Healthy
                     </span>
                   </div>
-                  <p className="font-mono text-[11px] text-[#0a7f8b] mt-1 truncate">dhms-73i8.onrender.com</p>
+                  <p className="font-mono text-[11px] text-[#2563eb] mt-1 truncate">dhms-73i8.onrender.com</p>
                   <p className="text-[10px] text-slate-400 mt-0.5">Node.js Express + REST Engine</p>
                 </div>
 
@@ -1566,7 +1566,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                       Global CDN
                     </span>
                   </div>
-                  <p className="font-mono text-[11px] text-teal-600 mt-1 truncate">dhmsn.netlify.app</p>
+                  <p className="font-mono text-[11px] text-blue-600 mt-1 truncate">dhmsn.netlify.app</p>
                   <p className="text-[10px] text-slate-400 mt-0.5">React 19 + Vite 6 + PWA ready</p>
                 </div>
               </div>
@@ -1622,7 +1622,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 <button
                   type="button"
                   onClick={() => handleImpersonate(toolkitClinic)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-600 px-3 py-1.5 text-xs font-black text-white hover:opacity-95 shadow-sm transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-600 px-3 py-1.5 text-xs font-black text-white hover:opacity-95 shadow-sm transition cursor-pointer"
                 >
                   <ExternalLink size={13} />
                   <span>Launch Workspace &amp; Fix</span>
@@ -1637,7 +1637,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 </div>
                 <div className="rounded-xl bg-white/80 p-2 dark:bg-slate-900/60">
                   <span className="block text-[10px] font-bold text-slate-400">Appointments</span>
-                  <span className="font-black text-sm text-[#0a7f8b] dark:text-teal-300">{toolkitClinic.appointment_count ?? 0}</span>
+                  <span className="font-black text-sm text-[#2563eb] dark:text-blue-300">{toolkitClinic.appointment_count ?? 0}</span>
                 </div>
                 <div className="rounded-xl bg-white/80 p-2 dark:bg-slate-900/60">
                   <span className="block text-[10px] font-bold text-slate-400">Invoices</span>
@@ -1886,7 +1886,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
             <button
               type="button"
               onClick={handleApprovePayment}
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#009da6] to-[#08636d] px-6 py-2.5 text-xs font-black text-white hover:opacity-95 shadow-md shadow-teal-700/25 transition cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0b1c3d] px-6 py-2.5 text-xs font-black text-white hover:opacity-95 shadow-md shadow-blue-700/25 transition cursor-pointer"
             >
               <CheckCircle2 size={15} />
               Confirm Payment &amp; Unlock Access
@@ -1896,7 +1896,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
       >
         {selectedClinic && (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-teal-100 bg-teal-50/50 p-4 text-xs">
+            <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 text-xs">
               <p className="font-black text-slate-900 text-sm">{selectedClinic.clinic_name} ({selectedClinic.clinic_code})</p>
               <p className="text-slate-600 mt-0.5 font-medium">Doctor: {selectedClinic.doctor_name} · Mobile: {selectedClinic.mobile}</p>
             </div>
@@ -1911,7 +1911,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                   value={activationForm.amount}
                   onChange={(e) => setActivationForm({ ...activationForm, amount: e.target.value })}
                   placeholder="3000"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2563eb] focus:outline-none"
                 />
               </div>
 
@@ -1922,7 +1922,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 <select
                   value={activationForm.paymentMethod}
                   onChange={(e) => setActivationForm({ ...activationForm, paymentMethod: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2563eb] focus:outline-none"
                 >
                   <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
                   <option value="Bank Transfer">Bank Transfer (NEFT/IMPS)</option>
@@ -1938,7 +1938,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 <select
                   value={activationForm.durationMonths}
                   onChange={(e) => setActivationForm({ ...activationForm, durationMonths: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2563eb] focus:outline-none"
                 >
                   <option value="1">1 Month (30 Days)</option>
                   <option value="3">3 Months (Quarterly)</option>
@@ -1955,7 +1955,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 <select
                   value={activationForm.maxSystems}
                   onChange={(e) => setActivationForm({ ...activationForm, maxSystems: e.target.value })}
-                  className="w-full rounded-xl border border-teal-200 bg-teal-50/30 px-3 py-2 text-xs font-black text-[#009da6] focus:border-[#009da6] focus:outline-none"
+                  className="w-full rounded-xl border border-blue-200 bg-blue-50/30 px-3 py-2 text-xs font-black text-[#2563eb] focus:border-[#2563eb] focus:outline-none"
                 >
                   <option value="1">1 System Only (Single PC Lock)</option>
                   <option value="2">2 Systems (Doctor Chair + Reception)</option>
@@ -1974,7 +1974,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                   value={activationForm.transactionRef}
                   onChange={(e) => setActivationForm({ ...activationForm, transactionRef: e.target.value })}
                   placeholder="e.g. UPI Ref 349129034821 or Bank Txn ID"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#009da6] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#2563eb] focus:outline-none"
                 />
               </div>
 
@@ -1990,7 +1990,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                         key={m.id}
                         className={`flex items-start gap-2 rounded-xl border p-2 text-xs cursor-pointer transition ${
                           checked
-                            ? 'border-teal-500 bg-teal-50/60 text-slate-900 font-bold'
+                            ? 'border-blue-500 bg-blue-50/60 text-slate-900 font-bold'
                             : 'border-slate-200 bg-slate-50/60 text-slate-400 hover:border-slate-300'
                         }`}
                       >
@@ -2003,7 +2003,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                               : activationForm.activeModules.filter((id) => id !== m.id);
                             setActivationForm({ ...activationForm, activeModules: next });
                           }}
-                          className="mt-0.5 rounded text-[#009da6] focus:ring-0"
+                          className="mt-0.5 rounded text-[#2563eb] focus:ring-0"
                         />
                         <div className="min-w-0 flex-1">
                           <p className="truncate">{m.label}</p>
@@ -2024,7 +2024,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                   value={activationForm.notes}
                   onChange={(e) => setActivationForm({ ...activationForm, notes: e.target.value })}
                   placeholder="Add notes about payment or license agreement..."
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#009da6] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#2563eb] focus:outline-none"
                 />
               </div>
             </div>
@@ -2043,7 +2043,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
         <div className="space-y-3">
           {clinicDevicesQuery.isLoading ? (
             <div className="py-8 text-center">
-              <RefreshCw size={20} className="mx-auto animate-spin text-[#0a7f8b]" />
+              <RefreshCw size={20} className="mx-auto animate-spin text-[#2563eb]" />
             </div>
           ) : (clinicDevicesQuery.data || []).length === 0 ? (
             <div className="py-8 text-center text-xs text-slate-400">
@@ -2056,7 +2056,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 <div key={dev.id} className="py-3 flex items-center justify-between text-xs">
                   <div className="space-y-0.5">
                     <p className="font-bold text-slate-900 flex items-center gap-1.5">
-                      <Monitor size={13} className="text-[#0a7f8b]" />
+                      <Monitor size={13} className="text-[#2563eb]" />
                       {dev.device_name || 'Clinic Workstation'}
                     </p>
                     <p className="text-[10.5px] font-mono text-slate-400">
@@ -2102,7 +2102,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
               type="button"
               onClick={handleCreateClinic}
               disabled={isCreating}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#009da6] to-[#08636d] px-5 py-2 text-xs font-black text-white hover:opacity-95 shadow-md shadow-teal-700/25 transition cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0b1c3d] px-5 py-2 text-xs font-black text-white hover:opacity-95 shadow-md shadow-blue-700/25 transition cursor-pointer disabled:opacity-50"
             >
               {isCreating ? (
                 <>
@@ -2131,7 +2131,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 value={createForm.clinicName}
                 onChange={(e) => setCreateForm({ ...createForm, clinicName: e.target.value })}
                 placeholder="e.g. Apex Multispeciality Dental"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#2563eb] focus:outline-none"
               />
             </div>
 
@@ -2145,7 +2145,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 value={createForm.doctorName}
                 onChange={(e) => setCreateForm({ ...createForm, doctorName: e.target.value })}
                 placeholder="e.g. Dr. K. Ramesh MDS"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#2563eb] focus:outline-none"
               />
             </div>
 
@@ -2159,7 +2159,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 value={createForm.mobile}
                 onChange={(e) => setCreateForm({ ...createForm, mobile: e.target.value })}
                 placeholder="e.g. 9876543210"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#2563eb] focus:outline-none"
               />
             </div>
 
@@ -2172,7 +2172,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 value={createForm.email}
                 onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
                 placeholder="doctor@clinic.com"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#2563eb] focus:outline-none"
               />
             </div>
 
@@ -2185,7 +2185,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 value={createForm.city}
                 onChange={(e) => setCreateForm({ ...createForm, city: e.target.value })}
                 placeholder="e.g. Chennai, Coimbatore, Madurai"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#2563eb] focus:outline-none"
               />
             </div>
 
@@ -2198,7 +2198,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
                 value={createForm.initialPassword}
                 onChange={(e) => setCreateForm({ ...createForm, initialPassword: e.target.value })}
                 placeholder="Admin@12345"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-[#2563eb] focus:outline-none"
               />
             </div>
 
@@ -2209,7 +2209,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
               <select
                 value={createForm.planName}
                 onChange={(e) => setCreateForm({ ...createForm, planName: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2563eb] focus:outline-none"
               >
                 <option value="Starter Plan (₹15,000 / 1 Workstation / 1 Year)">Starter Plan (₹15,000 / 1 Workstation)</option>
                 <option value="Growth Plan (₹28,000 / 3 Workstations / 1 Year)">Growth Plan (₹28,000 / 3 Workstations)</option>
@@ -2224,7 +2224,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
               <select
                 value={createForm.maxSystems}
                 onChange={(e) => setCreateForm({ ...createForm, maxSystems: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2563eb] focus:outline-none"
               >
                 <option value="1">1 System (Single Chair / Laptop)</option>
                 <option value="2">2 Systems (Reception + Dental Chair)</option>
@@ -2241,7 +2241,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
               <select
                 value={createForm.durationMonths}
                 onChange={(e) => setCreateForm({ ...createForm, durationMonths: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#009da6] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2563eb] focus:outline-none"
               >
                 <option value="1">1 Month Trial / Evaluation</option>
                 <option value="3">3 Months (Quarterly)</option>
@@ -2301,7 +2301,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
               <div className="flex items-center justify-between py-1 border-b border-slate-200/60">
                 <span className="text-slate-500 font-medium">Clinic Code:</span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-black text-[#0a7f8b] text-sm">
+                  <span className="font-mono font-black text-[#2563eb] text-sm">
                     {createdData.credentials?.clinicCode}
                   </span>
                   <button

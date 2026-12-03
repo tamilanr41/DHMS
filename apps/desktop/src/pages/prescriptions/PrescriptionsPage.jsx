@@ -507,7 +507,7 @@ export default function PrescriptionsPage() {
   return (
     <div className="animate-fade-in space-y-6 pb-12">
       {/* ── Doccure Dental Hero Banner ────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a7f8b] via-[#0e95a3] to-[#14b8c8] p-6 text-white shadow-[0_20px_50px_-20px_rgba(10,127,139,0.35)]">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
         </div>
@@ -550,9 +550,9 @@ export default function PrescriptionsPage() {
                 <button
                   type="button"
                   onClick={openNew}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#0a7f8b] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#2563eb] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
                 >
-                  <Plus size={16} className="text-[#0a7f8b]" />
+                  <Plus size={16} className="text-[#2563eb]" />
                   New Prescription
                 </button>
               </>
@@ -611,7 +611,7 @@ export default function PrescriptionsPage() {
                     onClick={() => setActiveTab(tab.key)}
                     className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all ${
                       isActive
-                        ? 'bg-[#0a7f8b] text-white shadow-sm'
+                        ? 'bg-[#2563eb] text-white shadow-sm'
                         : 'bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                     }`}
                   >
@@ -642,7 +642,7 @@ export default function PrescriptionsPage() {
                 title="Card Grid View"
                 className={`flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all ${
                   viewMode === 'cards'
-                    ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-700 dark:text-white'
+                    ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-700 dark:text-white'
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                 }`}
               >
@@ -655,7 +655,7 @@ export default function PrescriptionsPage() {
                 title="Table View"
                 className={`flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all ${
                   viewMode === 'table'
-                    ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-700 dark:text-white'
+                    ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-700 dark:text-white'
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                 }`}
               >
@@ -679,7 +679,7 @@ export default function PrescriptionsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search patient, prescription #, patient ID or doctor..."
-                className="h-10 w-full rounded-2xl border border-slate-200 bg-slate-50/60 pl-10 pr-9 text-xs font-semibold text-slate-800 placeholder-slate-400 transition focus:border-[#0a7f8b] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="h-10 w-full rounded-2xl border border-slate-200 bg-slate-50/60 pl-10 pr-9 text-xs font-semibold text-slate-800 placeholder-slate-400 transition focus:border-[#2563eb] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               />
               {search && (
                 <button
@@ -704,7 +704,7 @@ export default function PrescriptionsPage() {
               <select
                 value={dentistFilter}
                 onChange={(e) => setDentistFilter(e.target.value)}
-                className="h-10 rounded-2xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 focus:border-[#0a7f8b] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="h-10 rounded-2xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 aria-label="Filter by dentist"
               >
                 <option value="">All prescribers</option>
@@ -728,12 +728,12 @@ export default function PrescriptionsPage() {
           <div className="p-6">
             {isLoading ? (
               <div className="py-20 text-center">
-                <RefreshCw size={24} className="mx-auto animate-spin text-[#0a7f8b]" />
+                <RefreshCw size={24} className="mx-auto animate-spin text-[#2563eb]" />
                 <p className="mt-3 text-xs font-bold text-slate-500">Loading prescription slips...</p>
               </div>
             ) : rows.length === 0 ? (
               <div className="py-16 text-center">
-                <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300">
+                <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300">
                   <Pill size={28} />
                 </div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">No prescriptions found</h3>
@@ -744,7 +744,7 @@ export default function PrescriptionsPage() {
                   <button
                     type="button"
                     onClick={openNew}
-                    className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] px-4 py-2 text-xs font-black text-white shadow-md hover:opacity-95 transition"
+                    className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-4 py-2 text-xs font-black text-white shadow-md hover:opacity-95 transition"
                   >
                     <Plus size={15} />
                     Issue First Prescription
@@ -756,15 +756,15 @@ export default function PrescriptionsPage() {
                 {rows.map((r) => (
                   <article
                     key={r.id}
-                    className="group relative flex flex-col justify-between rounded-3xl border border-slate-100 bg-white p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#14b8c8]/50 hover:shadow-[0_16px_36px_-12px_rgba(10,127,139,0.22)] dark:border-slate-800 dark:bg-slate-850"
+                    className="group relative flex flex-col justify-between rounded-3xl border border-slate-100 bg-white p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#0ea5e9]/50 hover:shadow-[0_16px_36px_-12px_rgba(37, 99, 235,0.22)] dark:border-slate-800 dark:bg-slate-850"
                   >
                     <div>
                       {/* Top: Rx # & Med Count Badge */}
                       <div className="flex items-center justify-between gap-2 border-b border-slate-100/80 pb-3 dark:border-slate-800">
-                        <span className="font-mono text-xs font-black text-[#0a7f8b] dark:text-teal-300">
+                        <span className="font-mono text-xs font-black text-[#2563eb] dark:text-blue-300">
                           {r.prescriptionNo}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-black text-[#0a7f8b] border border-teal-200/60 dark:bg-teal-950/60 dark:border-teal-800">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-black text-[#2563eb] border border-blue-200/60 dark:bg-blue-950/60 dark:border-blue-800">
                           <Pill size={11} />
                           {r.itemCount} med{r.itemCount === 1 ? '' : 's'}
                         </span>
@@ -778,7 +778,7 @@ export default function PrescriptionsPage() {
                           className="rounded-2xl ring-2 ring-slate-100 dark:ring-slate-800 shadow-xs shrink-0"
                         />
                         <div className="min-w-0 flex-1">
-                          <h4 className="truncate text-sm font-black text-slate-900 group-hover:text-[#0a7f8b] dark:text-white transition-colors">
+                          <h4 className="truncate text-sm font-black text-slate-900 group-hover:text-[#2563eb] dark:text-white transition-colors">
                             {r.patientName}
                           </h4>
                           <p className="font-mono text-[11px] font-bold text-slate-400">
@@ -792,7 +792,7 @@ export default function PrescriptionsPage() {
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-bold text-slate-400">Prescriber:</span>
                           <span className="font-black text-slate-800 dark:text-slate-200 flex items-center gap-1">
-                            <Stethoscope size={12} className="text-[#0a7f8b]" />
+                            <Stethoscope size={12} className="text-[#2563eb]" />
                             Dr. {r.dentistName}
                           </span>
                         </div>
@@ -819,7 +819,7 @@ export default function PrescriptionsPage() {
                       <button
                         type="button"
                         onClick={() => openBlob(`/prescriptions/${r.id}/pdf`, `${r.prescriptionNo}.pdf`)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-black text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900 transition shadow-xs"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-black text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900 transition shadow-xs"
                       >
                         <Download size={13} />
                         Print PDF
@@ -861,7 +861,7 @@ export default function PrescriptionsPage() {
         onClose={closeNew}
         title={
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-500/10 text-[#0a7f8b] shadow-inner dark:bg-teal-500/20">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-500/10 text-[#2563eb] shadow-inner dark:bg-blue-500/20">
               <Pill size={20} className="stroke-[2.5]" />
             </div>
             <div>
@@ -869,7 +869,7 @@ export default function PrescriptionsPage() {
                 <h3 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">
                   Issue Clinical Prescription
                 </h3>
-                <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-[#0a7f8b] border border-teal-200/80 dark:bg-teal-950/60 dark:border-teal-800">
+                <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-[#2563eb] border border-blue-200/80 dark:bg-blue-950/60 dark:border-blue-800">
                   Rx Authoring
                 </span>
               </div>
@@ -891,7 +891,7 @@ export default function PrescriptionsPage() {
                 }
                 setStylusPadOpen(true);
               }}
-              className="inline-flex items-center gap-2 rounded-2xl border border-teal-200/80 bg-teal-50/70 px-4 py-2.5 text-xs font-black text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/40 dark:border-teal-800 dark:text-teal-300 transition shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-2xl border border-blue-200/80 bg-blue-50/70 px-4 py-2.5 text-xs font-black text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/40 dark:border-blue-800 dark:text-blue-300 transition shadow-2xs cursor-pointer"
             >
               <Pencil size={14} className="stroke-[2.5]" />
               Open Tablet Stylus Pad (Draw &amp; Write)
@@ -909,7 +909,7 @@ export default function PrescriptionsPage() {
                 type="button"
                 onClick={save}
                 disabled={saving}
-                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#0a7f8b] to-[#08636d] px-6 py-2.5 text-xs font-black text-white hover:opacity-95 shadow-md shadow-teal-700/25 transition disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0b1c3d] px-6 py-2.5 text-xs font-black text-white hover:opacity-95 shadow-md shadow-blue-700/25 transition disabled:opacity-50 cursor-pointer"
               >
                 <Pill size={15} />
                 {saving ? 'Saving...' : 'Save & Print PDF'}
@@ -923,7 +923,7 @@ export default function PrescriptionsPage() {
           <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white via-slate-50/50 to-slate-50/80 p-4 shadow-xs dark:bg-slate-900/60 dark:border-slate-800">
             <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
               <span className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <UserCheck size={14} className="text-[#0a7f8b]" />
+                <UserCheck size={14} className="text-[#2563eb]" />
                 Patient &amp; Clinician Context
               </span>
               {patient && (
@@ -955,7 +955,7 @@ export default function PrescriptionsPage() {
               ) : (
                 <div>
                   <p className="mb-1.5 text-[11.5px] font-bold text-slate-600 dark:text-slate-300">Prescribing Dentist</p>
-                  <div className="flex h-[38px] items-center gap-2 rounded-xl border border-teal-200/80 bg-teal-50/40 px-3 text-xs font-bold text-[#0a7f8b] dark:bg-teal-950/30 dark:border-teal-800">
+                  <div className="flex h-[38px] items-center gap-2 rounded-xl border border-blue-200/80 bg-blue-50/40 px-3 text-xs font-bold text-[#2563eb] dark:bg-blue-950/30 dark:border-blue-800">
                     <Stethoscope size={14} />
                     {user.fullName || 'Signed-in dentist'}
                   </div>
@@ -1034,10 +1034,10 @@ export default function PrescriptionsPage() {
           </div>
 
           {/* 1-Click Dental Clinical Rx Regimens */}
-          <div className="rounded-2xl border border-teal-100/80 bg-gradient-to-br from-teal-50/50 via-cyan-50/20 to-white p-4 shadow-xs dark:from-teal-950/20 dark:via-slate-900/40 dark:to-slate-900 dark:border-teal-900/50">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-teal-100/60 pb-2.5 dark:border-teal-900/40">
+          <div className="rounded-2xl border border-blue-100/80 bg-gradient-to-br from-blue-50/50 via-cyan-50/20 to-white p-4 shadow-xs dark:from-blue-950/20 dark:via-slate-900/40 dark:to-slate-900 dark:border-blue-900/50">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-blue-100/60 pb-2.5 dark:border-blue-900/40">
               <span className="flex items-center gap-2 text-xs font-black text-slate-800 dark:text-white">
-                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-teal-500/10 text-[#0a7f8b]">
+                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-500/10 text-[#2563eb]">
                   <Sparkles size={13} className="stroke-[2.5]" />
                 </div>
                 1-Click Dental Clinical Rx Protocols
@@ -1051,7 +1051,7 @@ export default function PrescriptionsPage() {
               {DENTAL_RX_PROTOCOLS.map((proto) => {
                 const tagColor =
                   proto.tag === 'Routine Rx'
-                    ? 'bg-teal-50 text-[#0a7f8b] border-teal-200 dark:bg-teal-950/60 dark:text-teal-300'
+                    ? 'bg-blue-50 text-[#2563eb] border-blue-200 dark:bg-blue-950/60 dark:text-blue-300'
                     : proto.tag === 'Acute Infection'
                     ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300'
                     : proto.tag === 'Penicillin Allergy'
@@ -1068,11 +1068,11 @@ export default function PrescriptionsPage() {
                       setMedicines(proto.meds.map((m) => ({ ...m })));
                       toast.success(`Loaded ${proto.name} protocol`);
                     }}
-                    className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white/95 p-3 text-left shadow-2xs hover:border-[#0a7f8b] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer group dark:bg-slate-850 dark:border-slate-800"
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white/95 p-3 text-left shadow-2xs hover:border-[#2563eb] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer group dark:bg-slate-850 dark:border-slate-800"
                   >
                     <div>
                       <div className="flex w-full items-start justify-between gap-1">
-                        <span className="text-xs font-black text-slate-900 group-hover:text-[#0a7f8b] transition-colors leading-snug dark:text-white">
+                        <span className="text-xs font-black text-slate-900 group-hover:text-[#2563eb] transition-colors leading-snug dark:text-white">
                           {proto.name}
                         </span>
                       </div>
@@ -1084,7 +1084,7 @@ export default function PrescriptionsPage() {
                       </p>
                     </div>
 
-                    <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-black text-[#0a7f8b] group-hover:underline dark:border-slate-800">
+                    <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-black text-[#2563eb] group-hover:underline dark:border-slate-800">
                       <span>Load {proto.meds.length} drugs</span>
                       <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
                     </div>
@@ -1099,14 +1099,14 @@ export default function PrescriptionsPage() {
             {/* Top Bar: Templates */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/50">
               <div className="flex items-center gap-2">
-                <LayoutTemplate size={15} className="shrink-0 text-[#0a7f8b]" />
+                <LayoutTemplate size={15} className="shrink-0 text-[#2563eb]" />
                 <span className="text-xs font-black text-slate-700 dark:text-slate-300">Clinic Rx Templates</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <select
                   value={templateId}
                   onChange={(e) => applyTemplate(e.target.value)}
-                  className="h-8 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200"
+                  className="h-8 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200"
                   aria-label="Apply prescription template"
                 >
                   <option value="">Apply a template…</option>
@@ -1119,7 +1119,7 @@ export default function PrescriptionsPage() {
                   onClick={openSaveTemplate}
                   className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 transition"
                 >
-                  <BookmarkPlus size={13} className="text-[#0a7f8b]" />
+                  <BookmarkPlus size={13} className="text-[#2563eb]" />
                   Save as template
                 </button>
                 <button
@@ -1143,14 +1143,14 @@ export default function PrescriptionsPage() {
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center gap-2">
                 <p className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">Prescribed Medications</p>
-                <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-black text-[#0a7f8b] border border-teal-200/60 dark:bg-teal-950/60">
+                <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-black text-[#2563eb] border border-blue-200/60 dark:bg-blue-950/60">
                   {filledCount} active
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMedicines((l) => [...l, { ...EMPTY_MED }])}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-black text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900 transition shadow-2xs"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-black text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900 transition shadow-2xs"
               >
                 <Plus size={14} className="stroke-[2.5]" />
                 Add Medicine
@@ -1179,7 +1179,7 @@ export default function PrescriptionsPage() {
                       onBlur={(e) => applyMedicineDefaults(idx, e.target.value)}
                       list="medicine-master-options"
                       placeholder="e.g. Amoxicillin 500mg"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
                       aria-label="Medicine name"
                     />
                   </div>
@@ -1188,7 +1188,7 @@ export default function PrescriptionsPage() {
                       value={m.dosage}
                       onChange={(e) => setMed(idx, { dosage: e.target.value })}
                       placeholder="500 mg / 1 tab"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
                       aria-label="Dosage"
                     />
                   </div>
@@ -1196,7 +1196,7 @@ export default function PrescriptionsPage() {
                     <select
                       value={m.route}
                       onChange={(e) => setMed(idx, { route: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-1.5 py-1.5 text-xs font-medium text-slate-800 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white capitalize"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-1.5 py-1.5 text-xs font-medium text-slate-800 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white capitalize"
                       aria-label="Route"
                     >
                       {['oral', 'topical', 'sublingual', 'injection', 'rinse', 'other'].map((r) => <option key={r} value={r}>{r}</option>)}
@@ -1207,7 +1207,7 @@ export default function PrescriptionsPage() {
                       value={m.frequency}
                       onChange={(e) => setMed(idx, { frequency: e.target.value })}
                       placeholder="TID / 1-0-1"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
                       aria-label="Frequency"
                     />
                   </div>
@@ -1216,7 +1216,7 @@ export default function PrescriptionsPage() {
                       value={m.duration}
                       onChange={(e) => setMed(idx, { duration: e.target.value })}
                       placeholder="5 days"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
                       aria-label="Duration"
                     />
                   </div>
@@ -1225,7 +1225,7 @@ export default function PrescriptionsPage() {
                       value={m.instructions}
                       onChange={(e) => setMed(idx, { instructions: e.target.value })}
                       placeholder="After food / with full glass of water"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:bg-slate-900 dark:border-slate-700 dark:text-white"
                       aria-label="Instructions"
                     />
                   </div>

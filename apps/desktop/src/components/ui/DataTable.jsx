@@ -66,7 +66,7 @@ export default function DataTable({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`sticky top-0 z-[1] whitespace-nowrap bg-slate-50/95 dark:bg-slate-800/95 px-4 py-3.5 text-[10px] font-black uppercase tracking-wider text-slate-400 backdrop-blur ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'} ${col.sortable ? 'cursor-pointer select-none transition-colors hover:text-teal-700 dark:hover:text-teal-400' : ''} ${col.headerClassName || ''}`}
+                  className={`sticky top-0 z-[1] whitespace-nowrap bg-slate-50/95 dark:bg-slate-800/95 px-4 py-3.5 text-[10px] font-black uppercase tracking-wider text-slate-400 backdrop-blur ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'} ${col.sortable ? 'cursor-pointer select-none transition-colors hover:text-blue-700 dark:hover:text-blue-400' : ''} ${col.headerClassName || ''}`}
                   style={col.width ? { width: col.width } : undefined}
                   onClick={() => toggleSort(col)}
                   aria-sort={col.sortable ? (sort?.key === (col.sortKey || col.key) ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
@@ -75,7 +75,7 @@ export default function DataTable({
                     {col.label}
                     {col.sortable &&
                       (sort?.key === (col.sortKey || col.key) ? (
-                        sort.order === 'asc' ? <ArrowUp size={12} className="text-teal-600" /> : <ArrowDown size={12} className="text-teal-600" />
+                        sort.order === 'asc' ? <ArrowUp size={12} className="text-blue-600" /> : <ArrowDown size={12} className="text-blue-600" />
                       ) : (
                         <ChevronsUpDown size={12} className="opacity-30" />
                       ))}
@@ -91,7 +91,7 @@ export default function DataTable({
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 tabIndex={onRowClick ? 0 : undefined}
                 onKeyDown={onRowClick ? (e) => { if (e.key === 'Enter') onRowClick(row); } : undefined}
-                className={`${onRowClick ? 'cursor-pointer focus-visible:bg-teal-50/60' : ''} border-t border-slate-100 dark:border-slate-800/80 transition-colors hover:bg-teal-50/40 dark:hover:bg-slate-800/50 ${onRowClick ? 'hover:bg-teal-50/50' : ''}`}
+                className={`${onRowClick ? 'cursor-pointer focus-visible:bg-blue-50/60' : ''} border-t border-slate-100 dark:border-slate-800/80 transition-colors hover:bg-blue-50/40 dark:hover:bg-slate-800/50 ${onRowClick ? 'hover:bg-blue-50/50' : ''}`}
               >
                 {columns.map((col) => (
                   <td

@@ -125,9 +125,9 @@ const schema = z.object({
 
 function SectionHeader({ icon: Icon, title, subtitle, badge }) {
   return (
-    <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-teal-50/50 via-white to-transparent dark:from-slate-800/40 dark:via-slate-900 px-6 py-4">
+    <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-blue-50/50 via-white to-transparent dark:from-slate-800/40 dark:via-slate-900 px-6 py-4">
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300 shadow-xs">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300 shadow-xs">
           <Icon size={19} strokeWidth={2.2} />
         </span>
         <div>
@@ -136,7 +136,7 @@ function SectionHeader({ icon: Icon, title, subtitle, badge }) {
         </div>
       </div>
       {badge && (
-        <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-black text-[#0a7f8b] border border-teal-200/60 dark:bg-teal-950/60 dark:border-teal-800 dark:text-teal-300">
+        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-black text-[#2563eb] border border-blue-200/60 dark:bg-blue-950/60 dark:border-blue-800 dark:text-blue-300">
           {badge}
         </span>
       )}
@@ -591,7 +591,7 @@ export default function PatientFormPage() {
   return (
     <div className="mx-auto max-w-7xl animate-fade-in pb-12">
       {/* Doccure Dental Hero Banner & Mode Bar */}
-      <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a7f8b] via-[#0e95a3] to-[#14b8c8] p-6 text-white shadow-[0_20px_50px_-20px_rgba(10,127,139,0.35)]">
+      <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
         </div>
@@ -640,7 +640,7 @@ export default function PatientFormPage() {
                   type="button"
                   onClick={() => setMode('express')}
                   className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
-                    mode === 'express' ? 'bg-white text-[#0a7f8b] shadow-md' : 'text-white/90 hover:bg-white/20'
+                    mode === 'express' ? 'bg-white text-[#2563eb] shadow-md' : 'text-white/90 hover:bg-white/20'
                   }`}
                 >
                   Express (1-Screen)
@@ -650,7 +650,7 @@ export default function PatientFormPage() {
                 type="button"
                 onClick={() => setMode('wizard')}
                 className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
-                  mode === 'wizard' ? 'bg-white text-[#0a7f8b] shadow-md' : 'text-white/90 hover:bg-white/20'
+                  mode === 'wizard' ? 'bg-white text-[#2563eb] shadow-md' : 'text-white/90 hover:bg-white/20'
                 }`}
               >
                 Step-by-Step
@@ -659,7 +659,7 @@ export default function PatientFormPage() {
                 type="button"
                 onClick={() => setMode('all')}
                 className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
-                  mode === 'all' ? 'bg-white text-[#0a7f8b] shadow-md' : 'text-white/90 hover:bg-white/20'
+                  mode === 'all' ? 'bg-white text-[#2563eb] shadow-md' : 'text-white/90 hover:bg-white/20'
                 }`}
               >
                 Full Form
@@ -690,7 +690,7 @@ export default function PatientFormPage() {
                   <span
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black transition-all ${
                       active
-                        ? 'bg-[#0a7f8b] text-white shadow-xs'
+                        ? 'bg-[#2563eb] text-white shadow-xs'
                         : isPast
                           ? 'bg-emerald-400 text-slate-900'
                           : 'bg-white/20 text-white'
@@ -699,7 +699,7 @@ export default function PatientFormPage() {
                     {isPast ? <Check size={14} strokeWidth={3} /> : s.num}
                   </span>
                   <div className="min-w-0">
-                    <p className={`truncate text-xs font-black leading-tight ${active ? 'text-[#0a7f8b]' : 'text-white'}`}>
+                    <p className={`truncate text-xs font-black leading-tight ${active ? 'text-[#2563eb]' : 'text-white'}`}>
                       {s.title}
                     </p>
                     <p className={`truncate text-[10px] font-semibold ${active ? 'text-slate-500' : 'text-white/75'}`}>
@@ -732,12 +732,12 @@ export default function PatientFormPage() {
                   key={m.id}
                   type="button"
                   onClick={() => navigate(`/patients/${m.id}`)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-xs hover:bg-teal-50 hover:border-teal-400 transition cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-xs hover:bg-blue-50 hover:border-blue-400 transition cursor-pointer"
                 >
-                  <span className="font-mono text-[#0a7f8b]">{m.patientNo}</span>
+                  <span className="font-mono text-[#2563eb]">{m.patientNo}</span>
                   <span>{m.fullName}</span>
                   <span className="text-slate-400">· {m.mobile}{m.age != null ? ` · ${m.age}y` : ''}</span>
-                  <span className="text-[#0a7f8b] font-black">Open Existing →</span>
+                  <span className="text-[#2563eb] font-black">Open Existing →</span>
                 </button>
               ))}
             </div>
@@ -781,7 +781,7 @@ export default function PatientFormPage() {
                       <button
                         type="button"
                         onClick={() => setShowDobField((v) => !v)}
-                        className="text-[11px] font-bold text-[#0a7f8b] hover:underline cursor-pointer"
+                        className="text-[11px] font-bold text-[#2563eb] hover:underline cursor-pointer"
                       >
                         {showDobField ? 'Type Age Directly' : '+ Enter DOB Instead'}
                       </button>
@@ -816,7 +816,7 @@ export default function PatientFormPage() {
                           onClick={() => setValue('gender', g, { shouldDirty: true })}
                           className={`rounded-xl border py-2.5 text-xs font-bold capitalize transition cursor-pointer ${
                             values.gender === g
-                              ? 'border-[#0a7f8b] bg-[#0a7f8b] text-white shadow-sm'
+                              ? 'border-[#2563eb] bg-[#2563eb] text-white shadow-sm'
                               : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                           }`}
                         >
@@ -848,7 +848,7 @@ export default function PatientFormPage() {
                           }}
                           className={`rounded-full px-3 py-1 text-xs font-bold border transition cursor-pointer ${
                             active
-                              ? 'border-[#0a7f8b] bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300'
+                              ? 'border-[#2563eb] bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300'
                               : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                           }`}
                         >
@@ -890,7 +890,7 @@ export default function PatientFormPage() {
                           }}
                           className={`flex-1 rounded-xl border py-2.5 px-3 text-xs font-bold transition cursor-pointer ${
                             values.defaultVisitType === vt.val
-                              ? 'border-[#0a7f8b] bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300'
+                              ? 'border-[#2563eb] bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300'
                               : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                           }`}
                         >
@@ -905,7 +905,7 @@ export default function PatientFormPage() {
                   <button
                     type="button"
                     onClick={() => setMode('all')}
-                    className="text-xs font-bold text-slate-500 hover:text-[#0a7f8b] underline cursor-pointer"
+                    className="text-xs font-bold text-slate-500 hover:text-[#2563eb] underline cursor-pointer"
                   >
                     Need ID Proof, Address or Medical History? Switch to Full Form
                   </button>
@@ -919,12 +919,12 @@ export default function PatientFormPage() {
             {/* Express Live Card Preview */}
             <aside className="space-y-4">
               <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <p className="text-[11px] font-black uppercase tracking-wider text-[#0a7f8b]">Digital Patient Pass</p>
+                <p className="text-[11px] font-black uppercase tracking-wider text-[#2563eb]">Digital Patient Pass</p>
                 <p className="mt-1 text-lg font-black text-slate-900 dark:text-white">{values.fullName || 'New Patient'}</p>
                 <p className="text-xs font-mono text-slate-500">{values.mobile || 'Mobile number pending'}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
                   {(values.age || previewAge != null) && (
-                    <span className="rounded-lg bg-teal-50 px-2.5 py-1 font-bold text-[#0a7f8b]">
+                    <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-bold text-[#2563eb]">
                       {values.age || previewAge} yrs
                     </span>
                   )}
@@ -1552,7 +1552,7 @@ export default function PatientFormPage() {
           <aside className="space-y-4 lg:sticky lg:top-4">
             {/* Live Patient Card Preview */}
             <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="relative overflow-hidden bg-gradient-to-br from-[#0a7f8b] via-[#0d8f9d] to-[#14b8c8] p-5 text-white shadow-md">
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#2563eb] via-[#0d8f9d] to-[#0ea5e9] p-5 text-white shadow-md">
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-accent-400/25 blur-2xl"
@@ -1657,7 +1657,7 @@ export default function PatientFormPage() {
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       completeness === 100
-                        ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
+                        ? 'bg-gradient-to-r from-emerald-500 to-blue-500'
                         : 'bg-gradient-to-r from-accent to-sky-400'
                     }`}
                     style={{ width: `${Math.max(5, completeness)}%` }}

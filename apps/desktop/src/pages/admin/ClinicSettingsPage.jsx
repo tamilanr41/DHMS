@@ -311,9 +311,9 @@ export default function ClinicSettingsPage() {
 
       {/* Doccure Dental Clinic Settings Strip */}
       <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
+        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
           <div className="flex items-center gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#14b8c8] to-[#0a7f8b] text-white shadow-md">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0ea5e9] to-[#2563eb] text-white shadow-md">
               <Building2 size={20} />
             </span>
             <div className="min-w-0">
@@ -324,7 +324,7 @@ export default function ClinicSettingsPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
+        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
           <div className="flex items-center gap-3.5">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-md">
               <Clock size={20} />
@@ -339,9 +339,9 @@ export default function ClinicSettingsPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
+        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
           <div className="flex items-center gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-teal-600 text-white shadow-md">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-md">
               <FlaskConical size={20} />
             </span>
             <div className="min-w-0">
@@ -354,9 +354,9 @@ export default function ClinicSettingsPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
+        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
           <div className="flex items-center gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-md">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-blue-600 text-white shadow-md">
               <Percent size={20} />
             </span>
             <div className="min-w-0">
@@ -504,9 +504,9 @@ export default function ClinicSettingsPage() {
 
           {tab === 'automation' && (
             <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200/80 bg-teal-50/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200/80 bg-blue-50/60 p-4">
                 <div>
-                  <h3 className="text-sm font-bold text-[#08636d]">Full SMS &amp; WhatsApp Automation Engine</h3>
+                  <h3 className="text-sm font-bold text-[#0b1c3d]">Full SMS &amp; WhatsApp Automation Engine</h3>
                   <p className="mt-0.5 text-xs text-slate-600">
                     Automatically dispatches WhatsApp &amp; SMS alerts on patient registration, appointment booking, reminders, consultation completion, payment receipts (with remaining balance), lab ready, and overdue follow-ups.
                   </p>

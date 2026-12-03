@@ -28,11 +28,11 @@ export default function DoccureKpiCard({
 }) {
   const variants = {
     teal: {
-      iconBg: 'bg-[#009da6] text-white shadow-[0_8px_20px_-4px_rgba(0,157,166,0.45)]',
+      iconBg: 'bg-gradient-to-br from-[#2563eb] to-[#0ea5e9] text-white shadow-[0_8px_22px_-4px_rgba(37,99,235,0.55)]',
       valueColor: 'text-slate-900 dark:text-white',
       subColor: 'text-slate-400 dark:text-slate-400',
-      dotColor: 'bg-[#009da6]',
-      glow: 'from-teal-500/10 to-transparent',
+      dotColor: 'bg-[#2563eb]',
+      glow: 'from-blue-500/20 to-transparent',
       defaultMascot: heroTooth
     },
     amber: {

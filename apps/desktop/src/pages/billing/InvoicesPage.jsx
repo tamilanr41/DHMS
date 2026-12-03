@@ -123,7 +123,7 @@ export default function InvoicesPage() {
       sortKey: 'invoiceNo',
       render: (r) => (
         <div>
-          <p className="font-mono text-xs font-black text-[#0a7f8b] dark:text-teal-300">{r.invoiceNo}</p>
+          <p className="font-mono text-xs font-black text-[#2563eb] dark:text-blue-300">{r.invoiceNo}</p>
           <p className="mt-0.5 text-[10.5px] text-slate-400 font-semibold">{formatDate(r.invoiceDate)}</p>
         </div>
       )
@@ -210,7 +210,7 @@ export default function InvoicesPage() {
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); openPdf(r); }}
-            className="inline-flex items-center gap-1 rounded-xl bg-teal-50 px-2.5 py-1 text-xs font-bold text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-300 transition"
+            className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 transition"
           >
             <Printer size={12} />
             PDF
@@ -223,7 +223,7 @@ export default function InvoicesPage() {
   return (
     <div className="space-y-6">
       {/* Doccure Dental Signature Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#009da6] via-[#0a7f8b] to-[#08636d] p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 text-white shadow-xl">
         <div className="absolute right-0 top-0 bottom-0 flex items-center opacity-15 pointer-events-none">
           <img src={heroTooth} alt="" className="h-64 translate-x-12" />
         </div>
@@ -236,7 +236,7 @@ export default function InvoicesPage() {
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
               Dental Invoicing &amp; Revenue Ledger
             </h1>
-            <p className="max-w-xl text-xs sm:text-sm font-medium text-teal-50/90 leading-relaxed">
+            <p className="max-w-xl text-xs sm:text-sm font-medium text-blue-50/90 leading-relaxed">
               Generate patient treatment invoices, track procedure collections, dispatch automated WhatsApp balance reminders, and monitor clinical cashflow health.
             </p>
           </div>
@@ -253,7 +253,7 @@ export default function InvoicesPage() {
               <button
                 type="button"
                 onClick={() => navigate('/invoices/new')}
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-2.5 text-xs font-black text-[#0a7f8b] shadow-lg hover:bg-teal-50 hover:shadow-xl transition cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-2.5 text-xs font-black text-[#2563eb] shadow-lg hover:bg-blue-50 hover:shadow-xl transition cursor-pointer"
               >
                 <Plus size={16} className="stroke-[3]" />
                 New Invoice
@@ -307,7 +307,7 @@ export default function InvoicesPage() {
               onClick={() => handleTabChange('all')}
               className={`rounded-xl px-3 py-1.5 text-xs font-black transition cursor-pointer ${
                 activeTab === 'all'
-                  ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-900 dark:text-teal-300'
+                  ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-900 dark:text-blue-300'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
               }`}
             >
@@ -356,7 +356,7 @@ export default function InvoicesPage() {
               className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 transition shadow-2xs"
               title="Refresh ledger"
             >
-              <RefreshCw size={14} className={isFetching ? 'animate-spin text-[#0a7f8b]' : ''} />
+              <RefreshCw size={14} className={isFetching ? 'animate-spin text-[#2563eb]' : ''} />
             </button>
             <div className="flex items-center rounded-xl border border-slate-200 bg-white p-0.5 dark:bg-slate-800 dark:border-slate-700 shadow-2xs">
               <button
@@ -364,7 +364,7 @@ export default function InvoicesPage() {
                 onClick={() => setViewMode('cards')}
                 className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
                   viewMode === 'cards'
-                    ? 'bg-teal-50 text-[#0a7f8b] font-bold dark:bg-teal-950/60 dark:text-teal-300'
+                    ? 'bg-blue-50 text-[#2563eb] font-bold dark:bg-blue-950/60 dark:text-blue-300'
                     : 'text-slate-400 hover:text-slate-700'
                 }`}
                 title="Cards view"
@@ -376,7 +376,7 @@ export default function InvoicesPage() {
                 onClick={() => setViewMode('table')}
                 className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
                   viewMode === 'table'
-                    ? 'bg-teal-50 text-[#0a7f8b] font-bold dark:bg-teal-950/60 dark:text-teal-300'
+                    ? 'bg-blue-50 text-[#2563eb] font-bold dark:bg-blue-950/60 dark:text-blue-300'
                     : 'text-slate-400 hover:text-slate-700'
                 }`}
                 title="Table view"
@@ -396,7 +396,7 @@ export default function InvoicesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search invoice #, patient name, or mobile..."
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 pl-9 pr-4 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:bg-white focus:outline-none dark:bg-slate-800/60 dark:border-slate-700 dark:text-white transition"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 pl-9 pr-4 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:bg-white focus:outline-none dark:bg-slate-800/60 dark:border-slate-700 dark:text-white transition"
             />
           </div>
 
@@ -418,7 +418,7 @@ export default function InvoicesPage() {
           <div>
             {isLoading ? (
               <div className="py-16 text-center">
-                <RefreshCw size={24} className="mx-auto animate-spin text-[#0a7f8b]" />
+                <RefreshCw size={24} className="mx-auto animate-spin text-[#2563eb]" />
                 <p className="mt-2 text-xs font-bold text-slate-400">Loading invoices...</p>
               </div>
             ) : sortedRows.length === 0 ? (
@@ -430,7 +430,7 @@ export default function InvoicesPage() {
                   <button
                     type="button"
                     onClick={() => navigate('/invoices/new')}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-2xl bg-[#0a7f8b] px-4 py-2 text-xs font-black text-white shadow-xs hover:bg-[#08636d] transition"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-2xl bg-[#2563eb] px-4 py-2 text-xs font-black text-white shadow-xs hover:bg-[#0b1c3d] transition"
                   >
                     <Plus size={14} />
                     Create New Invoice
@@ -445,12 +445,12 @@ export default function InvoicesPage() {
                     <article
                       key={r.id}
                       onClick={() => navigate(`/invoices/${r.id}`)}
-                      className="group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-[#0a7f8b] hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer dark:bg-slate-850 dark:border-slate-800"
+                      className="group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-[#2563eb] hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer dark:bg-slate-850 dark:border-slate-800"
                     >
                       <div>
                         {/* Top: Invoice No & Status Badge */}
                         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-                          <span className="font-mono text-xs font-black text-[#0a7f8b] dark:text-teal-300">
+                          <span className="font-mono text-xs font-black text-[#2563eb] dark:text-blue-300">
                             {r.invoiceNo}
                           </span>
                           <Badge status={r.status} />
@@ -464,7 +464,7 @@ export default function InvoicesPage() {
                             className="rounded-2xl ring-2 ring-slate-100 dark:ring-slate-800 shadow-xs shrink-0"
                           />
                           <div className="min-w-0 flex-1">
-                            <h4 className="truncate text-sm font-black text-slate-900 group-hover:text-[#0a7f8b] dark:text-white transition-colors">
+                            <h4 className="truncate text-sm font-black text-slate-900 group-hover:text-[#2563eb] dark:text-white transition-colors">
                               {r.patientName}
                             </h4>
                             <p className="font-mono text-[11px] font-bold text-slate-400">
@@ -519,14 +519,14 @@ export default function InvoicesPage() {
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); openPdf(r); }}
-                            className="inline-flex items-center gap-1 rounded-xl bg-teal-50 px-2.5 py-1 text-xs font-black text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-300 transition shadow-2xs"
+                            className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-2.5 py-1 text-xs font-black text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 transition shadow-2xs"
                           >
                             <Printer size={12} />
                             PDF
                           </button>
                         </div>
 
-                        <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#0a7f8b] group-hover:translate-x-0.5 transition-transform">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#2563eb] group-hover:translate-x-0.5 transition-transform">
                           View <ArrowRight size={12} />
                         </span>
                       </div>

@@ -403,7 +403,7 @@ export default function PatientKioskPage() {
                 type="button"
                 disabled={submitting}
                 onClick={handleSubmit}
-                className="w-full rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 py-4 text-base sm:text-lg font-black text-white shadow-xl hover:opacity-95 active:scale-[0.99] transition flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-blue-500 py-4 text-base sm:text-lg font-black text-white shadow-xl hover:opacity-95 active:scale-[0.99] transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {submitting ? (
                   <>

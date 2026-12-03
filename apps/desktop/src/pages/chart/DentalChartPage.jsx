@@ -67,7 +67,7 @@ export default function DentalChartPage() {
   return (
     <div className="animate-fade-in space-y-6 pb-12">
       {/* ── Doccure Dental Hero Banner ────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a7f8b] via-[#0e95a3] to-[#14b8c8] p-6 text-white shadow-[0_20px_50px_-20px_rgba(10,127,139,0.35)]">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
         </div>
@@ -101,9 +101,9 @@ export default function DentalChartPage() {
             <button
               type="button"
               onClick={() => navigate('/consultations')}
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#0a7f8b] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
+              className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#2563eb] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
             >
-              <Stethoscope size={16} className="text-[#0a7f8b]" />
+              <Stethoscope size={16} className="text-[#2563eb]" />
               Consultations Desk
             </button>
           </div>
@@ -158,14 +158,14 @@ export default function DentalChartPage() {
                   <PatientAvatar
                     patient={p}
                     size={52}
-                    className="rounded-2xl shadow-md ring-2 ring-teal-500/20"
+                    className="rounded-2xl shadow-md ring-2 ring-blue-500/20"
                   />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <h2 className="text-lg font-black tracking-tight text-slate-900 dark:text-white truncate">
                         {p.fullName}
                       </h2>
-                      <span className="rounded-md bg-teal-50 px-2 py-0.5 text-xs font-mono font-bold text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300">
+                      <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-mono font-bold text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300">
                         {p.patientNo}
                       </span>
                       <Badge tone={p.isActive ? 'success' : 'neutral'}>
@@ -182,7 +182,7 @@ export default function DentalChartPage() {
                   <button
                     type="button"
                     onClick={() => setGloveModeOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#009da6] to-emerald-600 px-3.5 py-1.5 text-xs font-black text-white shadow-md hover:scale-105 active:scale-95 transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-emerald-600 px-3.5 py-1.5 text-xs font-black text-white shadow-md hover:scale-105 active:scale-95 transition cursor-pointer"
                   >
                     <span>🧤 Glove Mode (Fast Touch)</span>
                   </button>
@@ -203,7 +203,7 @@ export default function DentalChartPage() {
                   </Link>
                   <Link
                     to={`/consultations?new=1&patientId=${p.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] px-3.5 py-1.5 text-xs font-black text-white shadow-sm hover:opacity-95 transition"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-3.5 py-1.5 text-xs font-black text-white shadow-sm hover:opacity-95 transition"
                   >
                     <Stethoscope size={13} />
                     <span>Start Consultation</span>
@@ -229,7 +229,7 @@ export default function DentalChartPage() {
                 onClick={() => setActiveTab('chart')}
                 className={`flex items-center gap-2 pb-3 px-3 border-b-2 transition cursor-pointer ${
                   activeTab === 'chart'
-                    ? 'border-[#0a7f8b] text-[#0a7f8b] dark:text-teal-300 font-black'
+                    ? 'border-[#2563eb] text-[#2563eb] dark:text-blue-300 font-black'
                     : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
                 }`}
               >
@@ -241,7 +241,7 @@ export default function DentalChartPage() {
                 onClick={() => setActiveTab('aesthetic')}
                 className={`flex items-center gap-2 pb-3 px-3 border-b-2 transition cursor-pointer ${
                   activeTab === 'aesthetic'
-                    ? 'border-[#0a7f8b] text-[#0a7f8b] dark:text-teal-300 font-black'
+                    ? 'border-[#2563eb] text-[#2563eb] dark:text-blue-300 font-black'
                     : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
                 }`}
               >
@@ -273,7 +273,7 @@ export default function DentalChartPage() {
           <div className="lg:col-span-7 space-y-6">
             <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300">
                   <Grid3X3 size={20} />
                 </span>
                 <div>
@@ -298,11 +298,11 @@ export default function DentalChartPage() {
                   hint="Type at least 2 characters to search clinic records."
                 />
 
-                <div className="rounded-2xl border border-teal-100 bg-teal-50/50 p-4 text-xs text-slate-700 dark:border-teal-900/50 dark:bg-teal-950/30 dark:text-slate-300 leading-relaxed">
+                <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 text-xs text-slate-700 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-slate-300 leading-relaxed">
                   <div className="flex items-start gap-2.5">
-                    <Sparkles size={16} className="text-[#0a7f8b] mt-0.5 shrink-0" />
+                    <Sparkles size={16} className="text-[#2563eb] mt-0.5 shrink-0" />
                     <div>
-                      <strong className="font-bold text-[#0a7f8b] dark:text-teal-300">FDI World Dental Federation Standard:</strong>
+                      <strong className="font-bold text-[#2563eb] dark:text-blue-300">FDI World Dental Federation Standard:</strong>
                       <p className="mt-1 text-slate-600 dark:text-slate-400">
                         Supports permanent teeth (#11–#48) and primary deciduous teeth (#51–#85). Surface diagnoses (Mesial, Distal, Occlusal, Buccal, Lingual) and treatments are versioned automatically.
                       </p>
@@ -332,7 +332,7 @@ export default function DentalChartPage() {
                     <div
                       key={item.id}
                       onClick={() => navigate(`/dental-chart/${item.patientId}`)}
-                      className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-3 transition-all hover:-translate-y-0.5 hover:border-[#0a7f8b]/40 hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/40 cursor-pointer"
+                      className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-3 transition-all hover:-translate-y-0.5 hover:border-[#2563eb]/40 hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/40 cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <PatientAvatar
@@ -341,7 +341,7 @@ export default function DentalChartPage() {
                           className="rounded-xl shadow-xs shrink-0"
                         />
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-black text-slate-800 group-hover:text-[#0a7f8b] dark:text-white">
+                          <p className="truncate text-xs font-black text-slate-800 group-hover:text-[#2563eb] dark:text-white">
                             {item.patientName}
                           </p>
                           <p className="text-[10.5px] font-mono text-slate-400 font-semibold">
@@ -349,7 +349,7 @@ export default function DentalChartPage() {
                           </p>
                         </div>
                       </div>
-                      <ArrowRight size={14} className="text-slate-400 group-hover:text-[#0a7f8b] group-hover:translate-x-0.5 transition-all" />
+                      <ArrowRight size={14} className="text-slate-400 group-hover:text-[#2563eb] group-hover:translate-x-0.5 transition-all" />
                     </div>
                   ))}
                 </div>
@@ -363,14 +363,14 @@ export default function DentalChartPage() {
             <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <Users size={16} className="text-[#0a7f8b]" />
+                  <Users size={16} className="text-[#2563eb]" />
                   <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">
                     Recent Patients
                   </h3>
                 </div>
                 <Link
                   to="/patients"
-                  className="text-xs font-bold text-[#0a7f8b] hover:underline"
+                  className="text-xs font-bold text-[#2563eb] hover:underline"
                 >
                   View All →
                 </Link>
@@ -381,7 +381,7 @@ export default function DentalChartPage() {
                   <div
                     key={patient.id}
                     onClick={() => navigate(`/dental-chart/${patient.id}`)}
-                    className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3 transition-all hover:border-[#14b8c8]/40 hover:bg-teal-50/30 hover:shadow-xs dark:border-slate-800 dark:bg-slate-800/40 cursor-pointer"
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3 transition-all hover:border-[#0ea5e9]/40 hover:bg-blue-50/30 hover:shadow-xs dark:border-slate-800 dark:bg-slate-800/40 cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <PatientAvatar
@@ -390,7 +390,7 @@ export default function DentalChartPage() {
                         className="rounded-xl shadow-xs shrink-0"
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-black text-slate-800 group-hover:text-[#0a7f8b] dark:text-white">
+                        <p className="truncate text-xs font-black text-slate-800 group-hover:text-[#2563eb] dark:text-white">
                           {patient.fullName}
                         </p>
                         <p className="text-[10.5px] font-mono text-slate-400">
@@ -398,7 +398,7 @@ export default function DentalChartPage() {
                         </p>
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0a7f8b] opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2563eb] opacity-0 group-hover:opacity-100 transition-opacity">
                       <span>Chart</span>
                       <ArrowRight size={12} />
                     </span>
@@ -414,19 +414,19 @@ export default function DentalChartPage() {
               </h3>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                  <p className="font-black text-[#0a7f8b]">Q1 · Upper Right</p>
+                  <p className="font-black text-[#2563eb]">Q1 · Upper Right</p>
                   <p className="text-[11px] text-slate-500 mt-0.5">Teeth 18 to 11</p>
                 </div>
                 <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                  <p className="font-black text-[#0a7f8b]">Q2 · Upper Left</p>
+                  <p className="font-black text-[#2563eb]">Q2 · Upper Left</p>
                   <p className="text-[11px] text-slate-500 mt-0.5">Teeth 21 to 28</p>
                 </div>
                 <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                  <p className="font-black text-[#0a7f8b]">Q4 · Lower Right</p>
+                  <p className="font-black text-[#2563eb]">Q4 · Lower Right</p>
                   <p className="text-[11px] text-slate-500 mt-0.5">Teeth 48 to 41</p>
                 </div>
                 <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
-                  <p className="font-black text-[#0a7f8b]">Q3 · Lower Left</p>
+                  <p className="font-black text-[#2563eb]">Q3 · Lower Left</p>
                   <p className="text-[11px] text-slate-500 mt-0.5">Teeth 31 to 38</p>
                 </div>
               </div>

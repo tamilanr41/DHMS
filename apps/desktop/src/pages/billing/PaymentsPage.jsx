@@ -98,7 +98,7 @@ export default function PaymentsPage() {
       label: 'Receipt #',
       render: (r) => (
         <div>
-          <p className="font-mono text-xs font-black text-[#0a7f8b] dark:text-teal-300">{r.paymentNo}</p>
+          <p className="font-mono text-xs font-black text-[#2563eb] dark:text-blue-300">{r.paymentNo}</p>
           <p className="mt-0.5 text-[10.5px] text-slate-400 font-semibold">{formatDateTime(r.paymentDate)}</p>
         </div>
       )
@@ -114,7 +114,7 @@ export default function PaymentsPage() {
             className="rounded-xl shadow-xs ring-1 ring-slate-100 dark:ring-slate-800"
           />
           <div className="min-w-0">
-            <Link to={`/patients/${r.patientId}`} className="font-bold text-slate-900 hover:text-[#0a7f8b] truncate block text-xs dark:text-white transition-colors">
+            <Link to={`/patients/${r.patientId}`} className="font-bold text-slate-900 hover:text-[#2563eb] truncate block text-xs dark:text-white transition-colors">
               {r.patientName}
             </Link>
             <p className="text-[10.5px] font-mono text-slate-400 font-medium">{r.patientNo}{r.mobile ? ` · ${r.mobile}` : ''}</p>
@@ -126,7 +126,7 @@ export default function PaymentsPage() {
       key: 'invoiceNo',
       label: 'Invoice',
       render: (r) => (
-        <Link to={`/invoices/${r.invoiceId}`} className="font-mono text-xs font-bold text-[#0a7f8b] hover:underline">
+        <Link to={`/invoices/${r.invoiceId}`} className="font-mono text-xs font-bold text-[#2563eb] hover:underline">
           {r.invoiceNo}
         </Link>
       )
@@ -175,7 +175,7 @@ export default function PaymentsPage() {
           <button
             type="button"
             onClick={() => printReceipt(r)}
-            className="inline-flex items-center gap-1 rounded-xl bg-teal-50 px-2.5 py-1 text-xs font-bold text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-300 transition"
+            className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 transition"
           >
             <ReceiptText size={12} />
             Receipt
@@ -216,7 +216,7 @@ export default function PaymentsPage() {
         </div>
       )
     },
-    { key: 'invoiceNo', label: 'Invoice', render: (r) => <Link to={`/invoices/${r.invoiceId}`} className="font-mono text-xs font-bold text-[#0a7f8b] hover:underline">{r.invoiceNo}</Link> },
+    { key: 'invoiceNo', label: 'Invoice', render: (r) => <Link to={`/invoices/${r.invoiceId}`} className="font-mono text-xs font-bold text-[#2563eb] hover:underline">{r.invoiceNo}</Link> },
     { key: 'paymentNo', label: 'Payment', render: (r) => <span className="font-mono text-xs text-slate-600">{r.paymentNo || 'Invoice-level'}</span> },
     { key: 'method', label: 'Method' },
     { key: 'reason', label: 'Reason', className: 'max-w-[260px] truncate text-xs text-slate-600' },
@@ -227,7 +227,7 @@ export default function PaymentsPage() {
   return (
     <div className="space-y-6">
       {/* Doccure Dental Signature Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#009da6] via-[#0a7f8b] to-[#08636d] p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 text-white shadow-xl">
         <div className="absolute right-0 top-0 bottom-0 flex items-center opacity-15 pointer-events-none">
           <img src={heroTooth} alt="" className="h-64 translate-x-12" />
         </div>
@@ -240,7 +240,7 @@ export default function PaymentsPage() {
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
               Payments &amp; Collections Ledger
             </h1>
-            <p className="max-w-xl text-xs sm:text-sm font-medium text-teal-50/90 leading-relaxed">
+            <p className="max-w-xl text-xs sm:text-sm font-medium text-blue-50/90 leading-relaxed">
               Track real-time patient receipts, settle invoices across Cash, UPI, and Card terminals, print official tax receipts, and audit refund transactions.
             </p>
           </div>
@@ -297,7 +297,7 @@ export default function PaymentsPage() {
               }}
               className={`rounded-xl px-4 py-1.5 text-xs font-black transition cursor-pointer ${
                 tab === 'payments'
-                  ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-900 dark:text-teal-300'
+                  ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-900 dark:text-blue-300'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
               }`}
             >
@@ -329,7 +329,7 @@ export default function PaymentsPage() {
               className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 transition shadow-2xs"
               title="Refresh ledger"
             >
-              <RefreshCw size={14} className={payments.isFetching ? 'animate-spin text-[#0a7f8b]' : ''} />
+              <RefreshCw size={14} className={payments.isFetching ? 'animate-spin text-[#2563eb]' : ''} />
             </button>
 
             {tab === 'payments' && (
@@ -339,7 +339,7 @@ export default function PaymentsPage() {
                   onClick={() => setViewMode('cards')}
                   className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
                     viewMode === 'cards'
-                      ? 'bg-teal-50 text-[#0a7f8b] font-bold dark:bg-teal-950/60 dark:text-teal-300'
+                      ? 'bg-blue-50 text-[#2563eb] font-bold dark:bg-blue-950/60 dark:text-blue-300'
                       : 'text-slate-400 hover:text-slate-700'
                   }`}
                   title="Cards view"
@@ -351,7 +351,7 @@ export default function PaymentsPage() {
                   onClick={() => setViewMode('table')}
                   className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
                     viewMode === 'table'
-                      ? 'bg-teal-50 text-[#0a7f8b] font-bold dark:bg-teal-950/60 dark:text-teal-300'
+                      ? 'bg-blue-50 text-[#2563eb] font-bold dark:bg-blue-950/60 dark:text-blue-300'
                       : 'text-slate-400 hover:text-slate-700'
                   }`}
                   title="Table view"
@@ -373,7 +373,7 @@ export default function PaymentsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search receipt #, invoice # or patient..."
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 pl-9 pr-4 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:bg-white focus:outline-none dark:bg-slate-800/60 dark:border-slate-700 dark:text-white transition"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 pl-9 pr-4 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:bg-white focus:outline-none dark:bg-slate-800/60 dark:border-slate-700 dark:text-white transition"
               />
             </div>
 
@@ -394,7 +394,7 @@ export default function PaymentsPage() {
           viewMode === 'cards' ? (
             payments.isLoading ? (
               <div className="py-16 text-center">
-                <RefreshCw size={24} className="mx-auto animate-spin text-[#0a7f8b]" />
+                <RefreshCw size={24} className="mx-auto animate-spin text-[#2563eb]" />
                 <p className="mt-2 text-xs font-bold text-slate-400">Loading payment transactions...</p>
               </div>
             ) : rows.length === 0 ? (
@@ -414,12 +414,12 @@ export default function PaymentsPage() {
                   return (
                     <article
                       key={r.id}
-                      className="group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-[#0a7f8b] hover:shadow-lg hover:-translate-y-0.5 transition-all dark:bg-slate-850 dark:border-slate-800"
+                      className="group flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-[#2563eb] hover:shadow-lg hover:-translate-y-0.5 transition-all dark:bg-slate-850 dark:border-slate-800"
                     >
                       <div>
                         {/* Top: Receipt # & Mode Badge */}
                         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-                          <span className="font-mono text-xs font-black text-[#0a7f8b] dark:text-teal-300">
+                          <span className="font-mono text-xs font-black text-[#2563eb] dark:text-blue-300">
                             {r.paymentNo}
                           </span>
                           <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-black ${
@@ -440,7 +440,7 @@ export default function PaymentsPage() {
                             className="rounded-2xl ring-2 ring-slate-100 dark:ring-slate-800 shadow-xs shrink-0"
                           />
                           <div className="min-w-0 flex-1">
-                            <Link to={`/patients/${r.patientId}`} className="truncate text-sm font-black text-slate-900 group-hover:text-[#0a7f8b] dark:text-white transition-colors block">
+                            <Link to={`/patients/${r.patientId}`} className="truncate text-sm font-black text-slate-900 group-hover:text-[#2563eb] dark:text-white transition-colors block">
                               {r.patientName}
                             </Link>
                             <p className="font-mono text-[11px] font-bold text-slate-400">
@@ -453,7 +453,7 @@ export default function PaymentsPage() {
                         <div className="mt-3.5 space-y-1.5 rounded-2xl bg-slate-50/80 p-3 text-xs dark:bg-slate-800/50">
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold text-slate-400">Invoice:</span>
-                            <Link to={`/invoices/${r.invoiceId}`} className="font-mono font-bold text-[#0a7f8b] hover:underline">
+                            <Link to={`/invoices/${r.invoiceId}`} className="font-mono font-bold text-[#2563eb] hover:underline">
                               {r.invoiceNo}
                             </Link>
                           </div>
@@ -492,7 +492,7 @@ export default function PaymentsPage() {
                           <button
                             type="button"
                             onClick={() => printReceipt(r)}
-                            className="inline-flex items-center gap-1 rounded-xl bg-teal-50 px-2.5 py-1 text-xs font-black text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-300 transition shadow-2xs"
+                            className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-2.5 py-1 text-xs font-black text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 transition shadow-2xs"
                           >
                             <ReceiptText size={12} />
                             Receipt PDF

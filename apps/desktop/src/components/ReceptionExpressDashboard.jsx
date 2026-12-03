@@ -75,16 +75,16 @@ export default function ReceptionExpressDashboard({
   return (
     <div className="space-y-6 animate-fade-in pb-10">
       {/* Header Bar */}
-      <div className="glow-sapphire sheen rounded-3xl p-6 text-white">
+      <div className="rounded-3xl bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 text-white shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-sky-200 border border-sky-300/25">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-blue-100">
               Reception Front Desk · Simple Mode
             </span>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight">
               {clinic.data?.clinicName || 'ZhanX DentalCare'} — Daily Desk
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-sky-100/90">
+            <p className="mt-1 text-xs sm:text-sm text-blue-50/90">
               Today ({formatDate(today)}): Quick check-in, patient search, waiting queue, collections &amp; next visits.
             </p>
           </div>
@@ -93,7 +93,7 @@ export default function ReceptionExpressDashboard({
             {has('patients.create') && (
               <Link
                 to="/patients/new"
-                className="glow-pill-blue inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-black text-white transition hover:brightness-110 border border-sky-300/40"
+                className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-black text-[#061229] shadow-lg transition hover:bg-blue-50"
               >
                 <UserPlus size={18} />
                 <span>3. New Patient</span>
@@ -103,9 +103,9 @@ export default function ReceptionExpressDashboard({
               <button
                 type="button"
                 onClick={onSwitchFullView}
-                className="btn-glass cursor-pointer"
+                className="rounded-2xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition cursor-pointer"
               >
-                Switch to Full Glow View
+                Switch to Analytics View
               </button>
             )}
           </div>
@@ -113,8 +113,8 @@ export default function ReceptionExpressDashboard({
 
         {/* Item 4: Existing Patient Search (Name, Mobile Number, or Patient ID) */}
         <div className="mt-5 relative">
-          <div className="flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 text-slate-900 shadow-[0_10px_28px_-6px_rgba(37,99,235,0.4)]">
-            <Search size={19} className="text-blue-600 shrink-0" />
+          <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-slate-900 shadow-lg">
+            <Search size={19} className="text-[#2563eb] shrink-0" />
             <input
               type="search"
               value={searchQ}
@@ -135,9 +135,9 @@ export default function ReceptionExpressDashboard({
 
           {searchQ.trim().length >= 2 && (
             <div className="mt-2 rounded-2xl border border-blue-200 bg-white text-slate-900 shadow-2xl overflow-hidden">
-              <div className="border-b border-slate-100 bg-blue-50/50 px-4 py-2 flex items-center justify-between text-xs font-bold text-slate-500">
+              <div className="border-b border-slate-100 bg-slate-50 px-4 py-2 flex items-center justify-between text-xs font-bold text-slate-500">
                 <span>Search Results ({results.length})</span>
-                <Link to={`/patients/new`} className="text-blue-600 hover:underline">
+                <Link to={`/patients/new`} className="text-[#2563eb] hover:underline">
                   + Register New Patient Instead
                 </Link>
               </div>
@@ -164,9 +164,9 @@ export default function ReceptionExpressDashboard({
                         <tr
                           key={r.id}
                           onClick={() => navigate(`/patients/${r.id}`)}
-                          className="cursor-pointer hover:bg-teal-50/60 transition"
+                          className="cursor-pointer hover:bg-blue-50/60 transition"
                         >
-                          <td className="px-4 py-2.5 font-mono font-bold text-[#0a7f8b]">{r.patientNo}</td>
+                          <td className="px-4 py-2.5 font-mono font-bold text-[#2563eb]">{r.patientNo}</td>
                           <td className="px-4 py-2.5 font-bold text-slate-900">{r.fullName}</td>
                           <td className="px-4 py-2.5 text-slate-600">
                             {r.age != null ? `${r.age} yrs` : '—'} · {r.gender ? humanize(r.gender) : '—'}
@@ -181,7 +181,7 @@ export default function ReceptionExpressDashboard({
                             )}
                           </td>
                           <td className="px-4 py-2.5 text-right">
-                            <span className="inline-flex items-center gap-1 font-bold text-[#0a7f8b]">
+                            <span className="inline-flex items-center gap-1 font-bold text-[#2563eb]">
                               Open <ArrowRight size={12} />
                             </span>
                           </td>
@@ -202,7 +202,7 @@ export default function ReceptionExpressDashboard({
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-[#0a7f8b]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#2563eb]">
                 <CalendarDays size={18} />
               </span>
               <div>
@@ -210,7 +210,7 @@ export default function ReceptionExpressDashboard({
                 <p className="text-[11px] text-slate-400">Patients booked today with doctor &amp; time</p>
               </div>
             </div>
-            <Link to="/appointments?new=1" className="text-xs font-bold text-[#0a7f8b] hover:underline">
+            <Link to="/appointments?new=1" className="text-xs font-bold text-[#2563eb] hover:underline">
               + Book Visit
             </Link>
           </div>
@@ -223,12 +223,12 @@ export default function ReceptionExpressDashboard({
                   <div className="min-w-0">
                     <p
                       onClick={() => navigate(`/patients/${apt.patientId}`)}
-                      className="cursor-pointer truncate text-xs font-bold text-slate-900 hover:text-[#0a7f8b] dark:text-white"
+                      className="cursor-pointer truncate text-xs font-bold text-slate-900 hover:text-[#2563eb] dark:text-white"
                     >
                       {apt.patientName} <span className="font-mono text-[10.5px] text-slate-400">({apt.patientNo})</span>
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      <span className="font-mono font-bold text-[#0a7f8b]">{formatTime(apt.startTime)}</span> · Dr. {apt.dentistName} · {apt.reason || t('consultation')}
+                      <span className="font-mono font-bold text-[#2563eb]">{formatTime(apt.startTime)}</span> · Dr. {apt.dentistName} · {apt.reason || t('consultation')}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -236,7 +236,7 @@ export default function ReceptionExpressDashboard({
                       <button
                         type="button"
                         onClick={() => checkInMutation.mutate(apt.id)}
-                        className="rounded-xl bg-[#0a7f8b] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#086770] transition cursor-pointer"
+                        className="rounded-xl bg-[#2563eb] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#086770] transition cursor-pointer"
                       >
                         Check In
                       </button>
@@ -264,7 +264,7 @@ export default function ReceptionExpressDashboard({
                 <p className="text-[11px] text-slate-400">Checked in &amp; waiting to see a doctor</p>
               </div>
             </div>
-            <Link to="/queue" className="text-xs font-bold text-[#0a7f8b] hover:underline">
+            <Link to="/queue" className="text-xs font-bold text-[#2563eb] hover:underline">
               Open Queue →
             </Link>
           </div>
@@ -281,7 +281,7 @@ export default function ReceptionExpressDashboard({
                     <div className="min-w-0">
                       <p
                         onClick={() => navigate(`/patients/${q.patientId}`)}
-                        className="cursor-pointer truncate text-xs font-bold text-slate-900 hover:text-[#0a7f8b] dark:text-white"
+                        className="cursor-pointer truncate text-xs font-bold text-slate-900 hover:text-[#2563eb] dark:text-white"
                       >
                         {q.patientName}
                       </p>
@@ -311,7 +311,7 @@ export default function ReceptionExpressDashboard({
                 <p className="text-[11px] text-slate-400">Amount collected today by payment mode</p>
               </div>
             </div>
-            <Link to="/payments" className="text-xs font-bold text-[#0a7f8b] hover:underline">
+            <Link to="/payments" className="text-xs font-bold text-[#2563eb] hover:underline">
               {t('transactionHistory')} →
             </Link>
           </div>
@@ -347,7 +347,7 @@ export default function ReceptionExpressDashboard({
                 <p className="text-[11px] text-slate-400">Click any patient to collect payment or send SMS/WhatsApp</p>
               </div>
             </div>
-            <Link to="/invoices?outstanding=true" className="text-xs font-bold text-[#0a7f8b] hover:underline">
+            <Link to="/invoices?outstanding=true" className="text-xs font-bold text-[#2563eb] hover:underline">
               All Invoices →
             </Link>
           </div>
@@ -361,7 +361,7 @@ export default function ReceptionExpressDashboard({
                     onClick={() => navigate(p.latestInvoiceId ? `/invoices/${p.latestInvoiceId}` : `/patients/${p.patientId}`)}
                     className="min-w-0 cursor-pointer flex-1"
                   >
-                    <p className="truncate text-xs font-bold text-slate-900 hover:text-[#0a7f8b] dark:text-white">
+                    <p className="truncate text-xs font-bold text-slate-900 hover:text-[#2563eb] dark:text-white">
                       {p.patientName} <span className="font-mono text-[10.5px] text-slate-400">({p.patientNo})</span>
                     </p>
                     <p className="text-[11px] text-slate-500">{p.mobile} · {p.invoiceCount} pending bill(s)</p>
@@ -407,7 +407,7 @@ export default function ReceptionExpressDashboard({
               <p className="text-[11px] text-slate-400">Patients due today or overdue for return visit</p>
             </div>
           </div>
-          <Link to="/follow-ups" className="text-xs font-bold text-[#0a7f8b] hover:underline">
+          <Link to="/follow-ups" className="text-xs font-bold text-[#2563eb] hover:underline">
             Manage All Next Visits →
           </Link>
         </div>
@@ -419,7 +419,7 @@ export default function ReceptionExpressDashboard({
               <div key={f.id} className="flex flex-wrap items-center justify-between py-2.5 gap-3">
                 <div onClick={() => navigate(`/patients/${f.patientId}`)} className="cursor-pointer min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-900 hover:text-[#0a7f8b] dark:text-white">{f.patientName}</span>
+                    <span className="text-xs font-bold text-slate-900 hover:text-[#2563eb] dark:text-white">{f.patientName}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                       f.status === 'missed' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
                     }`}>

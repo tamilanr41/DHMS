@@ -175,7 +175,7 @@ export default function TreatmentPlanDetailPage() {
   return (
     <div className="animate-fade-in space-y-6 pb-12">
       {/* ── Doccure Dental Executive Plan Header ─────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a7f8b] via-[#0e95a3] to-[#14b8c8] p-6 text-white shadow-[0_20px_50px_-20px_rgba(10,127,139,0.35)]">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
         </div>
@@ -190,7 +190,7 @@ export default function TreatmentPlanDetailPage() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-2xl font-black tracking-tight">{plan.planNo}</h1>
                 <Badge status={plan.status} />
-                <span className="rounded-md bg-white/20 px-2.5 py-0.5 text-xs font-mono font-bold text-teal-100 backdrop-blur-sm">
+                <span className="rounded-md bg-white/20 px-2.5 py-0.5 text-xs font-mono font-bold text-blue-100 backdrop-blur-sm">
                   {plan.patient?.patientNo}
                 </span>
               </div>
@@ -231,7 +231,7 @@ export default function TreatmentPlanDetailPage() {
               <Button
                 icon={ReceiptText}
                 onClick={() => navigate(`/invoices/new?patientId=${plan.patientId}&fromPlan=${plan.id}`)}
-                className="bg-white text-[#0a7f8b] hover:bg-slate-50 shadow-md font-black"
+                className="bg-white text-[#2563eb] hover:bg-slate-50 shadow-md font-black"
               >
                 Create Invoice
               </Button>
@@ -240,7 +240,7 @@ export default function TreatmentPlanDetailPage() {
               <Button
                 icon={Plus}
                 onClick={() => setAddOpen(true)}
-                className="bg-white text-[#0a7f8b] hover:bg-slate-50 shadow-md font-black"
+                className="bg-white text-[#2563eb] hover:bg-slate-50 shadow-md font-black"
               >
                 Add Procedure
               </Button>

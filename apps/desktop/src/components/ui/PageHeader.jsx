@@ -55,15 +55,15 @@ export default function PageHeader({
             <span key={`${crumb.label}-${idx}`} className="flex min-w-0 items-center gap-1.5">
               {idx > 0 && <ChevronRight size={13} className="shrink-0 text-slate-300 dark:text-slate-600" />}
               {idx === 0 && crumb.to === '/' ? (
-                <Link to="/" className="flex items-center gap-1 font-semibold text-slate-400 transition-colors hover:text-teal-600 dark:hover:text-teal-400" aria-label="Home">
+                <Link to="/" className="flex items-center gap-1 font-semibold text-slate-400 transition-colors hover:text-blue-600 dark:hover:text-blue-400" aria-label="Home">
                   <Home size={13} />
                 </Link>
               ) : crumb.to ? (
-                <Link to={crumb.to} className="truncate font-semibold text-slate-500 transition-colors hover:text-teal-600 dark:text-slate-400 dark:hover:text-teal-400">
+                <Link to={crumb.to} className="truncate font-semibold text-slate-500 transition-colors hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400">
                   {crumb.label}
                 </Link>
               ) : (
-                <span className="max-w-[280px] truncate font-bold text-teal-700 dark:text-teal-400">{crumb.label}</span>
+                <span className="max-w-[280px] truncate font-bold text-blue-700 dark:text-blue-400">{crumb.label}</span>
               )}
             </span>
           ))}
@@ -73,8 +73,8 @@ export default function PageHeader({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           {eyebrow && (
-            <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-0.5 text-[10.5px] font-black uppercase tracking-wider text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
-              <span className="size-1.5 rounded-full bg-teal-500" />
+            <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[10.5px] font-black uppercase tracking-wider text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+              <span className="size-1.5 rounded-full bg-blue-500" />
               {eyebrow}
             </p>
           )}

@@ -22,7 +22,7 @@ import heroTooth from '../../assets/dental/hero-tooth.svg';
 function RowAction({ label, icon: Icon, onClick, tone = 'default' }) {
   const tones = {
     default: 'text-slate-400 hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white',
-    accent: 'text-[#0a7f8b] hover:bg-teal-50 hover:text-teal-800 dark:hover:bg-teal-950/40',
+    accent: 'text-[#2563eb] hover:bg-blue-50 hover:text-blue-800 dark:hover:bg-blue-950/40',
     success: 'text-emerald-600 hover:bg-emerald-50 hover:text-emerald-800 dark:hover:bg-emerald-950/40'
   };
 
@@ -120,7 +120,7 @@ export default function PatientListPage() {
           <PatientAvatar patient={r} size={40} className="rounded-xl shadow-xs ring-1 ring-slate-100 dark:ring-slate-850" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <p className="truncate font-black text-slate-800 dark:text-white hover:text-[#0a7f8b] transition-colors cursor-pointer" onClick={() => navigate(`/patients/${r.id}`)}>
+              <p className="truncate font-black text-slate-800 dark:text-white hover:text-[#2563eb] transition-colors cursor-pointer" onClick={() => navigate(`/patients/${r.id}`)}>
                 {r.fullName}
               </p>
               <PatientTypeBadge isNew={r.isNewPatient} visitCount={r.visitCount} size="sm" />
@@ -204,13 +204,13 @@ export default function PatientListPage() {
         return (
           <div className="flex items-center gap-2">
             <span
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${isToday ? 'bg-teal-100 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${isToday ? 'bg-blue-100 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
                 }`}
             >
               <CalendarPlus size={15} />
             </span>
             <div className="leading-tight">
-              <p className={`text-xs ${isToday ? 'font-black text-[#0a7f8b] dark:text-teal-300' : 'font-bold text-slate-800 dark:text-white'}`}>
+              <p className={`text-xs ${isToday ? 'font-black text-[#2563eb] dark:text-blue-300' : 'font-bold text-slate-800 dark:text-white'}`}>
                 {isToday ? 'Today' : formatDate(r.nextAppointment.date)}
               </p>
               {r.nextAppointment.startTime && (
@@ -280,7 +280,7 @@ export default function PatientListPage() {
   return (
     <div className="animate-fade-in space-y-6 pb-12">
       {/* Doccure Dental Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a7f8b] via-[#0e95a3] to-[#14b8c8] p-6 text-white shadow-[0_20px_50px_-20px_rgba(10,127,139,0.35)]">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
         </div>
@@ -315,9 +315,9 @@ export default function PatientListPage() {
               <button
                 type="button"
                 onClick={() => navigate('/patients/new')}
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#0a7f8b] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
+                className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#2563eb] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
               >
-                <UserPlus size={16} className="text-[#0a7f8b]" />
+                <UserPlus size={16} className="text-[#2563eb]" />
                 Register Patient
               </button>
             )}
@@ -373,7 +373,7 @@ export default function PatientListPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search patient name, mobile or ID…"
-                className="h-10 w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-8 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="h-10 w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-8 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               />
               {search && (
                 <button
@@ -399,7 +399,7 @@ export default function PatientListPage() {
                     type="button"
                     onClick={() => setFilterTag(tab.id)}
                     className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all ${filterTag === tab.id
-                      ? 'bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] text-white shadow-xs'
+                      ? 'bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-white shadow-xs'
                       : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                       }`}
                   >
@@ -423,7 +423,7 @@ export default function PatientListPage() {
                       setPage(1);
                     }}
                     className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all ${active === opt.value
-                      ? 'bg-slate-900 text-white shadow-xs dark:bg-teal-600'
+                      ? 'bg-slate-900 text-white shadow-xs dark:bg-blue-600'
                       : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                       }`}
                   >
@@ -438,7 +438,7 @@ export default function PatientListPage() {
                   type="button"
                   onClick={() => setViewMode('grid')}
                   title="Card Grid View"
-                  className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${viewMode === 'grid' ? 'bg-[#0a7f8b] text-white shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
+                  className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${viewMode === 'grid' ? 'bg-[#2563eb] text-white shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
                     }`}
                 >
                   <LayoutGrid size={15} />
@@ -447,7 +447,7 @@ export default function PatientListPage() {
                   type="button"
                   onClick={() => setViewMode('table')}
                   title="Table View"
-                  className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${viewMode === 'table' ? 'bg-[#0a7f8b] text-white shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
+                  className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${viewMode === 'table' ? 'bg-[#2563eb] text-white shadow-xs' : 'text-slate-400 hover:text-slate-700 dark:hover:text-white'
                     }`}
                 >
                   <List size={16} />
@@ -464,7 +464,7 @@ export default function PatientListPage() {
               <div className="py-20 text-center text-xs font-bold text-slate-500">Loading patients…</div>
             ) : rows.length === 0 ? (
               <div className="py-16 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-50 text-[#0a7f8b] mx-auto mb-3">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb] mx-auto mb-3">
                   <Users size={28} />
                 </div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">No patients found</h3>
@@ -473,7 +473,7 @@ export default function PatientListPage() {
                   <button
                     type="button"
                     onClick={() => navigate('/patients/new')}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-2xl bg-[#0a7f8b] px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-[#086771] transition"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-2xl bg-[#2563eb] px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-[#1d4ed8] transition"
                   >
                     <UserPlus size={15} />
                     Register Patient
@@ -492,7 +492,7 @@ export default function PatientListPage() {
                     <div
                       key={r.id}
                       onClick={() => navigate(`/patients/${r.id}`)}
-                      className="group relative flex flex-col justify-between rounded-3xl border border-slate-100 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[#14b8c8]/40 hover:shadow-[0_12px_30px_-10px_rgba(10,127,139,0.2)] dark:border-slate-800 dark:bg-slate-850 cursor-pointer"
+                      className="group relative flex flex-col justify-between rounded-3xl border border-slate-100 bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[#0ea5e9]/40 hover:shadow-[0_12px_30px_-10px_rgba(37, 99, 235,0.2)] dark:border-slate-800 dark:bg-slate-850 cursor-pointer"
                     >
                       <div>
                         {/* Top Identification Row */}
@@ -504,7 +504,7 @@ export default function PatientListPage() {
                               className="rounded-2xl ring-2 ring-slate-100 dark:ring-slate-800 shadow-xs"
                             />
                             <div className="min-w-0">
-                              <h3 className="truncate text-sm font-black text-slate-800 dark:text-white group-hover:text-[#0a7f8b] transition-colors">
+                              <h3 className="truncate text-sm font-black text-slate-800 dark:text-white group-hover:text-[#2563eb] transition-colors">
                                 {r.fullName}
                               </h3>
                               <div className="flex items-center gap-1.5 mt-0.5">
@@ -556,10 +556,10 @@ export default function PatientListPage() {
                         <div className="mt-3">
                           {r.nextAppointment ? (
                             <div className={`flex items-center gap-2 rounded-2xl px-3 py-2 text-xs font-bold ${isTodayAppt
-                                ? 'bg-teal-50 text-[#0a7f8b] border border-teal-200/80 dark:bg-teal-950/40 dark:border-teal-800'
+                                ? 'bg-blue-50 text-[#2563eb] border border-blue-200/80 dark:bg-blue-950/40 dark:border-blue-800'
                                 : 'bg-slate-50 text-slate-700 border border-slate-100 dark:bg-slate-800 dark:border-slate-700'
                               }`}>
-                              <CalendarDays size={14} className={isTodayAppt ? 'text-[#0a7f8b]' : 'text-slate-400'} />
+                              <CalendarDays size={14} className={isTodayAppt ? 'text-[#2563eb]' : 'text-slate-400'} />
                               <div className="min-w-0 flex-1 truncate">
                                 <span>{isTodayAppt ? 'Visit Today' : formatDate(r.nextAppointment.date)}</span>
                                 {r.nextAppointment.startTime && (
@@ -604,7 +604,7 @@ export default function PatientListPage() {
                               type="button"
                               onClick={() => navigate(`/appointments?patientId=${r.id}&new=1`)}
                               title="Book Visit"
-                              className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900 transition"
+                              className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900 transition"
                             >
                               <CalendarPlus size={14} />
                             </button>

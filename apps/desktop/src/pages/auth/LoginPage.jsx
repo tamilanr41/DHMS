@@ -255,7 +255,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="relative flex min-h-screen min-h-[100dvh] overflow-y-auto bg-[#0b1220] text-white selection:bg-teal-500 selection:text-white">
+    <main className="relative flex min-h-screen min-h-[100dvh] overflow-y-auto bg-[#0b1220] text-white selection:bg-blue-500 selection:text-white">
       {/* Background Image */}
       <img
         src="/bg_img.png"
@@ -315,7 +315,7 @@ export default function LoginPage() {
             <h1 className="mt-3 font-display text-4xl font-bold leading-[1.08] tracking-[-0.035em] xl:text-5xl text-white">
               Better care,
               <br />
-              <span className="bg-gradient-to-r from-cyan-300 via-teal-300 to-white bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-cyan-300 via-blue-300 to-white bg-clip-text text-transparent">
                 organized simply.
               </span>
             </h1>

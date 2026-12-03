@@ -208,7 +208,7 @@ export default function AppointmentFormModal({ open, onClose, defaultDate, defau
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto animate-fade-in">
       <div className="relative w-full max-w-4xl my-auto overflow-hidden rounded-3xl bg-white shadow-2xl border border-slate-200/80 dark:bg-slate-900 dark:border-slate-800">
         {/* Doccure Dental Luxury Modal Header */}
-        <div className="relative overflow-hidden bg-gradient-to-r from-[#0a7f8b] via-[#0e95a3] to-[#14b8c8] px-6 py-5 text-white">
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] px-6 py-5 text-white">
           <div className="pointer-events-none absolute -right-4 -bottom-6 opacity-20">
             <img src={heroTooth} alt="" className="h-40 w-40 object-contain" />
           </div>
@@ -242,17 +242,17 @@ export default function AppointmentFormModal({ open, onClose, defaultDate, defau
         {/* Modal Body */}
         <div className="p-6 space-y-6 max-h-[calc(88vh-140px)] overflow-y-auto">
           {/* Quick Slot Recap Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-100 bg-teal-50/60 p-4 dark:border-teal-900/40 dark:bg-teal-950/20">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-4 dark:border-blue-900/40 dark:bg-blue-950/20">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0a7f8b] to-[#14b8c8] text-white shadow-sm">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#0ea5e9] text-white shadow-sm">
                 <CalendarClock size={20} />
               </span>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#0a7f8b] dark:text-teal-400">Selected Chair Slot</p>
+                <p className="text-[10px] font-black uppercase tracking-wider text-[#2563eb] dark:text-blue-400">Selected Chair Slot</p>
                 <div className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
                   <span>{formatDate(date)}</span>
                   <span>·</span>
-                  <span className="font-mono text-[#0a7f8b] dark:text-teal-300">{formatTime(startTime)} – {formatTime(endTime)}</span>
+                  <span className="font-mono text-[#2563eb] dark:text-blue-300">{formatTime(startTime)} – {formatTime(endTime)}</span>
                   <span className="rounded-lg bg-white px-2 py-0.5 text-xs font-bold text-slate-700 shadow-2xs dark:bg-slate-800 dark:text-slate-200">
                     {duration} mins
                   </span>
@@ -351,14 +351,14 @@ export default function AppointmentFormModal({ open, onClose, defaultDate, defau
                         onClick={() => setAppointmentType(p.value)}
                         className={`group flex flex-col items-start rounded-2xl border p-3 text-left transition-all ${
                           active
-                            ? 'border-[#0a7f8b] bg-teal-50/70 shadow-sm ring-1 ring-[#0a7f8b] dark:bg-teal-950/40 dark:border-teal-600'
-                            : 'border-slate-200/80 bg-white hover:border-teal-300 hover:bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800'
+                            ? 'border-[#2563eb] bg-blue-50/70 shadow-sm ring-1 ring-[#2563eb] dark:bg-blue-950/40 dark:border-blue-600'
+                            : 'border-slate-200/80 bg-white hover:border-blue-300 hover:bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800'
                         }`}
                       >
                         <span className={`mb-2 flex h-8 w-8 items-center justify-center rounded-xl ${
                           active
-                            ? 'bg-[#0a7f8b] text-white shadow-xs'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 group-hover:bg-teal-50 group-hover:text-[#0a7f8b]'
+                            ? 'bg-[#2563eb] text-white shadow-xs'
+                            : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 group-hover:bg-blue-50 group-hover:text-[#2563eb]'
                         }`}>
                           {p.iconImg ? (
                             <img src={p.iconImg} alt="" className="h-5 w-5 object-contain" />
@@ -366,7 +366,7 @@ export default function AppointmentFormModal({ open, onClose, defaultDate, defau
                             <Icon size={16} />
                           )}
                         </span>
-                        <p className={`text-xs font-black leading-tight ${active ? 'text-[#0a7f8b] dark:text-teal-300' : 'text-slate-800 dark:text-white'}`}>
+                        <p className={`text-xs font-black leading-tight ${active ? 'text-[#2563eb] dark:text-blue-300' : 'text-slate-800 dark:text-white'}`}>
                           {p.label}
                         </p>
                         <p className="mt-0.5 line-clamp-1 text-[10px] text-slate-400 font-semibold">{p.desc}</p>
@@ -394,7 +394,7 @@ export default function AppointmentFormModal({ open, onClose, defaultDate, defau
                       key={chip}
                       type="button"
                       onClick={() => handleChipClick(chip)}
-                      className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600 transition-colors hover:border-teal-300 hover:bg-teal-50 hover:text-[#0a7f8b] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-[#2563eb] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                     >
                       + {chip}
                     </button>
@@ -489,8 +489,8 @@ export default function AppointmentFormModal({ open, onClose, defaultDate, defau
                           onClick={() => setDuration(d.value)}
                           className={`rounded-xl border px-2 py-1.5 text-center transition-all ${
                             duration === d.value
-                              ? 'border-[#0a7f8b] bg-[#0a7f8b] text-white font-black shadow-xs'
-                              : 'border-slate-200/80 bg-white text-slate-700 hover:border-teal-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                              ? 'border-[#2563eb] bg-[#2563eb] text-white font-black shadow-xs'
+                              : 'border-slate-200/80 bg-white text-slate-700 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                           }`}
                         >
                           <p className="text-xs font-black">{d.label}</p>
@@ -577,7 +577,7 @@ export default function AppointmentFormModal({ open, onClose, defaultDate, defau
             {date && startTime && (
               <>
                 <span>·</span>
-                <span className="font-mono font-bold text-[#0a7f8b]">{formatDate(date)} ({formatTime(startTime)})</span>
+                <span className="font-mono font-bold text-[#2563eb]">{formatDate(date)} ({formatTime(startTime)})</span>
               </>
             )}
           </div>
@@ -595,7 +595,7 @@ export default function AppointmentFormModal({ open, onClose, defaultDate, defau
               type="button"
               disabled={saving}
               onClick={save}
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] px-5 py-2 text-xs font-black text-white shadow-md hover:opacity-95 transition"
+              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-5 py-2 text-xs font-black text-white shadow-md hover:opacity-95 transition"
             >
               <CheckCircle2 size={16} />
               {saving ? 'Saving...' : appointment ? 'Save Rescheduled Slot' : 'Confirm & Book Appointment'}

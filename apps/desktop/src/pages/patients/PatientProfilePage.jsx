@@ -46,7 +46,7 @@ const TIMELINE_DOT = {
   appointment: 'bg-accent',
   consultation: 'bg-emerald-500',
   invoice: 'bg-amber-500',
-  payment: 'bg-teal-500'
+  payment: 'bg-blue-500'
 };
 
 export default function PatientProfilePage() {
@@ -88,7 +88,7 @@ export default function PatientProfilePage() {
   return (
     <div className="animate-fade-in space-y-5 pb-12">
       {/* Executive Dental Patient Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-r from-[#075964] via-[#0a7f8b] to-[#14b8c8] p-6 sm:p-7 text-white shadow-[0_20px_50px_-20px_rgba(10,127,139,0.5)] backdrop-blur-xl">
+      <div className="relative overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 sm:p-7 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.5)] backdrop-blur-xl">
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/20 blur-3xl"
@@ -564,7 +564,7 @@ function OverviewTab({ patient, onOpenTab }) {
               <h3 className="text-sm font-bold text-navy-900">Chronological Visit History Timeline</h3>
               <p className="text-[11px] text-slate-500">Newest visit first · Click any visit row to expand complete details</p>
             </div>
-            <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-[#0a7f8b]">
+            <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-[#2563eb]">
               {(visitTimeline.data || []).length} visit(s)
             </span>
           </div>
@@ -587,7 +587,7 @@ function OverviewTab({ patient, onOpenTab }) {
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-black text-[#0a7f8b]">{formatDate(v.visitDate)}</span>
+                            <span className="font-mono text-xs font-black text-[#2563eb]">{formatDate(v.visitDate)}</span>
                             <span className="text-xs font-bold text-slate-900">{v.consultationNo}</span>
                             <Badge status={v.status} />
                             <span className="text-[11px] text-slate-500">
@@ -614,11 +614,11 @@ function OverviewTab({ patient, onOpenTab }) {
                           {!isReception && v.clinicalRecord && (
                             <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-1.5">
                               <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                                <span className="font-black uppercase tracking-wider text-[10.5px] text-[#0a7f8b]">Dentist Clinical Record</span>
+                                <span className="font-black uppercase tracking-wider text-[10.5px] text-[#2563eb]">Dentist Clinical Record</span>
                                 <button
                                   type="button"
                                   onClick={() => openBlob(`/consultations/${v.id}/report.pdf`, `Clinical-Report-${v.consultationNo}.pdf`)}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-[#0a7f8b] hover:bg-teal-100 cursor-pointer"
+                                  className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#2563eb] hover:bg-blue-100 cursor-pointer"
                                 >
                                   <Printer size={12} /> Print Clinical Report PDF
                                 </button>
@@ -665,7 +665,7 @@ function OverviewTab({ patient, onOpenTab }) {
                                     <button
                                       type="button"
                                       onClick={() => openBlob(`/payments/${pay.id}/receipt.pdf`, `${pay.paymentNo}.pdf`)}
-                                      className="font-bold text-[#0a7f8b] hover:underline cursor-pointer"
+                                      className="font-bold text-[#2563eb] hover:underline cursor-pointer"
                                     >
                                       Receipt PDF
                                     </button>
@@ -697,7 +697,7 @@ function OverviewTab({ patient, onOpenTab }) {
               { label: 'Active Treatment Plans', tab: 'plans', icon: ClipboardList, perm: 'plans.view', color: 'text-amber-600' },
               { label: 'Dental Prescriptions', tab: 'prescriptions', icon: Pill, perm: 'prescriptions.view', color: 'text-indigo-600' },
               { label: 'Invoices & Billing', tab: 'invoices', icon: ReceiptText, perm: 'invoices.view', color: 'text-slate-700' },
-              { label: 'Ledger & Advance Payments', tab: 'ledger', icon: Landmark, perm: 'payments.view', color: 'text-teal-600' },
+              { label: 'Ledger & Advance Payments', tab: 'ledger', icon: Landmark, perm: 'payments.view', color: 'text-blue-600' },
               { label: 'Clinical Photos & X-Rays', tab: 'photos', icon: ImageIcon, perm: 'patients.view', color: 'text-sky-600' }
             ]
               .filter((x) => has(x.perm))
@@ -1615,7 +1615,7 @@ function PhotosTab({ patientId }) {
                 <div className="flex items-center gap-2">
                   <Badge tone="info">{humanize(previewPhoto.photo?.photoType || 'intraoral')}</Badge>
                   {previewPhoto.photo?.toothNumber && (
-                    <span className="text-xs font-black font-mono text-teal-400">
+                    <span className="text-xs font-black font-mono text-blue-400">
                       Tooth #{previewPhoto.photo.toothNumber}
                     </span>
                   )}

@@ -108,7 +108,7 @@ const DENTAL_SPECIALIZATIONS = [
 const APPOINTMENT_TYPES = [
   { id: 'consultation', name: 'Dental Consultation', duration: 15, category: 'General', color: 'bg-sky-100 text-sky-800 border-sky-200', notes: 'Initial clinical examination, intraoral photography & diagnosis' },
   { id: 'follow_up', name: 'Doctor Follow-up', duration: 15, category: 'Review', color: 'bg-emerald-100 text-emerald-800 border-emerald-200', notes: 'Post-operative wound check, suture removal & healing review' },
-  { id: 'scaling', name: 'Scaling & Polishing', duration: 30, category: 'Preventive', color: 'bg-teal-100 text-teal-800 border-teal-200', notes: 'Ultrasonic supragingival and subgingival calculus removal' },
+  { id: 'scaling', name: 'Scaling & Polishing', duration: 30, category: 'Preventive', color: 'bg-blue-100 text-blue-800 border-blue-200', notes: 'Ultrasonic supragingival and subgingival calculus removal' },
   { id: 'rct', name: 'Root Canal Treatment', duration: 45, category: 'Endodontics', color: 'bg-purple-100 text-purple-800 border-purple-200', notes: 'Rotary biomechanical preparation, canal disinfection & obturation' },
   { id: 'extraction', name: 'Tooth Extraction', duration: 30, category: 'Surgery', color: 'bg-rose-100 text-rose-800 border-rose-200', notes: 'Non-surgical / surgical tooth elevation under local anesthesia' },
   { id: 'crown_prep', name: 'Crown & Bridge Impression', duration: 45, category: 'Prosthodontics', color: 'bg-amber-100 text-amber-800 border-amber-200', notes: 'Tooth preparation, gingival retraction cord & precision impression' },

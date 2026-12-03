@@ -144,7 +144,7 @@ export default function TreatmentPlansPage() {
       sortable: true,
       render: (r) => (
         <div>
-          <span className="font-mono text-xs font-black text-[#0a7f8b] dark:text-teal-300">{r.planNo}</span>
+          <span className="font-mono text-xs font-black text-[#2563eb] dark:text-blue-300">{r.planNo}</span>
           <p className="mt-0.5 text-[11px] text-slate-400 font-semibold">{formatDate(r.createdAt)}</p>
         </div>
       )
@@ -173,7 +173,7 @@ export default function TreatmentPlansPage() {
       sortable: true,
       render: (r) => (
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
-          <Stethoscope size={13} className="text-[#0a7f8b]" />
+          <Stethoscope size={13} className="text-[#2563eb]" />
           {r.dentistName}
         </span>
       )
@@ -190,12 +190,12 @@ export default function TreatmentPlansPage() {
           <div className="w-[140px]">
             <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
               <span>{done}/{total} done</span>
-              <span className="tabular-nums font-black text-[#0a7f8b]">{pct}%</span>
+              <span className="tabular-nums font-black text-[#2563eb]">{pct}%</span>
             </div>
             <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
-                  pct === 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8]'
+                  pct === 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-[#2563eb] to-[#0ea5e9]'
                 }`}
                 style={{ width: `${pct}%` }}
               />
@@ -255,7 +255,7 @@ export default function TreatmentPlansPage() {
         <button
           type="button"
           onClick={() => navigate(`/treatment-plans/${r.id}`)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-black text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900 transition"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-black text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900 transition"
         >
           <span>View Plan</span>
           <ArrowRight size={13} />
@@ -267,7 +267,7 @@ export default function TreatmentPlansPage() {
   return (
     <div className="animate-fade-in space-y-6 pb-12">
       {/* ── Doccure Dental Hero Banner ────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a7f8b] via-[#0e95a3] to-[#14b8c8] p-6 text-white shadow-[0_20px_50px_-20px_rgba(10,127,139,0.35)]">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
         </div>
@@ -302,9 +302,9 @@ export default function TreatmentPlansPage() {
               <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#0a7f8b] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
+                className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#2563eb] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
               >
-                <Plus size={16} className="text-[#0a7f8b]" />
+                <Plus size={16} className="text-[#2563eb]" />
                 New Treatment Plan
               </button>
             )}
@@ -362,7 +362,7 @@ export default function TreatmentPlansPage() {
                     onClick={() => setStatus(tab.key)}
                     className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all ${
                       isActive
-                        ? 'bg-[#0a7f8b] text-white shadow-sm'
+                        ? 'bg-[#2563eb] text-white shadow-sm'
                         : 'bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                     }`}
                   >
@@ -395,7 +395,7 @@ export default function TreatmentPlansPage() {
                 title="Card Grid View"
                 className={`flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all ${
                   viewMode === 'cards'
-                    ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-700 dark:text-white'
+                    ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-700 dark:text-white'
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                 }`}
               >
@@ -408,7 +408,7 @@ export default function TreatmentPlansPage() {
                 title="Table View"
                 className={`flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all ${
                   viewMode === 'table'
-                    ? 'bg-white text-[#0a7f8b] shadow-xs dark:bg-slate-700 dark:text-white'
+                    ? 'bg-white text-[#2563eb] shadow-xs dark:bg-slate-700 dark:text-white'
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                 }`}
               >
@@ -432,7 +432,7 @@ export default function TreatmentPlansPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search patient, plan #, patient ID or dentist..."
-                className="h-10 w-full rounded-2xl border border-slate-200 bg-slate-50/60 pl-10 pr-9 text-xs font-semibold text-slate-800 placeholder-slate-400 transition focus:border-[#0a7f8b] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="h-10 w-full rounded-2xl border border-slate-200 bg-slate-50/60 pl-10 pr-9 text-xs font-semibold text-slate-800 placeholder-slate-400 transition focus:border-[#2563eb] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               />
               {search && (
                 <button
@@ -447,7 +447,7 @@ export default function TreatmentPlansPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="rounded-2xl bg-teal-50 px-3.5 py-2 text-xs font-black text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300">
+              <div className="rounded-2xl bg-blue-50 px-3.5 py-2 text-xs font-black text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300">
                 Pipeline Value: {formatMoney(summary.pipeline)}
               </div>
 
@@ -468,12 +468,12 @@ export default function TreatmentPlansPage() {
           <div className="p-6">
             {isLoading ? (
               <div className="py-20 text-center">
-                <RefreshCw size={24} className="mx-auto animate-spin text-[#0a7f8b]" />
+                <RefreshCw size={24} className="mx-auto animate-spin text-[#2563eb]" />
                 <p className="mt-3 text-xs font-bold text-slate-500">Loading treatment plans...</p>
               </div>
             ) : rows.length === 0 ? (
               <div className="py-16 text-center">
-                <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300">
+                <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300">
                   <ClipboardList size={28} />
                 </div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">No treatment plans found</h3>
@@ -484,7 +484,7 @@ export default function TreatmentPlansPage() {
                   <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] px-4 py-2 text-xs font-black text-white shadow-md hover:opacity-95 transition"
+                    className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-4 py-2 text-xs font-black text-white shadow-md hover:opacity-95 transition"
                   >
                     <Plus size={15} />
                     Create First Plan
@@ -504,12 +504,12 @@ export default function TreatmentPlansPage() {
                     <article
                       key={r.id}
                       onClick={() => navigate(`/treatment-plans/${r.id}`)}
-                      className="group relative flex flex-col justify-between rounded-3xl border border-slate-100 bg-white p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#14b8c8]/50 hover:shadow-[0_16px_36px_-12px_rgba(10,127,139,0.22)] dark:border-slate-800 dark:bg-slate-850 cursor-pointer"
+                      className="group relative flex flex-col justify-between rounded-3xl border border-slate-100 bg-white p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[#0ea5e9]/50 hover:shadow-[0_16px_36px_-12px_rgba(37, 99, 235,0.22)] dark:border-slate-800 dark:bg-slate-850 cursor-pointer"
                     >
                       <div>
                         {/* Top: Plan # & Status Badge */}
                         <div className="flex items-center justify-between gap-2 border-b border-slate-100/80 pb-3 dark:border-slate-800">
-                          <span className="font-mono text-xs font-black text-[#0a7f8b] dark:text-teal-300">
+                          <span className="font-mono text-xs font-black text-[#2563eb] dark:text-blue-300">
                             {r.planNo}
                           </span>
                           {isCompleted ? (
@@ -538,7 +538,7 @@ export default function TreatmentPlansPage() {
                             className="rounded-2xl ring-2 ring-slate-100 dark:ring-slate-800 shadow-xs shrink-0"
                           />
                           <div className="min-w-0 flex-1">
-                            <h4 className="truncate text-sm font-black text-slate-900 group-hover:text-[#0a7f8b] dark:text-white transition-colors">
+                            <h4 className="truncate text-sm font-black text-slate-900 group-hover:text-[#2563eb] dark:text-white transition-colors">
                               {r.patientName}
                             </h4>
                             <p className="font-mono text-[11px] font-bold text-slate-400">
@@ -552,7 +552,7 @@ export default function TreatmentPlansPage() {
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold text-slate-400">Doctor:</span>
                             <span className="font-black text-slate-800 dark:text-slate-200 flex items-center gap-1">
-                              <Stethoscope size={12} className="text-[#0a7f8b]" />
+                              <Stethoscope size={12} className="text-[#2563eb]" />
                               {r.dentistName}
                             </span>
                           </div>
@@ -570,7 +570,7 @@ export default function TreatmentPlansPage() {
                             <span className="font-bold text-slate-500">
                               {completedItems} of {totalItems} procedures done
                             </span>
-                            <span className="font-black text-[#0a7f8b] tabular-nums">
+                            <span className="font-black text-[#2563eb] tabular-nums">
                               {pct}%
                             </span>
                           </div>
@@ -579,7 +579,7 @@ export default function TreatmentPlansPage() {
                               className={`h-full rounded-full transition-all duration-500 ${
                                 pct === 100
                                   ? 'bg-emerald-500'
-                                  : 'bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8]'
+                                  : 'bg-gradient-to-r from-[#2563eb] to-[#0ea5e9]'
                               }`}
                               style={{ width: `${pct}%` }}
                             />
@@ -602,7 +602,7 @@ export default function TreatmentPlansPage() {
                             e.stopPropagation();
                             navigate(`/treatment-plans/${r.id}`);
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-black text-[#0a7f8b] hover:bg-teal-100 dark:bg-teal-950/60 dark:hover:bg-teal-900 transition"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-black text-[#2563eb] hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900 transition"
                         >
                           <span>Plan Sheet</span>
                           <ArrowRight size={13} />
@@ -634,7 +634,7 @@ export default function TreatmentPlansPage() {
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 font-semibold px-4 py-3">
                 <span>{rows.length} of {summary.total} plan{summary.total === 1 ? '' : 's'}</span>
                 <span className="inline-flex items-center gap-1">
-                  <Layers size={12} className="text-[#0a7f8b]" />
+                  <Layers size={12} className="text-[#2563eb]" />
                   Multi-phased restorative dental care pipeline
                 </span>
               </div>
@@ -657,7 +657,7 @@ export default function TreatmentPlansPage() {
               icon={ClipboardList}
               loading={saving}
               onClick={createPlan}
-              className="bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] text-white"
+              className="bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-white"
             >
               Launch Plan Builder
             </Button>
@@ -691,8 +691,8 @@ export default function TreatmentPlansPage() {
             </div>
           )}
 
-          <div className="rounded-2xl bg-teal-50/60 p-3 text-xs text-slate-600 dark:bg-teal-950/40 dark:text-slate-300 border border-teal-100 dark:border-teal-900/60 flex items-start gap-2.5">
-            <Sparkles size={16} className="text-[#0a7f8b] shrink-0 mt-0.5" />
+          <div className="rounded-2xl bg-blue-50/60 p-3 text-xs text-slate-600 dark:bg-blue-950/40 dark:text-slate-300 border border-blue-100 dark:border-blue-900/60 flex items-start gap-2.5">
+            <Sparkles size={16} className="text-[#2563eb] shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               Once created, you can add procedures, tooth-specific restorative items, discounts, generate official estimate PDFs, and capture digital patient consent.
             </p>

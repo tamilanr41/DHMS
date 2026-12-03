@@ -97,12 +97,12 @@ export default function QueuePage() {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* ── Doccure Dental Page Header ───────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/80 bg-gradient-to-r from-teal-50/80 via-white to-cyan-50/50 p-6 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl dark:border-slate-800 dark:from-slate-900 dark:via-slate-900/90 dark:to-slate-900">
-        <span className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full bg-teal-200/40 blur-3xl dark:bg-teal-900/20" />
+      <div className="relative overflow-hidden rounded-3xl border border-white/80 bg-gradient-to-r from-blue-50/80 via-white to-cyan-50/50 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:from-slate-900 dark:via-slate-900/90 dark:to-slate-900">
+        <span className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full bg-blue-200/40 blur-3xl dark:bg-blue-900/20" />
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-200/70 bg-teal-50 px-3 py-0.5 text-xs font-bold text-teal-800 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/70 bg-blue-50 px-3 py-0.5 text-xs font-bold text-blue-800 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                 Live Operatory Triage
               </span>
@@ -121,7 +121,7 @@ export default function QueuePage() {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm focus:border-teal-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               aria-label="Queue date"
             />
             <button
@@ -130,13 +130,13 @@ export default function QueuePage() {
               disabled={isFetching}
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-              <RefreshCw size={14} className={isFetching ? 'animate-spin text-teal-600' : 'text-slate-500'} />
+              <RefreshCw size={14} className={isFetching ? 'animate-spin text-blue-600' : 'text-slate-500'} />
               <span>Sync</span>
             </button>
             <button
               type="button"
               onClick={() => navigate('/appointments?new=1')}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] px-4 text-xs font-bold text-white shadow-[0_8px_20px_-6px_rgba(10,127,139,0.5)] transition hover:opacity-95"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-4 text-xs font-bold text-white shadow-[0_8px_20px_-6px_rgba(37, 99, 235,0.5)] transition hover:opacity-95"
             >
               <UserPlus size={15} />
               <span>Check-in Patient</span>
@@ -184,10 +184,10 @@ export default function QueuePage() {
       {/* ── Doccure Spotlight: NOW SERVING & CLINIC HEALTH SCORE ──────── */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch">
         {/* Left (8 cols): NOW SERVING - CHAIR 1 Live Spotlight */}
-        <div className="lg:col-span-8 rounded-3xl border border-white/80 bg-white/85 p-6 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85 flex flex-col justify-between">
+        <div className="lg:col-span-8 rounded-3xl border border-white/80 bg-white/85 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85 flex flex-col justify-between">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300">
+              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300">
                 <Armchair size={15} />
               </span>
               <h2 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">
@@ -202,11 +202,11 @@ export default function QueuePage() {
 
           <div className="my-4">
             {groups.consulting.length > 0 ? (
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0a7f8b] via-[#0d8f9d] to-[#14b8c8] p-5 text-white shadow-md">
-                <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-teal-100">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#0d8f9d] to-[#0ea5e9] p-5 text-white shadow-md">
+                <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-blue-100">
                   <span>NOW SERVING · CHAIR 1</span>
                   <span className="flex items-center gap-1.5 font-mono text-xs">
-                    <Timer size={13} className="text-teal-200" />
+                    <Timer size={13} className="text-blue-200" />
                     18:42 elapsed
                   </span>
                 </div>
@@ -219,7 +219,7 @@ export default function QueuePage() {
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-black text-white">{groups.consulting[0].patientName}</p>
-                    <p className="truncate text-xs text-teal-100 font-medium">
+                    <p className="truncate text-xs text-blue-100 font-medium">
                       {groups.consulting[0].reason || humanize(groups.consulting[0].appointmentType)} · Dr. {groups.consulting[0].dentistName}
                     </p>
                   </div>
@@ -231,13 +231,13 @@ export default function QueuePage() {
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/20">
-                  <span className="text-xs text-teal-100 font-bold">
+                  <span className="text-xs text-blue-100 font-bold">
                     Slot: {formatTime(groups.consulting[0].startTime)} – {formatTime(groups.consulting[0].endTime)}
                   </span>
                   <button
                     type="button"
                     onClick={() => startConsultation(groups.consulting[0])}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-1.5 text-xs font-black text-[#0a7f8b] shadow-xs hover:bg-slate-100 transition"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-1.5 text-xs font-black text-[#2563eb] shadow-xs hover:bg-slate-100 transition"
                   >
                     <Stethoscope size={13} />
                     <span>Open Clinical Record</span>
@@ -245,14 +245,14 @@ export default function QueuePage() {
                 </div>
               </div>
             ) : groups.waiting.length > 0 ? (
-              <div className="rounded-2xl bg-gradient-to-r from-[#0a7f8b] via-[#0d8f9d] to-[#14b8c8] p-5 text-white shadow-md">
-                <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-teal-100">
+              <div className="rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#0d8f9d] to-[#0ea5e9] p-5 text-white shadow-md">
+                <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-blue-100">
                   <span>NOW SERVING · CHAIR 1</span>
                   <span className="rounded-full bg-emerald-400/25 px-2.5 py-0.5 text-xs text-emerald-100 font-bold">Ready</span>
                 </div>
                 <div className="mt-2.5">
                   <p className="text-base font-black text-white">Chair 1 Sanitized &amp; Ready for Next Patient</p>
-                  <p className="text-xs text-teal-100 mt-0.5">
+                  <p className="text-xs text-blue-100 mt-0.5">
                     {groups.waiting[0].patientName} is waiting in the lounge.
                   </p>
                 </div>
@@ -260,9 +260,9 @@ export default function QueuePage() {
                   <button
                     type="button"
                     onClick={() => statusMutation.mutate({ id: groups.waiting[0].id, status: 'in_consultation' })}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-black text-[#0a7f8b] shadow-xs hover:bg-slate-100 transition"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-black text-[#2563eb] shadow-xs hover:bg-slate-100 transition"
                   >
-                    <Play size={13} className="fill-[#0a7f8b]" />
+                    <Play size={13} className="fill-[#2563eb]" />
                     <span>Seat Next Patient ({groups.waiting[0].patientName.split(' ')[0]})</span>
                   </button>
                 )}
@@ -277,7 +277,7 @@ export default function QueuePage() {
         </div>
 
         {/* Right (4 cols): Clinic Health Score Widget */}
-        <div className="lg:col-span-4 rounded-3xl border border-white/80 bg-white/85 p-6 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85 flex flex-col justify-between">
+        <div className="lg:col-span-4 rounded-3xl border border-white/80 bg-white/85 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85 flex flex-col justify-between">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
             <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">
               Clinic Health Score
@@ -309,8 +309,8 @@ export default function QueuePage() {
                 />
                 <defs>
                   <linearGradient id="queueHealthGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#14b8c8" />
-                    <stop offset="100%" stopColor="#0a7f8b" />
+                    <stop offset="0%" stopColor="#0ea5e9" />
+                    <stop offset="100%" stopColor="#2563eb" />
                   </linearGradient>
                 </defs>
               </svg>
@@ -339,10 +339,10 @@ export default function QueuePage() {
       </section>
 
       {/* ── Dental Operatory Chairs Live Floor Matrix ────────────────── */}
-      <section className="rounded-3xl border border-white/80 bg-white/80 p-5 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+      <section className="rounded-3xl border border-white/80 bg-white/80 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
               <Armchair size={17} />
             </span>
             <div>
@@ -352,7 +352,7 @@ export default function QueuePage() {
               <p className="text-xs text-slate-400">Real-time room occupancy and chair transitions</p>
             </div>
           </div>
-          <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
+          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
             {groups.consulting.length} of 4 Chairs Occupied
           </span>
         </div>
@@ -365,8 +365,8 @@ export default function QueuePage() {
                 key={chair.id}
                 className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border p-4 transition-all duration-200 ${
                   occupant
-                    ? 'border-teal-200/90 bg-gradient-to-br from-teal-50/70 via-white to-white shadow-[0_8px_20px_-8px_rgba(10,127,139,0.2)] dark:border-teal-900/50 dark:from-slate-900 dark:to-slate-900'
-                    : 'border-slate-200/80 bg-slate-50/40 hover:border-teal-300 hover:bg-teal-50/30 dark:border-slate-800 dark:bg-slate-800/40'
+                    ? 'border-blue-200/90 bg-gradient-to-br from-blue-50/70 via-white to-white shadow-[0_8px_20px_-8px_rgba(37, 99, 235,0.2)] dark:border-blue-900/50 dark:from-slate-900 dark:to-slate-900'
+                    : 'border-slate-200/80 bg-slate-50/40 hover:border-blue-300 hover:bg-blue-50/30 dark:border-slate-800 dark:bg-slate-800/40'
                 }`}
               >
                 <div>
@@ -377,18 +377,18 @@ export default function QueuePage() {
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                         occupant
-                          ? 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300'
+                          ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
                           : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                       }`}
                     >
-                      <span className={`h-1.5 w-1.5 rounded-full ${occupant ? 'bg-teal-600 animate-pulse' : 'bg-emerald-500'}`} />
+                      <span className={`h-1.5 w-1.5 rounded-full ${occupant ? 'bg-blue-600 animate-pulse' : 'bg-emerald-500'}`} />
                       {occupant ? 'In Treatment' : 'Ready'}
                     </span>
                   </div>
                   <p className="mt-0.5 text-[10.5px] font-medium text-slate-400">{chair.type}</p>
 
                   {occupant ? (
-                    <div className="mt-3.5 rounded-xl border border-teal-100/80 bg-white/90 p-2.5 shadow-sm dark:border-teal-900/40 dark:bg-slate-800/90">
+                    <div className="mt-3.5 rounded-xl border border-blue-100/80 bg-white/90 p-2.5 shadow-sm dark:border-blue-900/40 dark:bg-slate-800/90">
                       <div className="flex items-center gap-2.5">
                         <PatientAvatar
                           patient={{ id: occupant.patientId, fullName: occupant.patientName, hasPhoto: occupant.hasPhoto }}
@@ -402,7 +402,7 @@ export default function QueuePage() {
                           <p className="truncate text-[10.5px] text-slate-500 dark:text-slate-400">
                             {chair.doctor} · {humanize(occupant.appointmentType)}
                           </p>
-                          <p className="mt-0.5 font-mono text-[10px] font-semibold text-teal-600 dark:text-teal-400">
+                          <p className="mt-0.5 font-mono text-[10px] font-semibold text-blue-600 dark:text-blue-400">
                             Slot: {formatTime(occupant.startTime)} – {formatTime(occupant.endTime)}
                           </p>
                         </div>
@@ -420,7 +420,7 @@ export default function QueuePage() {
                     <button
                       type="button"
                       onClick={() => startConsultation(occupant)}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] py-2 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(10,127,139,0.5)] transition hover:opacity-95"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] py-2 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(37, 99, 235,0.5)] transition hover:opacity-95"
                     >
                       <Stethoscope size={13} />
                       <span>Open Clinical Record</span>
@@ -431,7 +431,7 @@ export default function QueuePage() {
                       onClick={() =>
                         statusMutation.mutate({ id: groups.waiting[0].id, status: 'in_consultation' })
                       }
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 py-2 text-xs font-bold text-teal-700 transition hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-300"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
                     >
                       <span>Seat Next ({groups.waiting[0].patientName.split(' ')[0]})</span>
                     </button>
@@ -471,7 +471,7 @@ export default function QueuePage() {
       ) : (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           {/* Column 1: Waiting Lounge (Up Next in Reception) */}
-          <section className="rounded-3xl border border-white/80 bg-white/80 p-5 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+          <section className="rounded-3xl border border-white/80 bg-white/80 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
               <div>
                 <div className="flex items-center gap-2">
@@ -497,7 +497,7 @@ export default function QueuePage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3 min-w-0">
                         {/* Doccure Numbered Queue Crest */}
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-teal-400 bg-white text-xs font-black text-teal-800 shadow-sm dark:border-teal-600 dark:bg-slate-800 dark:text-teal-300">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-blue-400 bg-white text-xs font-black text-blue-800 shadow-sm dark:border-blue-600 dark:bg-slate-800 dark:text-blue-300">
                           {idx + 1}
                         </span>
 
@@ -557,7 +557,7 @@ export default function QueuePage() {
                         <button
                           type="button"
                           onClick={() => statusMutation.mutate({ id: r.id, status: 'in_consultation' })}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(10,127,139,0.5)] transition hover:opacity-95"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(37, 99, 235,0.5)] transition hover:opacity-95"
                         >
                           <Play size={12} className="fill-white" />
                           <span>Call into Chair</span>
@@ -571,14 +571,14 @@ export default function QueuePage() {
           </section>
 
           {/* Column 2: In Operatory Chair (Active Dental Treatment) */}
-          <section className="rounded-3xl border border-white/80 bg-white/80 p-5 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+          <section className="rounded-3xl border border-white/80 bg-white/80 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
                     In Operatory Chair · Active Care
                   </h2>
-                  <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-black text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-black text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                     {groups.consulting.length}
                   </span>
                 </div>
@@ -606,7 +606,7 @@ export default function QueuePage() {
                             <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
                               {r.patientName}
                             </p>
-                            <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-800 dark:bg-teal-950 dark:text-teal-300">
+                            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
                               In Chair
                             </span>
                           </div>
@@ -619,7 +619,7 @@ export default function QueuePage() {
                             </span>
                           </div>
 
-                          <p className="mt-1 flex items-center gap-1 font-mono text-[10.5px] text-teal-600 dark:text-teal-400 font-semibold">
+                          <p className="mt-1 flex items-center gap-1 font-mono text-[10.5px] text-blue-600 dark:text-blue-400 font-semibold">
                             <Clock size={11} />
                             Slot: {formatTime(r.startTime)} – {formatTime(r.endTime)}
                           </p>
@@ -635,7 +635,7 @@ export default function QueuePage() {
                       <button
                         type="button"
                         onClick={() => startConsultation(r)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(10,127,139,0.5)] transition hover:opacity-95"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(37, 99, 235,0.5)] transition hover:opacity-95"
                       >
                         <Stethoscope size={13} />
                         <span>Open Clinical Record</span>

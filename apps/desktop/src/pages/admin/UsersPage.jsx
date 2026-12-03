@@ -272,10 +272,10 @@ export default function UsersPage() {
 
       {/* Doccure Dental Staff & Roles Command Strip */}
       <div className="mb-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
+        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Staff Accounts</span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#14b8c8] to-[#0a7f8b] text-white shadow-md">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0ea5e9] to-[#2563eb] text-white shadow-md">
               <Users size={18} />
             </span>
           </div>
@@ -285,10 +285,10 @@ export default function UsersPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
+        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Active Staff</span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-md">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-blue-600 text-white shadow-md">
               <UserCheck size={18} />
             </span>
           </div>
@@ -298,7 +298,7 @@ export default function UsersPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
+        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">System Roles</span>
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-md">
@@ -311,7 +311,7 @@ export default function UsersPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
+        <div className="rounded-3xl border border-white/80 bg-white/85 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl transition hover:-translate-y-0.5 dark:border-slate-800 dark:bg-slate-900/85">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Password Rotations</span>
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-md">

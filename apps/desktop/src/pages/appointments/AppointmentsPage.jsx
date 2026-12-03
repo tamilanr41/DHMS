@@ -86,8 +86,8 @@ const NEXT_ACTIONS = {
 };
 
 const PRIMARY_ACTION = {
-  scheduled: { to: 'checked_in', label: 'Check in', icon: UserCheck, color: 'bg-[#0a7f8b] hover:bg-[#086771] text-white' },
-  confirmed: { to: 'checked_in', label: 'Check in', icon: UserCheck, color: 'bg-[#0a7f8b] hover:bg-[#086771] text-white' },
+  scheduled: { to: 'checked_in', label: 'Check in', icon: UserCheck, color: 'bg-[#2563eb] hover:bg-[#1d4ed8] text-white' },
+  confirmed: { to: 'checked_in', label: 'Check in', icon: UserCheck, color: 'bg-[#2563eb] hover:bg-[#1d4ed8] text-white' },
   checked_in: { to: 'in_consultation', label: 'Start chair', icon: Play, color: 'bg-purple-600 hover:bg-purple-700 text-white' },
   waiting: { to: 'in_consultation', label: 'Start chair', icon: Play, color: 'bg-purple-600 hover:bg-purple-700 text-white' },
   in_consultation: { to: 'completed', label: 'Complete', icon: CheckCircle2, color: 'bg-emerald-600 hover:bg-emerald-700 text-white' }
@@ -95,7 +95,7 @@ const PRIMARY_ACTION = {
 
 const STATUS_DOT = {
   scheduled: 'bg-sky-400',
-  confirmed: 'bg-[#0a7f8b]',
+  confirmed: 'bg-[#2563eb]',
   checked_in: 'bg-amber-500',
   waiting: 'bg-amber-400',
   in_consultation: 'bg-purple-500 animate-pulse',
@@ -106,7 +106,7 @@ const STATUS_DOT = {
 
 const STATUS_COLOR = {
   scheduled: '#38bdf8',
-  confirmed: '#0a7f8b',
+  confirmed: '#2563eb',
   checked_in: '#f59e0b',
   waiting: '#fbbf24',
   in_consultation: '#a855f7',
@@ -398,7 +398,7 @@ export default function AppointmentsPage() {
       />
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
-          <p className="truncate font-bold text-slate-800 dark:text-white hover:text-[#0a7f8b] cursor-pointer" onClick={() => setDetailId(r.id)}>{r.patientName}</p>
+          <p className="truncate font-bold text-slate-800 dark:text-white hover:text-[#2563eb] cursor-pointer" onClick={() => setDetailId(r.id)}>{r.patientName}</p>
           <PatientTypeBadge isNew={r.isNewPatient} visitCount={r.visitCount} size="sm" />
         </div>
         <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
@@ -469,9 +469,9 @@ export default function AppointmentsPage() {
       label: 'Time',
       width: 100,
       render: (r) => (
-        <div className="rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-100/80 dark:border-teal-900/40 px-2 py-1 inline-block">
-          <p className="font-black tabular-nums text-teal-800 dark:text-teal-200 text-xs">{formatTime(r.startTime)}</p>
-          <p className="text-[10px] tabular-nums text-teal-600/80 dark:text-teal-400 font-medium">{calculateDurationMinutes(r.startTime, r.endTime)}</p>
+        <div className="rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100/80 dark:border-blue-900/40 px-2 py-1 inline-block">
+          <p className="font-black tabular-nums text-blue-800 dark:text-blue-200 text-xs">{formatTime(r.startTime)}</p>
+          <p className="text-[10px] tabular-nums text-blue-600/80 dark:text-blue-400 font-medium">{calculateDurationMinutes(r.startTime, r.endTime)}</p>
         </div>
       )
     },
@@ -528,7 +528,7 @@ export default function AppointmentsPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* Doccure Dental Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a7f8b] via-[#0e95a3] to-[#14b8c8] p-6 text-white shadow-[0_20px_50px_-20px_rgba(10,127,139,0.35)]">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
         </div>
@@ -563,9 +563,9 @@ export default function AppointmentsPage() {
               <button
                 type="button"
                 onClick={() => { setDefaultPatient(null); setFormOpen(true); }}
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#0a7f8b] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
+                className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#2563eb] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
               >
-                <Plus size={16} className="text-[#0a7f8b]" />
+                <Plus size={16} className="text-[#2563eb]" />
                 Book Appointment
               </button>
             )}
@@ -627,7 +627,7 @@ export default function AppointmentsPage() {
               type="date"
               value={date}
               onChange={(e) => e.target.value && setDate(e.target.value)}
-              className="h-9 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 focus:border-[#0a7f8b] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="h-9 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               aria-label="Appointment date"
             />
 
@@ -643,13 +643,13 @@ export default function AppointmentsPage() {
           {/* View Modes Tabs & Refresh */}
           <div className="flex flex-wrap items-center gap-2">
             {mode === 'day' && (
-              <div className="flex rounded-2xl border border-teal-100 bg-teal-50/50 p-1 dark:border-teal-900/40 dark:bg-teal-950/20 mr-2">
+              <div className="flex rounded-2xl border border-blue-100 bg-blue-50/50 p-1 dark:border-blue-900/40 dark:bg-blue-950/20 mr-2">
                 <button
                   type="button"
                   title="Timeline Cards"
                   onClick={() => setDayLayout('cards')}
                   className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold transition-all ${
-                    dayLayout === 'cards' ? 'bg-[#0a7f8b] text-white shadow-xs' : 'text-[#0a7f8b] hover:bg-teal-100/60'
+                    dayLayout === 'cards' ? 'bg-[#2563eb] text-white shadow-xs' : 'text-[#2563eb] hover:bg-blue-100/60'
                   }`}
                 >
                   <CalendarDays size={13} />
@@ -660,7 +660,7 @@ export default function AppointmentsPage() {
                   title="Table View"
                   onClick={() => setDayLayout('table')}
                   className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold transition-all ${
-                    dayLayout === 'table' ? 'bg-[#0a7f8b] text-white shadow-xs' : 'text-[#0a7f8b] hover:bg-teal-100/60'
+                    dayLayout === 'table' ? 'bg-[#2563eb] text-white shadow-xs' : 'text-[#2563eb] hover:bg-blue-100/60'
                   }`}
                 >
                   <TableIcon size={13} />
@@ -679,7 +679,7 @@ export default function AppointmentsPage() {
                   title={title}
                   onClick={() => setMode(value)}
                   className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-black transition-all ${
-                    mode === value ? 'bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                    mode === value ? 'bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <Icon size={14} />
@@ -699,14 +699,14 @@ export default function AppointmentsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search patient, mobile, reason..."
-              className="h-8 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#0a7f8b] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="h-8 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             />
           </div>
 
           <select
             value={dentistId}
             onChange={(e) => setDentistId(e.target.value)}
-            className="h-8 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 focus:border-[#0a7f8b] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="h-8 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <option value="">All Dentists</option>
             {(dentists.data || []).map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
@@ -715,7 +715,7 @@ export default function AppointmentsPage() {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="h-8 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 focus:border-[#0a7f8b] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="h-8 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <option value="">All Statuses</option>
             {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
@@ -725,7 +725,7 @@ export default function AppointmentsPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="text-xs font-black text-[#0a7f8b] hover:underline"
+              className="text-xs font-black text-[#2563eb] hover:underline"
             >
               Reset Filters
             </button>
@@ -938,11 +938,11 @@ function TodayPatientQueueWidget({ rows, summary, onOpenDetails, onOpenWaitingRo
       {/* NOW SERVING - CHAIR 1 (Dark Teal Card) */}
       <div className="mt-4">
         {inChair ? (
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0a7f8b] via-[#0d8f9d] to-[#14b8c8] p-4 text-white shadow-md">
-            <div className="flex items-center justify-between text-[10.5px] font-black tracking-wider uppercase text-teal-100">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#0d8f9d] to-[#0ea5e9] p-4 text-white shadow-md">
+            <div className="flex items-center justify-between text-[10.5px] font-black tracking-wider uppercase text-blue-100">
               <span>NOW SERVING · CHAIR 1</span>
               <span className="flex items-center gap-1 font-mono text-xs">
-                <Timer size={12} className="text-teal-200" />
+                <Timer size={12} className="text-blue-200" />
                 18:42 elapsed
               </span>
             </div>
@@ -955,7 +955,7 @@ function TodayPatientQueueWidget({ rows, summary, onOpenDetails, onOpenWaitingRo
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-black text-white">{inChair.patientName}</p>
-                <p className="truncate text-xs text-teal-100 font-medium">
+                <p className="truncate text-xs text-blue-100 font-medium">
                   {inChair.reason || humanize(inChair.appointmentType)}
                 </p>
               </div>
@@ -967,12 +967,12 @@ function TodayPatientQueueWidget({ rows, summary, onOpenDetails, onOpenWaitingRo
             </div>
 
             <div className="mt-3 flex items-center justify-between pt-2 border-t border-white/15">
-              <span className="text-[10px] text-teal-100 font-bold">Attending: Dr. {inChair.dentistName}</span>
+              <span className="text-[10px] text-blue-100 font-bold">Attending: Dr. {inChair.dentistName}</span>
               {canManage && (
                 <button
                   type="button"
                   onClick={() => onRunStatus(inChair, 'completed')}
-                  className="rounded-xl bg-white px-2.5 py-1 text-[11px] font-black text-[#0a7f8b] shadow-xs hover:bg-slate-100 transition"
+                  className="rounded-xl bg-white px-2.5 py-1 text-[11px] font-black text-[#2563eb] shadow-xs hover:bg-slate-100 transition"
                 >
                   Complete Care
                 </button>
@@ -980,20 +980,20 @@ function TodayPatientQueueWidget({ rows, summary, onOpenDetails, onOpenWaitingRo
             </div>
           </div>
         ) : waitingPatients.length > 0 ? (
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0a7f8b] via-[#0d8f9d] to-[#14b8c8] p-4 text-white shadow-md">
-            <div className="flex items-center justify-between text-[10.5px] font-black tracking-wider uppercase text-teal-100">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#2563eb] via-[#0d8f9d] to-[#0ea5e9] p-4 text-white shadow-md">
+            <div className="flex items-center justify-between text-[10.5px] font-black tracking-wider uppercase text-blue-100">
               <span>NOW SERVING · CHAIR 1</span>
               <span className="rounded-full bg-emerald-400/25 px-2 py-0.5 text-[10px] text-emerald-100 font-bold">Ready</span>
             </div>
             <div className="mt-2.5">
               <p className="text-sm font-black text-white">Chair Sanitized &amp; Ready</p>
-              <p className="text-xs text-teal-100">{waitingPatients.length} patient(s) waiting in lounge.</p>
+              <p className="text-xs text-blue-100">{waitingPatients.length} patient(s) waiting in lounge.</p>
             </div>
             {canManage && (
               <button
                 type="button"
                 onClick={() => onRunStatus(waitingPatients[0], 'in_consultation')}
-                className="mt-3 w-full rounded-xl bg-white py-1.5 text-xs font-black text-[#0a7f8b] shadow-xs hover:bg-slate-100 transition text-center"
+                className="mt-3 w-full rounded-xl bg-white py-1.5 text-xs font-black text-[#2563eb] shadow-xs hover:bg-slate-100 transition text-center"
               >
                 Seat Next ({waitingPatients[0].patientName.split(' ')[0]})
               </button>
@@ -1026,7 +1026,7 @@ function TodayPatientQueueWidget({ rows, summary, onOpenDetails, onOpenWaitingRo
                   className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-100 bg-slate-50/50 p-2.5 transition hover:bg-slate-100/70 dark:border-slate-800 dark:bg-slate-850 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-black text-[#0a7f8b] shadow-2xs border border-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:text-teal-300">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-black text-[#2563eb] shadow-2xs border border-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:text-blue-300">
                       {idx + 1}
                     </span>
                     <PatientAvatar
@@ -1049,7 +1049,7 @@ function TodayPatientQueueWidget({ rows, summary, onOpenDetails, onOpenWaitingRo
                     <span className={`inline-block rounded-lg px-2 py-0.5 text-[10px] font-black ${
                       isWaiting
                         ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                        : 'bg-teal-50 text-[#0a7f8b] dark:bg-teal-950/60 dark:text-teal-300'
+                        : 'bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300'
                     }`}>
                       {isWaiting ? 'In 5m' : formatTime(item.startTime)}
                     </span>
@@ -1065,10 +1065,10 @@ function TodayPatientQueueWidget({ rows, summary, onOpenDetails, onOpenWaitingRo
       <button
         type="button"
         onClick={onOpenWaitingRoom}
-        className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white py-2.5 text-xs font-black text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-[#0a7f8b] transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-750"
+        className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white py-2.5 text-xs font-black text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-[#2563eb] transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-750"
       >
         <span>Open waiting room</span>
-        <ArrowRight size={14} className="text-[#0a7f8b]" />
+        <ArrowRight size={14} className="text-[#2563eb]" />
       </button>
     </div>
   );
@@ -1110,8 +1110,8 @@ function ClinicHealthScoreWidget({ summary }) {
             />
             <defs>
               <linearGradient id="healthScoreGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#14b8c8" />
-                <stop offset="100%" stopColor="#0a7f8b" />
+                <stop offset="0%" stopColor="#0ea5e9" />
+                <stop offset="100%" stopColor="#2563eb" />
               </linearGradient>
             </defs>
           </svg>
@@ -1180,7 +1180,7 @@ function DoccureDayCards({
   if (rows.length === 0) {
     return (
       <div className="flex min-h-[360px] flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-50 dark:bg-teal-950/40 text-[#0a7f8b] mb-4">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-[#2563eb] mb-4">
           <CalendarDays size={28} />
         </div>
         <h3 className="text-base font-black text-slate-800 dark:text-white">
@@ -1204,7 +1204,7 @@ function DoccureDayCards({
             <button
               type="button"
               onClick={onNew}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-[#0a7f8b] px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-[#086771] transition"
+              className="inline-flex items-center gap-1.5 rounded-2xl bg-[#2563eb] px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-[#1d4ed8] transition"
             >
               <Plus size={15} />
               Book Appointment
@@ -1288,13 +1288,13 @@ function AppointmentCardRow({ appt, onOpenDetails, onRunStatus, onWhatsApp, canM
   return (
     <div
       onClick={() => onOpenDetails(appt.id)}
-      className="group relative flex flex-col gap-3 rounded-2xl border border-slate-100/90 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#14b8c8]/40 hover:shadow-[0_8px_20px_-8px_rgba(10,127,139,0.18)] dark:border-slate-800/80 dark:bg-slate-850 dark:hover:border-slate-700 sm:flex-row sm:items-center sm:justify-between cursor-pointer"
+      className="group relative flex flex-col gap-3 rounded-2xl border border-slate-100/90 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0ea5e9]/40 hover:shadow-[0_8px_20px_-8px_rgba(37, 99, 235,0.18)] dark:border-slate-800/80 dark:bg-slate-850 dark:hover:border-slate-700 sm:flex-row sm:items-center sm:justify-between cursor-pointer"
     >
       {/* Left: Time pill */}
       <div className="flex items-center gap-3">
-        <div className="flex h-14 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-teal-50/80 border border-teal-100/80 text-[#0a7f8b] dark:bg-teal-950/30 dark:border-teal-900/40">
+        <div className="flex h-14 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-blue-50/80 border border-blue-100/80 text-[#2563eb] dark:bg-blue-950/30 dark:border-blue-900/40">
           <span className="text-xs font-black tabular-nums">{formatTime(appt.startTime)}</span>
-          <span className="text-[10px] font-bold text-teal-600/80 dark:text-teal-400">{duration}</span>
+          <span className="text-[10px] font-bold text-blue-600/80 dark:text-blue-400">{duration}</span>
         </div>
 
         {/* Patient Info */}
@@ -1306,7 +1306,7 @@ function AppointmentCardRow({ appt, onOpenDetails, onRunStatus, onWhatsApp, canM
           />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-black text-slate-800 dark:text-white group-hover:text-[#0a7f8b] transition-colors">
+              <span className="truncate text-sm font-black text-slate-800 dark:text-white group-hover:text-[#2563eb] transition-colors">
                 {appt.patientName}
               </span>
               <PatientTypeBadge isNew={appt.isNewPatient} visitCount={appt.visitCount} size="sm" />
@@ -1422,22 +1422,22 @@ function WeekBoard({ weekStart, rows, loading, error, onRetry, onOpenDay, onOpen
         const list = byDay.get(d) || [];
         const active = d === today;
         return (
-          <section key={d} className={`flex min-h-[300px] flex-col overflow-hidden rounded-3xl border bg-white shadow-sm transition-all dark:bg-slate-900 ${active ? 'border-[#0a7f8b] ring-2 ring-[#0a7f8b]/20' : 'border-slate-200/80 dark:border-slate-800'}`}>
-            <header className={`flex items-center justify-between border-b px-3 py-2.5 ${active ? 'border-[#0a7f8b]/30 bg-teal-50/60 dark:bg-teal-950/30' : 'border-slate-100 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800/40'}`}>
+          <section key={d} className={`flex min-h-[300px] flex-col overflow-hidden rounded-3xl border bg-white shadow-sm transition-all dark:bg-slate-900 ${active ? 'border-[#2563eb] ring-2 ring-[#2563eb]/20' : 'border-slate-200/80 dark:border-slate-800'}`}>
+            <header className={`flex items-center justify-between border-b px-3 py-2.5 ${active ? 'border-[#2563eb]/30 bg-blue-50/60 dark:bg-blue-950/30' : 'border-slate-100 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800/40'}`}>
               <button type="button" onClick={() => onOpenDay(d)} className="group flex min-w-0 items-center gap-2 text-left">
-                <span className={`flex h-8 w-8 shrink-0 flex-col items-center justify-center rounded-xl text-[10px] font-black leading-none ${active ? 'bg-[#0a7f8b] text-white shadow-xs' : 'bg-white text-slate-800 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700'}`}>
+                <span className={`flex h-8 w-8 shrink-0 flex-col items-center justify-center rounded-xl text-[10px] font-black leading-none ${active ? 'bg-[#2563eb] text-white shadow-xs' : 'bg-white text-slate-800 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700'}`}>
                   <span className="text-[8px] font-bold uppercase tracking-wide opacity-75">{formatWeekday(d).slice(0, 2)}</span>
                   <span className="text-[13px]">{formatDayNumber(d)}</span>
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-xs font-black text-slate-800 dark:text-white group-hover:text-[#0a7f8b]">{active ? 'Today' : DAY_NAMES[idx]}</span>
+                  <span className="block truncate text-xs font-black text-slate-800 dark:text-white group-hover:text-[#2563eb]">{active ? 'Today' : DAY_NAMES[idx]}</span>
                   <span className="block truncate text-[10px] text-slate-400 font-semibold">{parseISO(d).toLocaleDateString('en-IN', { month: 'short' })}</span>
                 </span>
               </button>
               <div className="flex items-center gap-1">
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${list.length ? 'bg-[#0a7f8b]/10 text-[#0a7f8b]' : 'bg-slate-100 text-slate-400 dark:bg-slate-800'}`}>{list.length}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${list.length ? 'bg-[#2563eb]/10 text-[#2563eb]' : 'bg-slate-100 text-slate-400 dark:bg-slate-800'}`}>{list.length}</span>
                 {canCreate && (
-                  <button type="button" aria-label={`Add appointment on ${formatDate(d)}`} className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-white hover:text-[#0a7f8b] dark:hover:bg-slate-800" onClick={() => onNew(d)}>
+                  <button type="button" aria-label={`Add appointment on ${formatDate(d)}`} className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-white hover:text-[#2563eb] dark:hover:bg-slate-800" onClick={() => onNew(d)}>
                     <Plus size={14} />
                   </button>
                 )}
@@ -1446,7 +1446,7 @@ function WeekBoard({ weekStart, rows, loading, error, onRetry, onOpenDay, onOpen
             <div className="flex-1 space-y-1.5 p-2">
               {list.length === 0 ? (
                 canCreate ? (
-                  <button type="button" onClick={() => onNew(d)} className="flex h-full min-h-[80px] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 text-xs font-semibold text-slate-400 transition-colors hover:border-[#0a7f8b]/50 hover:bg-teal-50/30 hover:text-[#0a7f8b] dark:border-slate-800">
+                  <button type="button" onClick={() => onNew(d)} className="flex h-full min-h-[80px] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 text-xs font-semibold text-slate-400 transition-colors hover:border-[#2563eb]/50 hover:bg-blue-50/30 hover:text-[#2563eb] dark:border-slate-800">
                     <Plus size={15} className="mb-1" />
                     Book visit
                   </button>
@@ -1457,7 +1457,7 @@ function WeekBoard({ weekStart, rows, loading, error, onRetry, onOpenDay, onOpen
                     key={r.id}
                     type="button"
                     onClick={() => onOpenAppointment(r)}
-                    className="w-full rounded-xl border border-slate-100 bg-white py-1.5 pl-2.5 pr-2 text-left transition-all hover:-translate-y-px hover:border-[#0a7f8b]/40 hover:shadow-xs dark:border-slate-800 dark:bg-slate-850"
+                    className="w-full rounded-xl border border-slate-100 bg-white py-1.5 pl-2.5 pr-2 text-left transition-all hover:-translate-y-px hover:border-[#2563eb]/40 hover:shadow-xs dark:border-slate-800 dark:bg-slate-850"
                     style={{ borderLeft: `3px solid ${STATUS_COLOR[r.status] || '#94a3b8'}` }}
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -1470,7 +1470,7 @@ function WeekBoard({ weekStart, rows, loading, error, onRetry, onOpenDay, onOpen
                 ))
               )}
               {list.length > 8 && (
-                <button type="button" onClick={() => onOpenDay(d)} className="w-full rounded-xl px-2 py-1 text-left text-xs font-black text-[#0a7f8b] hover:bg-teal-50 dark:hover:bg-teal-950/40">
+                <button type="button" onClick={() => onOpenDay(d)} className="w-full rounded-xl px-2 py-1 text-left text-xs font-black text-[#2563eb] hover:bg-blue-50 dark:hover:bg-blue-950/40">
                   +{list.length - 8} more visits
                 </button>
               )}
@@ -1537,9 +1537,9 @@ function MonthCalendar({ date, rows, loading, error, onRetry, onOpenDay, onOpenA
       {/* ── Left Column: Interactive Month Grid (8 or 9 cols) ── */}
       <div className="xl:col-span-8 2xl:col-span-9 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         {/* Month Header Banner with Quick Stats */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-teal-50/70 via-white to-cyan-50/50 p-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-blue-50/70 via-white to-cyan-50/50 p-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900">
           <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0a7f8b] to-[#14b8c8] text-white shadow-md">
+            <span className="flex size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#0ea5e9] text-white shadow-md">
               <CalendarRange size={20} />
             </span>
             <div>
@@ -1560,7 +1560,7 @@ function MonthCalendar({ date, rows, loading, error, onRetry, onOpenDay, onOpenA
               <button
                 type="button"
                 onClick={() => onOpenDay(selectedCalendarDate)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0a7f8b] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#086771] transition"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#1d4ed8] transition"
               >
                 <Plus size={14} />
                 <span>Book Slot</span>
@@ -1595,7 +1595,7 @@ function MonthCalendar({ date, rows, loading, error, onRetry, onOpenDay, onOpenA
                   outside
                     ? 'bg-slate-50/40 opacity-60 dark:bg-slate-950/30'
                     : isSelected
-                    ? 'bg-teal-50/60 dark:bg-teal-950/30 ring-2 ring-inset ring-[#0a7f8b]/60'
+                    ? 'bg-blue-50/60 dark:bg-blue-950/30 ring-2 ring-inset ring-[#2563eb]/60'
                     : 'bg-white hover:bg-slate-50/70 dark:bg-slate-900 dark:hover:bg-slate-850'
                 } ${idx % 7 === 6 ? 'border-r-0' : ''}`}
               >
@@ -1604,9 +1604,9 @@ function MonthCalendar({ date, rows, loading, error, onRetry, onOpenDay, onOpenA
                   <span
                     className={`flex h-7 min-w-7 items-center justify-center rounded-xl px-1.5 text-xs font-black transition-colors ${
                       isToday
-                        ? 'bg-[#0a7f8b] text-white shadow-xs'
+                        ? 'bg-[#2563eb] text-white shadow-xs'
                         : isSelected
-                        ? 'bg-teal-700 text-white shadow-xs'
+                        ? 'bg-blue-700 text-white shadow-xs'
                         : outside
                         ? 'text-slate-400'
                         : 'text-slate-700 dark:text-slate-200'
@@ -1617,7 +1617,7 @@ function MonthCalendar({ date, rows, loading, error, onRetry, onOpenDay, onOpenA
 
                   <div className="flex items-center gap-1">
                     {hasAppointments && (
-                      <span className="flex size-5 items-center justify-center rounded-full bg-teal-100 text-[10px] font-black text-teal-800 dark:bg-teal-900/60 dark:text-teal-300">
+                      <span className="flex size-5 items-center justify-center rounded-full bg-blue-100 text-[10px] font-black text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
                         {list.length}
                       </span>
                     )}
@@ -1634,14 +1634,14 @@ function MonthCalendar({ date, rows, loading, error, onRetry, onOpenDay, onOpenA
                         e.stopPropagation();
                         onOpenAppointment(r);
                       }}
-                      className="group flex w-full items-center gap-1 truncate rounded-lg border border-slate-100 bg-white/90 px-1.5 py-1 text-left text-[10.5px] font-semibold transition-all hover:border-[#0a7f8b] hover:shadow-xs dark:border-slate-800 dark:bg-slate-850"
+                      className="group flex w-full items-center gap-1 truncate rounded-lg border border-slate-100 bg-white/90 px-1.5 py-1 text-left text-[10.5px] font-semibold transition-all hover:border-[#2563eb] hover:shadow-xs dark:border-slate-800 dark:bg-slate-850"
                       style={{ borderLeft: `3px solid ${STATUS_COLOR[r.status] || '#94a3b8'}` }}
                       title={`${r.patientName} (${formatTime(r.startTime)}) - ${humanize(r.status)}`}
                     >
                       <span className="shrink-0 font-mono font-bold text-slate-500 dark:text-slate-400 text-[10px]">
                         {formatTime(r.startTime)}
                       </span>
-                      <span className="truncate font-bold text-slate-800 dark:text-slate-200 group-hover:text-[#0a7f8b]">
+                      <span className="truncate font-bold text-slate-800 dark:text-slate-200 group-hover:text-[#2563eb]">
                         {r.patientName}
                       </span>
                     </button>
@@ -1653,7 +1653,7 @@ function MonthCalendar({ date, rows, loading, error, onRetry, onOpenDay, onOpenA
                         e.stopPropagation();
                         setSelectedCalendarDate(d);
                       }}
-                      className="block w-full px-1 text-left text-[10px] font-black text-[#0a7f8b] hover:underline"
+                      className="block w-full px-1 text-left text-[10px] font-black text-[#2563eb] hover:underline"
                     >
                       +{list.length - 2} more visits
                     </button>
@@ -1694,7 +1694,7 @@ function MonthCalendar({ date, rows, loading, error, onRetry, onOpenDay, onOpenA
             <button
               type="button"
               onClick={() => onOpenDay(selectedCalendarDate)}
-              className="rounded-xl border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-700 hover:bg-teal-100 transition"
+              className="rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 hover:bg-blue-100 transition"
               title="Open Day Timeline View"
             >
               Day View →
@@ -1713,7 +1713,7 @@ function MonthCalendar({ date, rows, loading, error, onRetry, onOpenDay, onOpenA
                   <button
                     type="button"
                     onClick={() => onOpenDay(selectedCalendarDate)}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-teal-700 transition"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-blue-700 transition"
                   >
                     <Plus size={14} />
                     <span>Book on this date</span>
@@ -1729,7 +1729,7 @@ function MonthCalendar({ date, rows, loading, error, onRetry, onOpenDay, onOpenA
                     className="flex items-center justify-between pt-2.5 cursor-pointer rounded-xl p-2 transition hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="font-mono text-xs font-black text-teal-700 dark:text-teal-400 shrink-0">
+                      <span className="font-mono text-xs font-black text-blue-700 dark:text-blue-400 shrink-0">
                         {formatTime(apt.startTime)}
                       </span>
                       <div className="min-w-0">
@@ -1776,11 +1776,11 @@ function MonthCalendar({ date, rows, loading, error, onRetry, onOpenDay, onOpenA
                   className="flex items-center justify-between pt-2 cursor-pointer rounded-xl p-1.5 transition hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
                   <div className="min-w-0 flex items-center gap-2.5">
-                    <div className="rounded-lg bg-teal-50 px-2 py-1 text-center shrink-0 dark:bg-teal-950/50">
-                      <span className="block text-[9px] font-bold uppercase text-teal-700 dark:text-teal-300">
+                    <div className="rounded-lg bg-blue-50 px-2 py-1 text-center shrink-0 dark:bg-blue-950/50">
+                      <span className="block text-[9px] font-bold uppercase text-blue-700 dark:text-blue-300">
                         {formatWeekday(apt.appointmentDate)}
                       </span>
-                      <span className="block text-xs font-black text-teal-800 dark:text-teal-200">
+                      <span className="block text-xs font-black text-blue-800 dark:text-blue-200">
                         {formatDayNumber(apt.appointmentDate)}
                       </span>
                     </div>
@@ -1852,7 +1852,7 @@ function AppointmentDetail({ id, onClose, onReschedule, onStatus, canManage, sta
             <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
               <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Schedule Time</p>
               <p className="mt-1 flex items-center gap-1.5 font-black text-slate-900 dark:text-white">
-                <Clock3 size={14} className="text-[#0a7f8b]" />
+                <Clock3 size={14} className="text-[#2563eb]" />
                 {formatTime(data.startTime)} – {formatTime(data.endTime)}
               </p>
               <p className="text-xs text-slate-500">{formatLongDate(data.appointmentDate)}</p>
@@ -1881,7 +1881,7 @@ function AppointmentDetail({ id, onClose, onReschedule, onStatus, canManage, sta
               <ol className="space-y-2 border-l border-slate-200 pl-3 dark:border-slate-700">
                 {data.history.map((h) => (
                   <li key={h.id} className="relative text-xs">
-                    <span className="absolute -left-[17px] top-1.5 h-2 w-2 rounded-full bg-[#0a7f8b]" />
+                    <span className="absolute -left-[17px] top-1.5 h-2 w-2 rounded-full bg-[#2563eb]" />
                     <span className="font-bold text-slate-800 dark:text-white">{humanize(h.to_status)}</span>
                     <span className="text-slate-500"> · {new Date(h.changed_at).toLocaleString('en-IN')}{h.changed_by_name ? ` · ${h.changed_by_name}` : ''}</span>
                     {h.note && <p className="text-xs text-slate-500">{h.note}</p>}
@@ -1898,7 +1898,7 @@ function AppointmentDetail({ id, onClose, onReschedule, onStatus, canManage, sta
                   key={a.to}
                   disabled={statusPending}
                   onClick={() => onStatus(data.id, a.to)}
-                  className="rounded-xl bg-[#0a7f8b] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#086771] transition"
+                  className="rounded-xl bg-[#2563eb] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#1d4ed8] transition"
                 >
                   {a.label}
                 </button>

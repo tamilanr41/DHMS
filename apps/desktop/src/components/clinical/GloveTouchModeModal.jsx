@@ -160,9 +160,9 @@ export default function GloveTouchModeModal({
   return (
     <div className="fixed inset-0 z-[9999] flex flex-col bg-slate-950/95 text-white backdrop-blur-2xl overflow-y-auto p-4 sm:p-6 animate-in fade-in duration-200 select-none">
       {/* ── Top Glove Header with High Contrast ── */}
-      <div className="flex items-center justify-between border-b border-teal-500/30 pb-4 mb-4 shrink-0">
+      <div className="flex items-center justify-between border-b border-blue-500/30 pb-4 mb-4 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#009da6] text-white shadow-lg shadow-teal-500/40 text-2xl font-black">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2563eb] text-white shadow-lg shadow-blue-500/40 text-2xl font-black">
             🧤
           </div>
           <div>
@@ -174,7 +174,7 @@ export default function GloveTouchModeModal({
                 Large Touch Targets (64px+)
               </span>
             </div>
-            <p className="text-xs text-teal-200/80 font-medium mt-0.5">
+            <p className="text-xs text-blue-200/80 font-medium mt-0.5">
               Operating for: <strong className="text-white underline">{patientName}</strong> · Fast 1-Tap Entry for Latex &amp; Nitrile Gloves
             </p>
           </div>
@@ -193,7 +193,7 @@ export default function GloveTouchModeModal({
         {/* ── Section 1: Chief Complaints (1-Tap Large Tiles) ── */}
         <div>
           <div className="flex items-center justify-between mb-2.5">
-            <h3 className="text-sm font-black uppercase tracking-wider text-teal-300 flex items-center gap-2">
+            <h3 className="text-sm font-black uppercase tracking-wider text-blue-300 flex items-center gap-2">
               <span>1. CHIEF COMPLAINT (1-TAP SELECT)</span>
               <span className="text-[11px] font-bold text-slate-400">
                 ({selectedCC.length} selected)
@@ -212,16 +212,16 @@ export default function GloveTouchModeModal({
                   onClick={() => toggleCC(cc.id)}
                   className={`flex min-h-[72px] flex-col justify-center rounded-2xl border-2 p-3 text-left transition-all active:scale-95 cursor-pointer ${
                     isSelected
-                      ? 'border-[#00d1dc] bg-teal-950/90 text-white shadow-lg shadow-teal-500/30 ring-2 ring-teal-400'
+                      ? 'border-[#38bdf8] bg-blue-950/90 text-white shadow-lg shadow-blue-500/30 ring-2 ring-blue-400'
                       : 'border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-700 hover:bg-slate-850'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xl">{cc.icon}</span>
-                    {isSelected && <CheckCircle2 size={18} className="text-[#00d1dc]" />}
+                    {isSelected && <CheckCircle2 size={18} className="text-[#38bdf8]" />}
                   </div>
                   <span className="font-black text-xs sm:text-sm mt-1 leading-snug">{cc.label}</span>
-                  <span className="text-[10px] text-teal-200/70 font-semibold">{cc.labelTa}</span>
+                  <span className="text-[10px] text-blue-200/70 font-semibold">{cc.labelTa}</span>
                 </button>
               );
             })}
@@ -231,9 +231,9 @@ export default function GloveTouchModeModal({
         {/* ── Section 2: Fast Operatory Procedures (Standard Fees) ── */}
         <div>
           <div className="flex items-center justify-between mb-2.5">
-            <h3 className="text-sm font-black uppercase tracking-wider text-teal-300 flex items-center gap-2">
+            <h3 className="text-sm font-black uppercase tracking-wider text-blue-300 flex items-center gap-2">
               <span>2. QUICK PROCEDURES &amp; PRICING</span>
-              <span className="rounded-lg bg-teal-500/20 px-2 py-0.5 text-xs font-black text-teal-300 font-mono">
+              <span className="rounded-lg bg-blue-500/20 px-2 py-0.5 text-xs font-black text-blue-300 font-mono">
                 Total: ₹{totalFee.toLocaleString('en-IN')}
               </span>
             </h3>
@@ -255,7 +255,7 @@ export default function GloveTouchModeModal({
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-teal-300">
+                    <span className="text-xs font-bold uppercase tracking-wider text-blue-300">
                       {proc.category}
                     </span>
                     <span className="font-mono text-sm font-black text-emerald-400">
@@ -274,7 +274,7 @@ export default function GloveTouchModeModal({
         {/* ── Section 3: 1-Tap Dental Rx Bundles ── */}
         <div>
           <div className="flex items-center justify-between mb-2.5">
-            <h3 className="text-sm font-black uppercase tracking-wider text-teal-300 flex items-center gap-2">
+            <h3 className="text-sm font-black uppercase tracking-wider text-blue-300 flex items-center gap-2">
               <span>3. INSTANT RX MEDICATION BUNDLES</span>
               <span className="text-xs text-slate-400">1-tap complete dental prescription</span>
             </h3>
@@ -290,15 +290,15 @@ export default function GloveTouchModeModal({
                   onClick={() => setSelectedRx(isSelected ? null : bundle)}
                   className={`flex flex-col rounded-2xl border-2 p-3.5 text-left transition-all active:scale-95 cursor-pointer ${
                     isSelected
-                      ? 'border-[#00d1dc] bg-teal-950/90 text-white shadow-xl shadow-teal-500/30 ring-2 ring-teal-400'
+                      ? 'border-[#38bdf8] bg-blue-950/90 text-white shadow-xl shadow-blue-500/30 ring-2 ring-blue-400'
                       : 'border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-700 hover:bg-slate-850'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="rounded-md bg-teal-500/20 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-teal-300">
+                    <span className="rounded-md bg-blue-500/20 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-blue-300">
                       {bundle.badge}
                     </span>
-                    {isSelected && <CheckCircle2 size={16} className="text-[#00d1dc]" />}
+                    {isSelected && <CheckCircle2 size={16} className="text-[#38bdf8]" />}
                   </div>
 
                   <span className="font-black text-xs sm:text-sm mt-2 text-white">
@@ -320,7 +320,7 @@ export default function GloveTouchModeModal({
       </div>
 
       {/* ── Sticky Bottom Glove Action Dock (Tactile 64px) ── */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-teal-500/40 bg-slate-950/95 p-3.5 backdrop-blur-xl">
+      <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-blue-500/40 bg-slate-950/95 p-3.5 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -342,7 +342,7 @@ export default function GloveTouchModeModal({
             <button
               type="button"
               onClick={handlePrintSlip}
-              className="flex-1 sm:flex-initial inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-teal-500/50 bg-teal-900/60 px-5 text-sm font-black text-teal-200 hover:bg-teal-900 active:scale-95 transition cursor-pointer shadow-md"
+              className="flex-1 sm:flex-initial inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-blue-500/50 bg-blue-900/60 px-5 text-sm font-black text-blue-200 hover:bg-blue-900 active:scale-95 transition cursor-pointer shadow-md"
             >
               <Printer size={18} />
               <span>Print Slip</span>
@@ -363,7 +363,7 @@ export default function GloveTouchModeModal({
                 toast.success('Chair-Side entries saved successfully to patient chart!');
                 onClose();
               }}
-              className="flex-1 sm:flex-initial inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00d1dc] via-[#009da6] to-[#044c54] px-8 text-sm font-black text-white hover:opacity-95 active:scale-95 transition cursor-pointer shadow-xl shadow-teal-500/30"
+              className="flex-1 sm:flex-initial inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#38bdf8] via-[#2563eb] to-[#0b1c3d] px-8 text-sm font-black text-white hover:opacity-95 active:scale-95 transition cursor-pointer shadow-xl shadow-blue-500/30"
             >
               <Save size={18} />
               <span>Save &amp; Finish</span>

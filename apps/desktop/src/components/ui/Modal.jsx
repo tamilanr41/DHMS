@@ -55,7 +55,7 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
     >
       <div
         ref={panelRef}
-        className={`w-full ${SIZES[size]} animate-scale-in rounded-3xl border border-white/80 bg-white/95 backdrop-blur-2xl shadow-[0_25px_60px_-15px_rgba(10,127,139,0.3)] dark:border-slate-800 dark:bg-slate-900/95`}
+        className={`w-full ${SIZES[size]} animate-scale-in rounded-3xl border border-white/80 bg-white/95 backdrop-blur-2xl shadow-[0_25px_60px_-15px_rgba(37, 99, 235,0.3)] dark:border-slate-800 dark:bg-slate-900/95`}
         role="dialog"
         aria-modal="true"
         aria-label={typeof title === 'string' ? title : 'Dialog'}

@@ -91,7 +91,7 @@ export default function FollowUpsPage() {
                 type="button"
                 onClick={() => { setStatusFilter(pill.s); setDueFilter(pill.d); }}
                 className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                  active ? 'bg-[#0a7f8b] text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                  active ? 'bg-[#2563eb] text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
                 }`}
               >
                 {pill.label}
@@ -134,7 +134,7 @@ export default function FollowUpsPage() {
                     <td className="px-4 py-3">
                       <p
                         onClick={() => navigate(`/patients/${r.patientId}`)}
-                        className="cursor-pointer font-bold text-slate-900 hover:text-[#0a7f8b] dark:text-white"
+                        className="cursor-pointer font-bold text-slate-900 hover:text-[#2563eb] dark:text-white"
                       >
                         {r.patientName}
                       </p>
@@ -181,7 +181,7 @@ export default function FollowUpsPage() {
                             <button
                               type="button"
                               onClick={() => updateStatusMutation.mutate({ id: r.id, payload: { status: 'completed' } })}
-                              className="rounded-lg bg-teal-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-teal-500 cursor-pointer"
+                              className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-blue-500 cursor-pointer"
                             >
                               Done
                             </button>

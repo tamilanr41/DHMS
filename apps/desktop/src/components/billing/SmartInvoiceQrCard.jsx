@@ -47,7 +47,7 @@ export default function SmartInvoiceQrCard({
   };
 
   return (
-    <Card noBody className="overflow-hidden border-teal-500/30 shadow-md">
+    <Card noBody className="overflow-hidden border-blue-500/30 shadow-md">
       {/* Tab Switcher */}
       <div className="flex border-b border-slate-200 bg-slate-50/80 text-xs font-bold dark:border-slate-800 dark:bg-slate-850">
         <button
@@ -55,7 +55,7 @@ export default function SmartInvoiceQrCard({
           onClick={() => setActiveTab('upi')}
           className={`flex-1 py-2.5 px-3 flex items-center justify-center gap-1.5 border-b-2 transition cursor-pointer ${
             activeTab === 'upi'
-              ? 'border-[#009da6] text-[#009da6] dark:text-teal-300 bg-white dark:bg-slate-900 font-black'
+              ? 'border-[#2563eb] text-[#2563eb] dark:text-blue-300 bg-white dark:bg-slate-900 font-black'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
           }`}
         >
@@ -71,7 +71,7 @@ export default function SmartInvoiceQrCard({
           onClick={() => setActiveTab('review')}
           className={`flex-1 py-2.5 px-3 flex items-center justify-center gap-1.5 border-b-2 transition cursor-pointer ${
             activeTab === 'review'
-              ? 'border-[#009da6] text-[#009da6] dark:text-teal-300 bg-white dark:bg-slate-900 font-black'
+              ? 'border-[#2563eb] text-[#2563eb] dark:text-blue-300 bg-white dark:bg-slate-900 font-black'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
           }`}
         >

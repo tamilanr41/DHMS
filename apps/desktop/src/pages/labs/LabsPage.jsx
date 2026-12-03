@@ -320,7 +320,7 @@ export default function LabsPage() {
       render: (r) => (
         <div>
           <span className="text-[12px] font-medium text-slate-700">{r.laboratoryName}</span>
-          <p className="text-[10.5px] font-semibold text-[#0a7f8b]">{LAB_CATEGORY_LABELS[r.labCategory] || 'Dental Lab'}</p>
+          <p className="text-[10.5px] font-semibold text-[#2563eb]">{LAB_CATEGORY_LABELS[r.labCategory] || 'Dental Lab'}</p>
         </div>
       )
     },
@@ -407,7 +407,7 @@ export default function LabsPage() {
   return (
     <div>
       {/* Doccure Dental Signature Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#009da6] via-[#0a7f8b] to-[#08636d] p-6 text-white shadow-xl mb-6">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#061229] via-[#0c2b63] to-[#0f4ec6] p-6 text-white shadow-xl mb-6">
         <div className="absolute right-0 top-0 bottom-0 flex items-center opacity-15 pointer-events-none">
           <img src={heroTooth} alt="" className="h-64 translate-x-12" />
         </div>
@@ -420,7 +420,7 @@ export default function LabsPage() {
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
               Dental Laboratory &amp; Prosthesis Tracking
             </h1>
-            <p className="max-w-xl text-xs sm:text-sm font-medium text-teal-50/90 leading-relaxed">
+            <p className="max-w-xl text-xs sm:text-sm font-medium text-blue-50/90 leading-relaxed">
               Track custom zirconia crowns, PFM bridges, complete dentures, clear aligners, and fabrication turnarounds across partner laboratories.
             </p>
           </div>
@@ -438,7 +438,7 @@ export default function LabsPage() {
                 type="button"
                 onClick={openNewOrder}
                 disabled={!labEnabled || !activeLabs.length}
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-2.5 text-xs font-black text-[#0a7f8b] shadow-lg hover:bg-teal-50 hover:shadow-xl transition cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-2.5 text-xs font-black text-[#2563eb] shadow-lg hover:bg-blue-50 hover:shadow-xl transition cursor-pointer disabled:opacity-50"
               >
                 <Plus size={16} className="stroke-[3]" />
                 New Lab Order

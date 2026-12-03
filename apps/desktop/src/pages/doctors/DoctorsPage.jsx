@@ -54,13 +54,13 @@ export default function DoctorsPage() {
               onClick={() => setSelectedDoctorId(isSelected ? null : d.id)}
               className={`cursor-pointer rounded-2xl border p-5 transition shadow-sm ${
                 isSelected
-                  ? 'border-[#0a7f8b] bg-teal-50/40 ring-2 ring-[#0a7f8b]/20 dark:bg-teal-950/30'
-                  : 'border-slate-200 bg-white hover:border-teal-300 dark:border-slate-800 dark:bg-slate-900'
+                  ? 'border-[#2563eb] bg-blue-50/40 ring-2 ring-[#2563eb]/20 dark:bg-blue-950/30'
+                  : 'border-slate-200 bg-white hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0a7f8b] to-[#14b8c8] text-white font-black shadow-sm">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#0ea5e9] text-white font-black shadow-sm">
                     <Stethoscope size={20} />
                   </span>
                   <div>
@@ -78,7 +78,7 @@ export default function DoctorsPage() {
                 </div>
                 <div>
                   <p className="text-[10px] font-bold uppercase text-slate-400">Treated</p>
-                  <p className="text-sm font-black text-[#0a7f8b]">{d.consultationsAsTreating}</p>
+                  <p className="text-sm font-black text-[#2563eb]">{d.consultationsAsTreating}</p>
                 </div>
                 <div>
                   <p className="text-[10px] font-bold uppercase text-slate-400">Patients</p>
@@ -107,7 +107,7 @@ export default function DoctorsPage() {
                 </div>
               )}
 
-              <p className="mt-3 flex items-center justify-end gap-1 text-[11px] font-bold text-[#0a7f8b]">
+              <p className="mt-3 flex items-center justify-end gap-1 text-[11px] font-bold text-[#2563eb]">
                 {isSelected ? 'Hide Consultation List' : 'View Consultations & Treatments'} <ArrowRight size={12} />
               </p>
             </div>
@@ -150,17 +150,17 @@ export default function DoctorsPage() {
                     <tr
                       key={r.id}
                       onClick={() => navigate(`/consultations/${r.id}`)}
-                      className="cursor-pointer hover:bg-teal-50/40 dark:hover:bg-slate-800/40"
+                      className="cursor-pointer hover:bg-blue-50/40 dark:hover:bg-slate-800/40"
                     >
                       <td className="px-4 py-2.5">
-                        <span className="font-mono font-bold text-[#0a7f8b]">{r.consultationNo}</span>
+                        <span className="font-mono font-bold text-[#2563eb]">{r.consultationNo}</span>
                         <span className="block text-[10.5px] text-slate-400">{formatDate(r.visitAt)}</span>
                       </td>
                       <td className="px-4 py-2.5 font-bold text-slate-900 dark:text-white">
                         {r.patientName} <span className="font-mono text-[10.5px] text-slate-400">({r.patientNo})</span>
                       </td>
                       <td className="px-4 py-2.5">
-                        <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[10.5px] font-bold text-[#0a7f8b]">
+                        <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[10.5px] font-bold text-[#2563eb]">
                           {r.roleInVisit}
                         </span>
                       </td>

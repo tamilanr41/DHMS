@@ -314,13 +314,13 @@ export default function ReportsPage() {
       {/* Main Grid: Left Catalog Navigation (280px) + Right Analytics Canvas */}
       <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-[280px_minmax(0,1fr)]">
         {/* Left Column: Report Catalog Card */}
-        <div className="h-fit space-y-2.5 rounded-3xl border border-white/80 bg-white/85 p-4 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.12)] backdrop-blur-xl xl:sticky xl:top-3">
-          <div className="flex items-center justify-between border-b border-teal-100/60 pb-2">
+        <div className="h-fit space-y-2.5 rounded-3xl border border-white/80 bg-white/85 p-4 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.12)] backdrop-blur-xl xl:sticky xl:top-3">
+          <div className="flex items-center justify-between border-b border-blue-100/60 pb-2">
             <div>
               <h3 className="text-xs font-black text-slate-900">Report Catalog</h3>
-              <p className="text-[10px] font-semibold text-[#0a7f8b]">22 Clinical &amp; Financial Reports</p>
+              <p className="text-[10px] font-semibold text-[#2563eb]">22 Clinical &amp; Financial Reports</p>
             </div>
-            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-200">
+            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-200">
               <BarChart3 size={14} />
             </span>
           </div>
@@ -332,13 +332,13 @@ export default function ReportsPage() {
               value={catalogSearch}
               onChange={(e) => setCatalogSearch(e.target.value)}
               placeholder="Search reports…"
-              className="input-base h-8.5 rounded-2xl pl-8 text-[11.5px] border-teal-100/80 focus:border-teal-500"
+              className="input-base h-8.5 rounded-2xl pl-8 text-[11.5px] border-blue-100/80 focus:border-blue-500"
               aria-label="Search reports"
             />
           </div>
 
           {/* Category Tabs */}
-          <div className="flex flex-wrap gap-1 border-b border-teal-100/60 pb-2">
+          <div className="flex flex-wrap gap-1 border-b border-blue-100/60 pb-2">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
@@ -346,7 +346,7 @@ export default function ReportsPage() {
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold transition-all ${
                   selectedCategory === cat.id
-                    ? 'bg-gradient-to-r from-[#0a7f8b] to-[#14b8c8] text-white shadow-xs'
+                    ? 'bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-white shadow-xs'
                     : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/60'
                 }`}
               >
@@ -427,7 +427,7 @@ export default function ReportsPage() {
           {!reportName ? (
             /* Welcome / Featured Showcase - Doccure Glassmorphic Card */
             <div className="space-y-4">
-              <div className="rounded-3xl border border-white/80 bg-white/85 p-6 shadow-[0_12px_30px_-14px_rgba(10,127,139,0.12)] backdrop-blur-xl">
+              <div className="rounded-3xl border border-white/80 bg-white/85 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.12)] backdrop-blur-xl">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-base font-black tracking-tight text-slate-900">
@@ -437,7 +437,7 @@ export default function ReportsPage() {
                       Choose from the catalog on the left or select a featured report below.
                     </p>
                   </div>
-                  <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-extrabold text-[#0a7f8b] border border-teal-200/80 shadow-xs">
+                  <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-extrabold text-[#2563eb] border border-blue-200/80 shadow-xs">
                     22 Available
                   </span>
                 </div>
@@ -450,13 +450,13 @@ export default function ReportsPage() {
                         key={card.name}
                         type="button"
                         onClick={() => pickReport(card.name)}
-                        className="group flex items-start gap-3 rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-left shadow-xs transition-all duration-300 hover:border-teal-400 hover:shadow-[0_10px_25px_-10px_rgba(10,127,139,0.2)] hover:-translate-y-0.5"
+                        className="group flex items-start gap-3 rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-left shadow-xs transition-all duration-300 hover:border-blue-400 hover:shadow-[0_10px_25px_-10px_rgba(37, 99, 235,0.2)] hover:-translate-y-0.5"
                       >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0a7f8b] to-[#14b8c8] text-white shadow-sm transition-transform group-hover:scale-105">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#0ea5e9] text-white shadow-sm transition-transform group-hover:scale-105">
                           <Icon size={18} />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <h4 className="truncate text-[13px] font-bold text-slate-900 group-hover:text-[#0a7f8b]">
+                          <h4 className="truncate text-[13px] font-bold text-slate-900 group-hover:text-[#2563eb]">
                             {card.title}
                           </h4>
                           <p className="line-clamp-2 text-[11px] text-slate-500 leading-snug mt-0.5">

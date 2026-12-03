@@ -155,13 +155,13 @@ export function VoiceIntakeModal({ open, onClose, onApply }) {
       }
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/70 p-4 dark:border-teal-900 dark:bg-teal-950/40">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900 dark:bg-blue-950/40">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={toggleMic}
               className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-lg transition cursor-pointer ${
-                listening ? 'bg-rose-600 animate-pulse' : 'bg-[#0a7f8b] hover:bg-[#086770]'
+                listening ? 'bg-rose-600 animate-pulse' : 'bg-[#2563eb] hover:bg-[#086770]'
               }`}
             >
               {listening ? <MicOff size={22} /> : <Mic size={22} />}
@@ -180,14 +180,14 @@ export function VoiceIntakeModal({ open, onClose, onApply }) {
             <button
               type="button"
               onClick={() => setLang('en-IN')}
-              className={`rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer ${lang === 'en-IN' ? 'bg-[#0a7f8b] text-white' : 'text-slate-600 dark:text-slate-300'}`}
+              className={`rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer ${lang === 'en-IN' ? 'bg-[#2563eb] text-white' : 'text-slate-600 dark:text-slate-300'}`}
             >
               English / Tanglish
             </button>
             <button
               type="button"
               onClick={() => setLang('ta-IN')}
-              className={`rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer ${lang === 'ta-IN' ? 'bg-[#0a7f8b] text-white' : 'text-slate-600 dark:text-slate-300'}`}
+              className={`rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer ${lang === 'ta-IN' ? 'bg-[#2563eb] text-white' : 'text-slate-600 dark:text-slate-300'}`}
             >
               தமிழ் (Tamil)
             </button>
@@ -209,7 +209,7 @@ export function VoiceIntakeModal({ open, onClose, onApply }) {
         />
 
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950 space-y-3">
-          <p className="text-[11px] font-black uppercase tracking-wider text-teal-700 dark:text-teal-400">
+          <p className="text-[11px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-400">
             Extracted Details — Receptionist Verification Required
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -392,12 +392,12 @@ export function CardScannerModal({ open, onClose, onApply }) {
               </div>
             )}
           </div>
-          {ocrStatus && <p className="text-xs font-semibold text-teal-700 dark:text-teal-400">{ocrStatus}</p>}
+          {ocrStatus && <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">{ocrStatus}</p>}
         </div>
 
         {/* Right: Extracted Fields Verification */}
         <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <span className="text-xs font-black uppercase tracking-wider text-teal-700 dark:text-teal-400">
+          <span className="text-xs font-black uppercase tracking-wider text-blue-700 dark:text-blue-400">
             2. Verify Extracted Details
           </span>
           <Input

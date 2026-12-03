@@ -3,7 +3,7 @@ import { STATUS_META, humanize } from '../../utils/format.js';
 const TONES = {
   neutral: { cls: 'bg-slate-100 text-slate-700 border-slate-200/80', dot: 'bg-slate-400' },
   info: { cls: 'bg-sky-50 text-sky-700 border-sky-200/80', dot: 'bg-sky-500' },
-  accent: { cls: 'bg-teal-50 text-teal-800 border-teal-200/80', dot: 'bg-teal-500' },
+  accent: { cls: 'bg-blue-50 text-blue-800 border-blue-200/80', dot: 'bg-blue-500' },
   success: { cls: 'bg-emerald-50 text-emerald-700 border-emerald-200/80', dot: 'bg-emerald-500' },
   warn: { cls: 'bg-amber-50 text-amber-800 border-amber-200/80', dot: 'bg-amber-500' },
   danger: { cls: 'bg-rose-50 text-rose-700 border-rose-200/80', dot: 'bg-rose-500' },

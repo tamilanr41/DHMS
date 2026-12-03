@@ -134,7 +134,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
           return (
             <div key={group.title} className={groupIndex === 0 ? '' : 'mt-5'}>
               {!collapsed || mobileOpen ? (
-                <p className="px-3 pb-2 text-[10.5px] font-bold uppercase tracking-[0.1em] text-sky-300/45">
+                <p className="px-3 pb-2 text-[10.5px] font-bold uppercase tracking-[0.1em] text-sky-200/80">
                   {group.title}
                 </p>
               ) : groupIndex > 0 ? (
@@ -154,7 +154,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                       } ${
                         isActive
                           ? 'glow-pill-blue text-white font-bold'
-                          : 'text-slate-300/85 hover:bg-white/[0.08] hover:text-white'
+                          : 'text-slate-100 hover:bg-white/[0.1] hover:text-white'
                       }`
                     }
                   >
@@ -166,7 +166,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
                           className={
                             isActive
                               ? 'text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]'
-                              : 'text-sky-200/65 transition-colors group-hover:text-sky-300'
+                              : 'text-sky-200/90 transition-colors group-hover:text-white'
                           }
                         />
                         {(!collapsed || mobileOpen) && (

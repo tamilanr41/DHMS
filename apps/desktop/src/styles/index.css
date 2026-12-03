@@ -133,15 +133,15 @@
   }
 
   .card-base {
-    @apply rounded-3xl border border-white/90 bg-white/85 backdrop-blur-xl dark:border-slate-800/90 dark:bg-slate-900/85;
+    @apply rounded-3xl border border-blue-100/90 bg-white dark:border-slate-800/90 dark:bg-slate-900/90;
     box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.9) inset,
-      0 12px 32px -12px rgba(37, 99, 235, 0.15),
-      0 4px 12px -4px rgba(15, 23, 42, 0.04);
+      0 1px 0 rgba(255, 255, 255, 0.95) inset,
+      0 10px 30px -12px rgba(37, 99, 235, 0.14),
+      0 4px 12px -4px rgba(15, 23, 42, 0.05);
   }
 
   .card-interactive {
-    @apply card-base transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_22px_46px_-14px_rgba(37,99,235,0.28)];
+    @apply card-base transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_22px_46px_-14px_rgba(37,99,235,0.26)];
   }
 
   .card-signature {
@@ -201,11 +201,11 @@
   }
 
   .table-head {
-    @apply bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500;
+    @apply bg-slate-50 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600;
   }
 
   .table-cell {
-    @apply border-t border-line px-4 py-3 text-[13px] text-ink;
+    @apply border-t border-line px-4 py-3 text-[13px] text-slate-800;
   }
 
   .link {
@@ -340,6 +340,11 @@ input[type='radio'] {
 @keyframes float-y { 0%,100%{ transform: translateY(0px); } 50%{ transform: translateY(-10px); } }
 @keyframes sheen-move { 0%{ left:-30%; } 100%{ left:130%; } }
 
+/* Light mode crisp readability: prevent washed-out pale slate text on icy-blue surfaces */
+html:not(.dark) .text-slate-400 { color: #475569 !important; }
+html:not(.dark) .text-slate-500 { color: #334155 !important; }
+html:not(.dark) .text-slate-600 { color: #1e293b !important; }
+
 /* Dark mode - keep basic support */
 html.dark { color-scheme: dark; }
 html.dark body { background-color: #0b1220 !important; color: #e5e7eb !important; }
@@ -363,22 +368,19 @@ html.dark .table-cell { border-color: #1f2937 !important; color: #e5e7eb !import
 .sidebar-glow {
   background-color: #061229;
   background-image:
-    radial-gradient(circle at 18% 8%, rgba(56, 189, 248, 0.2), transparent 36%),
-    linear-gradient(180deg, rgba(6, 18, 41, 0.9) 0%, rgba(9, 24, 54, 0.78) 55%, rgba(5, 15, 36, 0.88) 100%),
-    url('../assets/backgrounds/sidebar-wave-bg.jpg');
-  background-size: cover;
-  background-position: center bottom;
+    radial-gradient(circle at 22% 10%, rgba(56, 189, 248, 0.24), transparent 38%),
+    radial-gradient(circle at 85% 90%, rgba(37, 99, 235, 0.26), transparent 44%),
+    linear-gradient(180deg, #061229 0%, #091836 55%, #050f24 100%);
   box-shadow: 8px 0 36px -12px rgba(6, 18, 41, 0.65);
 }
 
 .glow-sapphire {
   background-color: #061229;
   background-image:
-    radial-gradient(circle at 72% 42%, rgba(56, 189, 248, 0.25), transparent 46%),
-    linear-gradient(115deg, rgba(6, 18, 41, 0.9) 0%, rgba(10, 37, 88, 0.78) 52%, rgba(15, 78, 198, 0.52) 100%),
-    url('../assets/backgrounds/tooth-dots-wave.jpg');
+    linear-gradient(110deg, rgba(6, 18, 41, 0.92) 0%, rgba(10, 37, 88, 0.72) 52%, rgba(15, 78, 198, 0.4) 100%),
+    url('../assets/backgrounds/clinic-banner-hd.jpg');
   background-size: cover;
-  background-position: center;
+  background-position: right center;
   box-shadow:
     0 24px 55px -20px rgba(15, 78, 198, 0.65),
     0 0 35px -8px rgba(56, 189, 248, 0.28);
@@ -395,8 +397,8 @@ html.dark .table-cell { border-color: #1f2937 !important; color: #e5e7eb !import
   border-radius: 1.5rem;
   background-color: #061229;
   background-image:
-    linear-gradient(108deg, rgba(6, 18, 41, 0.92) 0%, rgba(10, 37, 88, 0.74) 48%, rgba(15, 78, 198, 0.42) 100%),
-    url('../assets/backgrounds/hero-tooth-cyan.jpg');
+    linear-gradient(108deg, rgba(6, 18, 41, 0.9) 0%, rgba(10, 37, 88, 0.58) 48%, rgba(15, 78, 198, 0.22) 100%),
+    url('../assets/backgrounds/hero-sapphire-hd.jpg');
   background-size: cover;
   background-position: right center;
   padding: 1.75rem;
@@ -541,9 +543,9 @@ html.dark .btn-header:hover {
   background-color: #07142b;
   background-image:
     linear-gradient(135deg, rgba(7, 20, 43, 0.88) 0%, rgba(17, 68, 168, 0.62) 100%),
-    url('../assets/backgrounds/hex-tooth-wave.jpg');
+    url('../assets/backgrounds/implant-wave-hd.jpg');
   background-size: cover;
-  background-position: center;
+  background-position: right center;
   padding: 1.125rem;
   color: #ffffff;
   border: 1px solid rgba(56, 189, 248, 0.28);
@@ -552,67 +554,29 @@ html.dark .btn-header:hover {
   overflow: hidden;
 }
 
-/* Extracted ZhanX Sapphire Background Image Classes */
-.bg-zhanx-hallway {
-  background-color: #061229 !important;
-  background-image: linear-gradient(105deg, rgba(6, 18, 41, 0.9) 0%, rgba(12, 43, 99, 0.72) 55%, rgba(15, 78, 198, 0.5) 100%), url('../assets/backgrounds/clinic-hallway-tooth.jpg') !important;
-  background-size: cover !important;
-  background-position: center !important;
-}
-
-.bg-zhanx-chair {
-  background-color: #061229 !important;
-  background-image: linear-gradient(105deg, rgba(6, 18, 41, 0.9) 0%, rgba(12, 43, 99, 0.72) 55%, rgba(15, 78, 198, 0.48) 100%), url('../assets/backgrounds/clinic-chair-glow.jpg') !important;
-  background-size: cover !important;
-  background-position: center !important;
-}
-
+/* Crisp High-Resolution ZhanX Sapphire Background Image Classes */
+.bg-zhanx-hallway,
+.bg-zhanx-chair,
 .bg-zhanx-mirror {
   background-color: #061229 !important;
-  background-image: linear-gradient(105deg, rgba(6, 18, 41, 0.9) 0%, rgba(12, 43, 99, 0.72) 55%, rgba(15, 78, 198, 0.5) 100%), url('../assets/backgrounds/dental-mirror-bg.jpg') !important;
-  background-size: cover !important;
-  background-position: center !important;
-}
-
-.bg-zhanx-wireframe {
-  background-color: #061229 !important;
-  background-image: linear-gradient(105deg, rgba(6, 18, 41, 0.9) 0%, rgba(12, 43, 99, 0.72) 55%, rgba(15, 78, 198, 0.48) 100%), url('../assets/backgrounds/wireframe-tooth.jpg') !important;
+  background-image: linear-gradient(105deg, rgba(6, 18, 41, 0.94) 0%, rgba(12, 43, 99, 0.76) 55%, rgba(15, 78, 198, 0.42) 100%), url('../assets/backgrounds/clinic-banner-hd.jpg') !important;
   background-size: cover !important;
   background-position: right center !important;
 }
 
-.bg-zhanx-implant {
-  background-color: #061229 !important;
-  background-image: linear-gradient(105deg, rgba(6, 18, 41, 0.9) 0%, rgba(12, 43, 99, 0.72) 55%, rgba(15, 78, 198, 0.5) 100%), url('../assets/backgrounds/implant-tooth-glow.jpg') !important;
-  background-size: cover !important;
-  background-position: center !important;
-}
-
-.bg-zhanx-glass-tooth {
-  background-color: #061229 !important;
-  background-image: linear-gradient(105deg, rgba(6, 18, 41, 0.9) 0%, rgba(12, 43, 99, 0.72) 55%, rgba(15, 78, 198, 0.48) 100%), url('../assets/backgrounds/glass-tooth-wave.jpg') !important;
-  background-size: cover !important;
-  background-position: right center !important;
-}
-
-.bg-zhanx-ribbon {
-  background-color: #061229 !important;
-  background-image: linear-gradient(105deg, rgba(6, 18, 41, 0.88) 0%, rgba(12, 43, 99, 0.7) 55%, rgba(15, 78, 198, 0.48) 100%), url('../assets/backgrounds/ribbon-wave-bg.jpg') !important;
-  background-size: cover !important;
-  background-position: center !important;
-}
-
+.bg-zhanx-wireframe,
+.bg-zhanx-implant,
+.bg-zhanx-glass-tooth,
+.bg-zhanx-ribbon,
 .bg-zhanx-dna {
   background-color: #061229 !important;
-  background-image: linear-gradient(105deg, rgba(6, 18, 41, 0.9) 0%, rgba(12, 43, 99, 0.72) 55%, rgba(15, 78, 198, 0.5) 100%), url('../assets/backgrounds/dna-tooth-bg.jpg') !important;
+  background-image: linear-gradient(105deg, rgba(6, 18, 41, 0.94) 0%, rgba(12, 43, 99, 0.76) 55%, rgba(15, 78, 198, 0.42) 100%), url('../assets/backgrounds/implant-wave-hd.jpg') !important;
   background-size: cover !important;
-  background-position: center !important;
+  background-position: right center !important;
 }
 
 .bg-zhanx-light-medical {
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(239, 246, 255, 0.75)), url('../assets/backgrounds/light-medical-tooth.jpg') !important;
-  background-size: cover !important;
-  background-position: right center !important;
+  background: linear-gradient(135deg, #ffffff 0%, #f0f6ff 100%) !important;
 }
 
 @keyframes floatDoccure {

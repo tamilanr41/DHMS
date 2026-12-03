@@ -469,7 +469,7 @@ export default function DashboardPage() {
       {/* ── ROW 1 (Screenshot 1 Top): Today's Appointments & AI Insights ── */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Today's Appointments (8 cols) - 100% Real Live Appointments */}
-        <div className="lg:col-span-8 rounded-3xl border border-white/80 bg-white/80 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="lg:col-span-8 rounded-3xl border border-blue-100/90 bg-white p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.16)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Today's Appointments</h2>
@@ -618,7 +618,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Right: AI Insights (4 cols) - Live from DB stats */}
-        <div className="lg:col-span-4 rounded-3xl border border-white/80 bg-gradient-to-br from-indigo-50/70 via-white to-purple-50/50 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900">
+        <div className="lg:col-span-4 rounded-3xl border border-blue-100/90 bg-gradient-to-br from-indigo-50/80 via-white to-blue-50/70 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.16)] dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900">
           <div className="flex items-center justify-between">
             <div>
               <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-purple-700">Live AI Engine</span>
@@ -694,7 +694,7 @@ export default function DashboardPage() {
       {/* ── ROW 2 (Screenshot 1 Middle): Appointment Stats & Queue + Health Score ── */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Appointment Statistics (8 cols) */}
-        <div className="lg:col-span-8 rounded-3xl border border-white/80 bg-white/80 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="lg:col-span-8 rounded-3xl border border-blue-100/90 bg-white p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.16)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Appointment Statistics</h2>
@@ -837,7 +837,7 @@ export default function DashboardPage() {
         {/* Right: Today's Patient Queue & Clinic Health Score (4 cols) */}
         <div className="lg:col-span-4 space-y-6">
           {/* Today's Patient Queue - 100% Real Live Queue */}
-          <div className="rounded-3xl border border-white/80 bg-white/80 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+          <div className="rounded-3xl border border-blue-100/90 bg-white p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.16)] dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
               <div>
                 <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Today's Patient Queue</h2>
@@ -912,7 +912,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Clinic Health Score */}
-          <div className="rounded-3xl border border-white/80 bg-white/80 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+          <div className="rounded-3xl border border-blue-100/90 bg-white p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.16)] dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Clinic Health Score</h2>
               <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-600">
@@ -958,7 +958,7 @@ export default function DashboardPage() {
       {/* ── ROW 3 (Screenshot 1 Bottom): Revenue Trend & Treatment Breakdown ── */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Revenue Trend (8 cols) - 100% Real PostgreSQL Ledger */}
-        <div className="lg:col-span-8 rounded-3xl border border-white/80 bg-white/80 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="lg:col-span-8 rounded-3xl border border-blue-100/90 bg-white p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.16)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Revenue Trend</h2>
@@ -1021,7 +1021,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Right: Treatment Breakdown (4 cols) - Live from DB */}
-        <div className="lg:col-span-4 rounded-3xl border border-white/80 bg-white/80 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="lg:col-span-4 rounded-3xl border border-blue-100/90 bg-white p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.16)] dark:border-slate-800 dark:bg-slate-900">
           <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
             <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Treatment Breakdown</h2>
             <p className="text-xs text-slate-400">Share of procedures performed</p>
@@ -1121,7 +1121,7 @@ export default function DashboardPage() {
       {/* ── ROW 5 (Screenshot 2 Bottom): Upcoming Appointments & Recent Transactions ── */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Upcoming Appointments & Prep Checklist (5 cols) - 100% Real Live Appointments */}
-        <div className="lg:col-span-5 rounded-3xl border border-white/80 bg-white/80 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="lg:col-span-5 rounded-3xl border border-blue-100/90 bg-white p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.16)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Upcoming Appointments</h2>
@@ -1211,7 +1211,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Right: Recent Transactions (7 cols) - 100% Real Live PostgreSQL Payments */}
-        <div className="lg:col-span-7 rounded-3xl border border-white/80 bg-white/80 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="lg:col-span-7 rounded-3xl border border-blue-100/90 bg-white p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.16)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Recent Transactions</h2>

@@ -4,8 +4,6 @@ import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 import SubscriptionWarningBanner from '../components/SubscriptionWarningBanner.jsx';
 import ZhaDentalAiBot from '../components/ai/ZhaDentalAiBot.jsx';
-import contentWaveBg from '../assets/backgrounds/light-content-wave.jpg';
-import medicalPatternBg from '../assets/backgrounds/light-medical-pattern.jpg';
 
 const STORAGE_KEY = 'zhanx.sidebarCollapsed';
 
@@ -49,20 +47,24 @@ export default function AppLayout({ children }) {
   }, [mobileOpen]);
 
   return (
-    <div className="relative min-h-screen max-w-[100vw] overflow-x-hidden bg-[#eef4ff] font-sans text-slate-800 transition-colors dark:bg-[#060d1c] dark:text-slate-100">
-      {/* Light Wave & Medical Pattern Background Canvas */}
-      <img
-        src={contentWaveBg}
-        alt=""
+    <div className="relative min-h-screen max-w-[100vw] overflow-x-hidden bg-gradient-to-br from-[#f5f9ff] via-[#eef4ff] to-[#e6f0ff] font-sans text-slate-900 transition-colors dark:bg-[#060d1c] dark:text-slate-100">
+      {/* Crisp Vector SVG Silk Wave Backdrop (infinite DPI sharpness, zero raster blur) */}
+      <svg
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-55 dark:opacity-10"
-      />
-      <img
-        src={medicalPatternBg}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-20 mix-blend-multiply dark:opacity-5 dark:mix-blend-screen"
-      />
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="none"
+        className="pointer-events-none fixed inset-0 h-full w-full opacity-70 dark:opacity-15"
+      >
+        <defs>
+          <linearGradient id="zhanx-canvas-wave" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#dbeafe" stopOpacity="0.55" />
+            <stop offset="50%" stopColor="#bfdbfe" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#bae6fd" stopOpacity="0.5" />
+          </linearGradient>
+        </defs>
+        <path d="M0,620 C360,480 720,760 1440,520 L1440,900 L0,900 Z" fill="url(#zhanx-canvas-wave)" />
+        <path d="M0,740 C440,640 980,820 1440,680 L1440,900 L0,900 Z" fill="#dbeafe" fillOpacity="0.4" />
+      </svg>
       {/* Luminous Full-Glow Ambient Aura Layers */}
       <div
         aria-hidden="true"

@@ -29,7 +29,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import Logo from '../../components/ui/Logo.jsx';
 import ZhaWaterLoader from '../../components/ui/ZhaWaterLoader.jsx';
 import heroTooth from '../../assets/dental/hero-tooth.svg';
-import loginBgImg from '../../assets/backgrounds/hero-tooth-wave.jpg';
+import loginBgImg from '../../assets/backgrounds/hero-sapphire-hd.jpg';
 import splashBgImg from '../../assets/backgrounds/splash-bg.jpg';
 
 const schema = z.object({
@@ -266,9 +266,9 @@ export default function LoginPage() {
         className="pointer-events-none fixed inset-0 h-full w-full object-cover"
       />
 
-      {/* Warm clinical overlays — deep evergreen with a coral horizon */}
+      {/* Crisp Midnight Sapphire Overlays for high contrast */}
       <div
-        className="pointer-events-none fixed inset-0 bg-gradient-to-r from-[#0b1220]/95 via-[#0f172a]/80 to-[#0b1220]/45"
+        className="pointer-events-none fixed inset-0 bg-gradient-to-r from-[#050f24]/92 via-[#091836]/75 to-[#061229]/65"
         aria-hidden="true"
       />
       <div
@@ -368,17 +368,17 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Form Card (Glassmorphic Transparent) */}
-          <div className="relative rounded-2xl border border-white/20 bg-white/[0.08] backdrop-blur-2xl p-6 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7)] sm:p-8">
+          {/* Form Card (Crisp High-Contrast Sapphire Glass) */}
+          <div className="relative rounded-2xl border border-sky-300/30 bg-[#061229]/85 backdrop-blur-2xl p-6 shadow-[0_24px_64px_-12px_rgba(15,78,198,0.55)] sm:p-8">
             <div className="mb-6">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-accent-300">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-sky-300">
                 Secure staff access
               </p>
               <h2 className="text-[27px] font-bold tracking-tight text-white">
                 Welcome back
               </h2>
-              <p className="mt-1.5 text-[13.5px] text-white/70">
-                Sign in to your ZhanX HospitalOS account
+              <p className="mt-1.5 text-[13.5px] text-slate-200">
+                Sign in to your ZhanX DentalCare account
               </p>
             </div>
 
@@ -387,13 +387,13 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="username"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-white/85"
+                  className="mb-1.5 block text-[12.5px] font-semibold text-white"
                 >
                   Username
                 </label>
-                <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-sky-400 focus-within:bg-white/15">
                   <User
-                    className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50"
+                    className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200"
                     strokeWidth={1.8}
                     aria-hidden="true"
                   />
@@ -403,7 +403,7 @@ export default function LoginPage() {
                     autoComplete="username"
                     autoFocus
                     placeholder="Enter your username"
-                    className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-white/40 outline-none focus:border-0 focus:outline-none focus:ring-0 shadow-none"
+                    className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-slate-300/75 outline-none focus:border-0 focus:outline-none focus:ring-0 shadow-none"
                     {...register('username')}
                   />
                 </div>
@@ -416,13 +416,13 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-white/85"
+                  className="mb-1.5 block text-[12.5px] font-semibold text-white"
                 >
                   Password
                 </label>
-                <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-sky-400 focus-within:bg-white/15">
                   <Lock
-                    className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50"
+                    className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200"
                     strokeWidth={1.8}
                     aria-hidden="true"
                   />
@@ -431,7 +431,7 @@ export default function LoginPage() {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     placeholder="Enter your password"
-                    className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-white/40 outline-none focus:border-0 focus:outline-none focus:ring-0 shadow-none"
+                    className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-slate-300/75 outline-none focus:border-0 focus:outline-none focus:ring-0 shadow-none"
                     {...register('password')}
                   />
                   <button

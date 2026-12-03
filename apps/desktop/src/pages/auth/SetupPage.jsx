@@ -22,7 +22,7 @@ import { useAuth } from '../../services/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import Logo from '../../components/ui/Logo.jsx';
 import heroTooth from '../../assets/dental/hero-tooth.svg';
-import setupBgImg from '../../assets/backgrounds/clinic-chair-glow.jpg';
+import setupBgImg from '../../assets/backgrounds/clinic-banner-hd.jpg';
 
 const schema = z
   .object({
@@ -126,9 +126,9 @@ export default function SetupPage({ status }) {
         className="pointer-events-none fixed inset-0 h-full w-full object-cover"
       />
 
-      {/* Warm clinical overlays */}
+      {/* Crisp Sapphire overlays */}
       <div
-        className="pointer-events-none fixed inset-0 bg-gradient-to-r from-[#0b1220]/95 via-[#0f172a]/80 to-[#0b1220]/50"
+        className="pointer-events-none fixed inset-0 bg-gradient-to-r from-[#050f24]/92 via-[#091836]/75 to-[#061229]/65"
         aria-hidden="true"
       />
       <div
@@ -196,14 +196,14 @@ export default function SetupPage({ status }) {
                   <span className="block text-[13px] font-semibold text-white">
                     {item.title}
                   </span>
-                  <span className="block text-[11.5px] text-white/65">{item.sub}</span>
+                  <span className="block text-[11.5px] text-slate-200">{item.sub}</span>
                 </span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="relative flex items-center justify-between text-[12px] text-white/55">
+        <div className="relative flex items-center justify-between text-[12px] text-slate-300">
           <span>
             Version {HOSPITAL.version} · {HOSPITAL.campus}
           </span>
@@ -221,14 +221,14 @@ export default function SetupPage({ status }) {
               <p className="font-display text-[15px] font-bold tracking-wide text-white">
                 ZHANX <span className="text-accent-300">DENTAL</span>
               </p>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/65">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-slate-200">
                 {HOSPITAL.systemName}
               </p>
             </div>
           </div>
 
           {/* Form Card (Glassmorphic Transparent) */}
-          <div className="relative rounded-2xl border border-white/20 bg-white/[0.08] backdrop-blur-2xl p-6 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7)] sm:p-8">
+          <div className="relative rounded-2xl border border-sky-300/30 bg-[#061229]/88 backdrop-blur-2xl p-6 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7)] sm:p-8">
             {done ? (
               <div className="py-6 text-center space-y-4">
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400 shadow-xl">
@@ -238,7 +238,7 @@ export default function SetupPage({ status }) {
                   <h2 className="text-[25px] font-bold tracking-tight text-white">
                     Administrator Configured!
                   </h2>
-                  <p className="mt-1 text-[13px] text-white/70">
+                  <p className="mt-1 text-[13px] text-slate-200">
                     Clinic account for <strong className="text-accent-300">{createdUser?.fullName || 'Chief Doctor'}</strong> has been created.
                   </p>
                 </div>
@@ -263,7 +263,7 @@ export default function SetupPage({ status }) {
                   <h2 className="text-[26px] font-bold tracking-tight text-white">
                     Create Clinic Administrator
                   </h2>
-                  <p className="mt-1 text-[13px] text-white/70">
+                  <p className="mt-1 text-[13px] text-slate-200">
                     Workspace for <strong className="text-accent-300">"{clinicName}"</strong> is active. Set up your login credentials.
                   </p>
                 </div>
@@ -271,15 +271,15 @@ export default function SetupPage({ status }) {
                 <form onSubmit={handleSubmit(submit)} className="space-y-4" noValidate>
                   {/* Full Name */}
                   <div>
-                    <label className="mb-1.5 block text-[12.5px] font-semibold text-white/85">
+                    <label className="mb-1.5 block text-[12.5px] font-semibold text-white">
                       Full Name (Doctor / Lead Clinician) *
                     </label>
-                    <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
-                      <User className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50" strokeWidth={1.8} />
+                    <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                      <User className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200" strokeWidth={1.8} />
                       <input
                         required
                         placeholder="Dr. Rajesh MDS"
-                        className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-white/40 outline-none focus:ring-0 shadow-none"
+                        className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-slate-300/80 outline-none focus:ring-0 shadow-none"
                         {...register('fullName')}
                       />
                     </div>
@@ -288,16 +288,16 @@ export default function SetupPage({ status }) {
 
                   {/* Username */}
                   <div>
-                    <label className="mb-1.5 block text-[12.5px] font-semibold text-white/85">
+                    <label className="mb-1.5 block text-[12.5px] font-semibold text-white">
                       Admin Username *
                     </label>
-                    <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
-                      <User className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50" strokeWidth={1.8} />
+                    <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                      <User className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200" strokeWidth={1.8} />
                       <input
                         required
                         autoComplete="username"
                         placeholder="e.g. dr.rajesh or admin"
-                        className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-white/40 outline-none focus:ring-0 shadow-none font-mono"
+                        className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-slate-300/80 outline-none focus:ring-0 shadow-none font-mono"
                         {...register('username')}
                       />
                     </div>
@@ -306,11 +306,11 @@ export default function SetupPage({ status }) {
 
                   {/* Role */}
                   <div>
-                    <label className="mb-1.5 block text-[12.5px] font-semibold text-white/85">
+                    <label className="mb-1.5 block text-[12.5px] font-semibold text-white">
                       Staff Role *
                     </label>
-                    <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
-                      <ShieldCheck className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50" strokeWidth={1.8} />
+                    <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                      <ShieldCheck className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200" strokeWidth={1.8} />
                       <select
                         className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[13.5px] font-semibold text-accent-300 outline-none cursor-pointer [&>option]:bg-slate-900 [&>option]:text-white"
                         {...register('roleCode')}
@@ -324,23 +324,23 @@ export default function SetupPage({ status }) {
 
                   {/* Password */}
                   <div>
-                    <label className="mb-1.5 block text-[12.5px] font-semibold text-white/85">
+                    <label className="mb-1.5 block text-[12.5px] font-semibold text-white">
                       Password *
                     </label>
-                    <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
-                      <Lock className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50" strokeWidth={1.8} />
+                    <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                      <Lock className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200" strokeWidth={1.8} />
                       <input
                         type={showPassword ? 'text' : 'password'}
                         required
                         autoComplete="new-password"
                         placeholder="At least 8 characters"
-                        className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-white/40 outline-none focus:ring-0 shadow-none"
+                        className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-slate-300/80 outline-none focus:ring-0 shadow-none"
                         {...register('password')}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
-                        className="mr-2.5 flex items-center p-1 text-white/50 transition hover:text-white cursor-pointer"
+                        className="mr-2.5 flex items-center p-1 text-sky-200 transition hover:text-white cursor-pointer"
                       >
                         {showPassword ? <EyeOff className="h-[17px] w-[17px]" /> : <Eye className="h-[17px] w-[17px]" />}
                       </button>
@@ -350,17 +350,17 @@ export default function SetupPage({ status }) {
 
                   {/* Confirm Password */}
                   <div>
-                    <label className="mb-1.5 block text-[12.5px] font-semibold text-white/85">
+                    <label className="mb-1.5 block text-[12.5px] font-semibold text-white">
                       Confirm Password *
                     </label>
-                    <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
-                      <Lock className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50" strokeWidth={1.8} />
+                    <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                      <Lock className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200" strokeWidth={1.8} />
                       <input
                         type={showPassword ? 'text' : 'password'}
                         required
                         autoComplete="new-password"
                         placeholder="Repeat password"
-                        className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-white/40 outline-none focus:ring-0 shadow-none"
+                        className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-slate-300/80 outline-none focus:ring-0 shadow-none"
                         {...register('confirmPassword')}
                       />
                     </div>

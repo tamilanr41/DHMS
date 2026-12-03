@@ -28,6 +28,7 @@ import { useToast } from './ui/Toast.jsx';
 import Logo from './ui/Logo.jsx';
 import { getClientDeviceFingerprint, getClientDeviceInfo } from '../services/deviceFingerprint.js';
 import heroTooth from '../assets/dental/hero-tooth.svg';
+import portalBgImg from '../assets/backgrounds/clinic-banner-hd.jpg';
 
 const MODULE_OPTIONS = [
   { id: 'appointments', label: 'Appointments & Queue', desc: 'Calendar & lounge triage' },
@@ -222,15 +223,15 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
     <main className="relative flex min-h-screen min-h-[100dvh] overflow-y-auto bg-[#0b1220] text-white font-sans selection:bg-blue-500 selection:text-white">
       {/* Background Image */}
       <img
-        src="/bg_img.png"
+        src={portalBgImg}
         alt=""
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 h-full w-full object-cover"
       />
 
-      {/* Warm clinical overlays */}
+      {/* Crisp Midnight Sapphire overlays */}
       <div
-        className="pointer-events-none fixed inset-0 bg-gradient-to-r from-[#0b1220]/95 via-[#0f172a]/80 to-[#0b1220]/50"
+        className="pointer-events-none fixed inset-0 bg-gradient-to-r from-[#050f24]/92 via-[#091836]/75 to-[#061229]/65"
         aria-hidden="true"
       />
       <div
@@ -299,14 +300,14 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                   <span className="block text-[13px] font-semibold text-white">
                     {item.title}
                   </span>
-                  <span className="block text-[11.5px] text-white/65">{item.sub}</span>
+                  <span className="block text-[11.5px] text-slate-200">{item.sub}</span>
                 </span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="relative flex items-center justify-between text-[12px] text-white/55">
+        <div className="relative flex items-center justify-between text-[12px] text-slate-300">
           <span>
             Version {HOSPITAL.version} · {HOSPITAL.campus}
           </span>
@@ -324,14 +325,14 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
               <p className="font-display text-[15px] font-bold tracking-wide text-white">
                 ZHANX <span className="text-accent-300">DENTAL</span>
               </p>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/65">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-slate-200">
                 {HOSPITAL.systemName}
               </p>
             </div>
           </div>
 
           {/* Glassmorphic Card */}
-          <div className="relative rounded-2xl border border-white/20 bg-white/[0.08] backdrop-blur-2xl p-6 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7)] sm:p-8">
+          <div className="relative rounded-2xl border border-sky-300/30 bg-[#061229]/88 backdrop-blur-2xl p-6 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7)] sm:p-8">
             {/* ================================================================ */}
             {/* CASE A: UNREGISTERED -> REGISTER OR CONNECT DEVICE VIA CODE       */}
             {/* ================================================================ */}
@@ -345,7 +346,7 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                     className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
                       viewMode === 'register'
                         ? 'bg-gradient-to-r from-accent-400 to-brand-400 text-white shadow-md'
-                        : 'text-white/70 hover:text-white'
+                        : 'text-slate-200 hover:text-white'
                     }`}
                   >
                     <Building2 size={14} />
@@ -357,7 +358,7 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                     className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
                       viewMode === 'connect'
                         ? 'bg-gradient-to-r from-accent-400 to-brand-400 text-white shadow-md'
-                        : 'text-white/70 hover:text-white'
+                        : 'text-slate-200 hover:text-white'
                     }`}
                   >
                     <Laptop size={14} />
@@ -375,7 +376,7 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                       <h2 className="text-[25px] font-bold tracking-tight text-white">
                         Register Your Dental Practice
                       </h2>
-                      <p className="mt-1 text-[13px] text-white/70">
+                      <p className="mt-1 text-[13px] text-slate-200">
                         Initialize your main clinic account to request access and obtain your Clinic Code
                       </p>
                     </div>
@@ -383,17 +384,17 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                     <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-left text-xs" noValidate>
                       {/* Clinic Name */}
                       <div>
-                        <label className="mb-1 block text-[12px] font-semibold text-white/85">
+                        <label className="mb-1 block text-[12px] font-semibold text-white">
                           Clinic Name *
                         </label>
-                        <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
-                          <Building2 className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50" strokeWidth={1.8} />
+                        <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                          <Building2 className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200" strokeWidth={1.8} />
                           <input
                             required
                             value={registerForm.clinicName}
                             onChange={(e) => setRegisterForm({ ...registerForm, clinicName: e.target.value })}
                             placeholder="e.g. Apex Multispeciality Dental Hospital"
-                            className="w-full flex-1 border-0 bg-transparent px-2.5 py-2.5 text-[13.5px] text-white placeholder:text-white/40 outline-none focus:ring-0 shadow-none"
+                            className="w-full flex-1 border-0 bg-transparent px-2.5 py-2.5 text-[13.5px] text-white placeholder:text-slate-300/80 outline-none focus:ring-0 shadow-none"
                           />
                         </div>
                       </div>
@@ -401,33 +402,33 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                       {/* Doctor & Mobile */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="mb-1 block text-[12px] font-semibold text-white/85">
+                          <label className="mb-1 block text-[12px] font-semibold text-white">
                             Chief Doctor Name *
                           </label>
-                          <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
-                            <User className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50" strokeWidth={1.8} />
+                          <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                            <User className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200" strokeWidth={1.8} />
                             <input
                               required
                               value={registerForm.doctorName}
                               onChange={(e) => setRegisterForm({ ...registerForm, doctorName: e.target.value })}
                               placeholder="Dr. Rajesh MDS"
-                              className="w-full flex-1 border-0 bg-transparent px-2.5 py-2.5 text-[13.5px] text-white placeholder:text-white/40 outline-none focus:ring-0 shadow-none"
+                              className="w-full flex-1 border-0 bg-transparent px-2.5 py-2.5 text-[13.5px] text-white placeholder:text-slate-300/80 outline-none focus:ring-0 shadow-none"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="mb-1 block text-[12px] font-semibold text-white/85">
+                          <label className="mb-1 block text-[12px] font-semibold text-white">
                             Mobile Number *
                           </label>
-                          <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
-                            <Phone className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50" strokeWidth={1.8} />
+                          <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                            <Phone className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200" strokeWidth={1.8} />
                             <input
                               required
                               value={registerForm.mobile}
                               onChange={(e) => setRegisterForm({ ...registerForm, mobile: e.target.value })}
                               placeholder="9876543210"
-                              className="w-full flex-1 border-0 bg-transparent px-2.5 py-2.5 text-[13.5px] text-white placeholder:text-white/40 outline-none focus:ring-0 shadow-none"
+                              className="w-full flex-1 border-0 bg-transparent px-2.5 py-2.5 text-[13.5px] text-white placeholder:text-slate-300/80 outline-none focus:ring-0 shadow-none"
                             />
                           </div>
                         </div>
@@ -436,28 +437,28 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                       {/* City & Address */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="mb-1 block text-[12px] font-semibold text-white/85">
+                          <label className="mb-1 block text-[12px] font-semibold text-white">
                             City / District
                           </label>
-                          <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
-                            <MapPin className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50" strokeWidth={1.8} />
+                          <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                            <MapPin className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200" strokeWidth={1.8} />
                             <input
                               value={registerForm.city}
                               onChange={(e) => setRegisterForm({ ...registerForm, city: e.target.value })}
                               placeholder="Chennai / Madurai"
-                              className="w-full flex-1 border-0 bg-transparent px-2.5 py-2.5 text-[13.5px] text-white placeholder:text-white/40 outline-none focus:ring-0 shadow-none"
+                              className="w-full flex-1 border-0 bg-transparent px-2.5 py-2.5 text-[13.5px] text-white placeholder:text-slate-300/80 outline-none focus:ring-0 shadow-none"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="mb-1 block text-[12px] font-semibold text-white/85">
+                          <label className="mb-1 block text-[12px] font-semibold text-white">
                             Workstations Needed
                           </label>
                           <select
                             value={registerForm.requestedSystems}
                             onChange={(e) => setRegisterForm({ ...registerForm, requestedSystems: e.target.value })}
-                            className="w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-2.5 text-[13px] text-white backdrop-blur-md outline-none focus:border-accent-300"
+                            className="w-full rounded-xl border border-sky-300/30 bg-white/10 px-3 py-2.5 text-[13px] text-white backdrop-blur-md outline-none focus:border-accent-300"
                           >
                             <option value="1" className="bg-slate-900 text-white">1 Workstation (Doctor Chair)</option>
                             <option value="2" className="bg-slate-900 text-white">2 Workstations (Chair + Reception)</option>
@@ -470,7 +471,7 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
 
                       {/* Modules Checklist */}
                       <div>
-                        <label className="mb-1 block text-[12px] font-semibold text-white/85">
+                        <label className="mb-1 block text-[12px] font-semibold text-white">
                           Requested Modules
                         </label>
                         <div className="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto rounded-xl border border-white/15 bg-white/[0.04] p-2.5 backdrop-blur-sm">
@@ -498,7 +499,7 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                                 />
                                 <div className="flex-1 min-w-0">
                                   <div className="font-semibold text-[11px] truncate">{m.label}</div>
-                                  <div className="text-[10px] text-white/50 truncate">{m.desc}</div>
+                                  <div className="text-[10px] text-sky-200 truncate">{m.desc}</div>
                                 </div>
                               </label>
                             );
@@ -520,7 +521,7 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
 
                     {/* Bottom Link to Connect Device */}
                     <div className="mt-5 pt-4 border-t border-white/10 text-center">
-                      <p className="text-[11.5px] text-white/65 mb-2">
+                      <p className="text-[11.5px] text-slate-200 mb-2">
                         Already registered your clinic? Adding Chair 2, Reception desk, or a mobile tablet?
                       </p>
                       <button
@@ -546,7 +547,7 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                       <h2 className="text-[25px] font-bold tracking-tight text-white">
                         Connect Workstation to Practice
                       </h2>
-                      <p className="mt-1 text-[13px] text-white/70">
+                      <p className="mt-1 text-[13px] text-slate-200">
                         Enter your existing Clinic Code to link this computer or mobile device to your clinic license
                       </p>
                     </div>
@@ -554,11 +555,11 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                     <form onSubmit={handleConnectSubmit} className="space-y-4 text-left text-xs" noValidate>
                       {/* Clinic Code */}
                       <div>
-                        <label className="mb-1 block text-[12px] font-semibold text-white/85">
+                        <label className="mb-1 block text-[12px] font-semibold text-white">
                           Practice Clinic Code *
                         </label>
-                        <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
-                          <KeyRound className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50" strokeWidth={1.8} />
+                        <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                          <KeyRound className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200" strokeWidth={1.8} />
                           <input
                             required
                             autoFocus
@@ -567,29 +568,29 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                               setConnectForm({ ...connectForm, clinicCode: e.target.value.toUpperCase() })
                             }
                             placeholder="e.g. CLI-839201"
-                            className="w-full flex-1 border-0 bg-transparent px-3 py-3 font-mono text-[15px] font-bold tracking-widest text-white placeholder:text-white/35 outline-none focus:ring-0 shadow-none uppercase"
+                            className="w-full flex-1 border-0 bg-transparent px-3 py-3 font-mono text-[15px] font-bold tracking-widest text-white placeholder:text-slate-300/80 outline-none focus:ring-0 shadow-none uppercase"
                           />
                         </div>
-                        <p className="mt-1.5 text-[11px] text-white/50">
+                        <p className="mt-1.5 text-[11px] text-sky-200">
                           The unique code issued to your clinic during initial registration (e.g. CLI-XXXXXX).
                         </p>
                       </div>
 
                       {/* Station / Device Identifier */}
                       <div>
-                        <label className="mb-1 block text-[12px] font-semibold text-white/85">
+                        <label className="mb-1 block text-[12px] font-semibold text-white">
                           Workstation / Device Identifier (Optional)
                         </label>
-                        <div className="flex items-center rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
-                          <Laptop className="ml-3.5 h-[17px] w-[17px] shrink-0 text-white/50" strokeWidth={1.8} />
+                        <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-accent-300 focus-within:bg-white/[0.12]">
+                          <Laptop className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200" strokeWidth={1.8} />
                           <input
                             value={connectForm.deviceName}
                             onChange={(e) => setConnectForm({ ...connectForm, deviceName: e.target.value })}
                             placeholder="e.g. Doctor Chair 2 or Reception Desk"
-                            className="w-full flex-1 border-0 bg-transparent px-2.5 py-2.5 text-[13.5px] text-white placeholder:text-white/40 outline-none focus:ring-0 shadow-none"
+                            className="w-full flex-1 border-0 bg-transparent px-2.5 py-2.5 text-[13.5px] text-white placeholder:text-slate-300/80 outline-none focus:ring-0 shadow-none"
                           />
                         </div>
-                        <p className="mt-1 text-[10.5px] text-white/50">
+                        <p className="mt-1 text-[10.5px] text-sky-200">
                           Helps identify this computer in your clinic's device manager.
                         </p>
                       </div>
@@ -616,7 +617,7 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
 
                     {/* Bottom Link to Register */}
                     <div className="mt-5 pt-4 border-t border-white/10 text-center">
-                      <p className="text-[11.5px] text-white/65 mb-2">
+                      <p className="text-[11.5px] text-slate-200 mb-2">
                         Don't have a registered clinic yet?
                       </p>
                       <button
@@ -638,7 +639,7 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
             {/* ================================================================ */}
             {(isRegistered || isSeatLimit) && (
               <div className="text-center space-y-4">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/[0.08] backdrop-blur-xl shadow-xl">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-sky-300/30 bg-[#061229]/88 backdrop-blur-xl shadow-xl">
                   {isSeatLimit ? (
                     <Laptop size={30} className="text-amber-400" />
                   ) : isSuspended || isExpired ? (
@@ -661,7 +662,7 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                       ? 'Subscription Renewal Required'
                       : 'Account Verification in Progress'}
                   </h2>
-                  <p className="mx-auto max-w-sm text-[13px] leading-relaxed text-white/70">
+                  <p className="mx-auto max-w-sm text-[13px] leading-relaxed text-slate-200">
                     {isSeatLimit
                       ? `This clinic license is provisioned for ${clinic?.max_systems || verification?.maxSystems || 1} workstation(s) (currently ${verification?.activeSystems || clinic?.max_systems || 1} active). Contact your administrator to add additional seat licenses.`
                       : isSuspended
@@ -702,21 +703,21 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
 
                     <div className="grid grid-cols-2 gap-2 pt-1 text-[11.5px]">
                       <div>
-                        <span className="text-white/50 block text-[10.5px]">Clinic Name</span>
+                        <span className="text-sky-200 block text-[10.5px]">Clinic Name</span>
                         <span className="font-semibold text-white truncate block">{clinic.clinic_name}</span>
                       </div>
                       <div>
-                        <span className="text-white/50 block text-[10.5px]">Chief Clinician</span>
+                        <span className="text-sky-200 block text-[10.5px]">Chief Clinician</span>
                         <span className="font-semibold text-white truncate block">{clinic.doctor_name}</span>
                       </div>
                       <div>
-                        <span className="text-white/50 block text-[10.5px]">Allocated Seats</span>
+                        <span className="text-sky-200 block text-[10.5px]">Allocated Seats</span>
                         <span className="font-mono font-semibold text-accent-300 block">
                           {clinic.max_systems} Workstation{clinic.max_systems === 1 ? ' (Single Seat)' : 's'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-white/50 block text-[10.5px]">Approval State</span>
+                        <span className="text-sky-200 block text-[10.5px]">Approval State</span>
                         <span className={`font-semibold flex items-center gap-1 ${
                           clinic.status === 'active' ? 'text-emerald-300' : 'text-amber-300/90'
                         }`}>
@@ -743,7 +744,7 @@ export default function TamilanApprovalGate({ verification, onRetry }) {
                   <button
                     type="button"
                     onClick={handleResetOrSwitchClinic}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] hover:border-white/30 px-3.5 py-3 text-xs font-semibold text-white transition active:scale-[0.98] cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-300/30 bg-white/10 hover:bg-white/[0.12] hover:border-white/30 px-3.5 py-3 text-xs font-semibold text-white transition active:scale-[0.98] cursor-pointer"
                     title="Connect with another Clinic Code or Register new"
                   >
                     <Laptop size={14} />

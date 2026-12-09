@@ -654,11 +654,10 @@ router.delete('/clinics/:id', async (req, res, next) => {
       }
     };
 
-    // 1. Delete user-session, backup & audit references for users belonging to this clinic
+    // 1. Delete user-session, backup & audit references (keep audit_logs trigger disabled until finally)
     await safeDel('DELETE FROM refresh_sessions WHERE user_id IN (SELECT id FROM users WHERE clinic_id = $1)', [id]);
     await safeDel('ALTER TABLE audit_logs DISABLE TRIGGER USER', []);
-    await safeDel('DELETE FROM audit_logs WHERE actor_user_id IN (SELECT id FROM users WHERE clinic_id = $1) OR clinic_id = $1', [id]);
-    await safeDel('ALTER TABLE audit_logs ENABLE TRIGGER USER', []);
+    await safeDel('DELETE FROM audit_logs WHERE user_id IN (SELECT id FROM users WHERE clinic_id = $1) OR clinic_id = $1', [id]);
     await safeDel('DELETE FROM backup_records WHERE created_by IN (SELECT id FROM users WHERE clinic_id = $1)', [id]);
     await safeDel('DELETE FROM backups WHERE created_by IN (SELECT id FROM users WHERE clinic_id = $1)', [id]);
 
@@ -741,6 +740,8 @@ router.delete('/clinics/:id', async (req, res, next) => {
       table: err?.table || null,
       constraint: err?.constraint || null
     });
+  } finally {
+    await query('ALTER TABLE audit_logs ENABLE TRIGGER USER').catch(() => {});
   }
 });
 

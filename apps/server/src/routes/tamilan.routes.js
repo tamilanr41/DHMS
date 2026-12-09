@@ -642,13 +642,64 @@ router.post('/clinics', async (req, res, next) => {
   }
 });
 
-// 15. Delete Clinic (Super Admin Purge)
+// 15. Delete Clinic (Super Admin Purge — cascades all tenant child records safely)
 router.delete('/clinics/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
-    await query('DELETE FROM clinic_devices WHERE clinic_id = $1', [id]);
-    await query('DELETE FROM users WHERE clinic_id = $1', [id]);
-    await query('DELETE FROM tamilan_payments WHERE clinic_id = $1', [id]);
+    const safeDel = async (sql, params) => {
+      try {
+        await query(sql, params);
+      } catch {
+        // Ignore if table or column does not exist in older schema
+      }
+    };
+
+    // 1. Delete user-session & audit references for users belonging to this clinic
+    await safeDel('DELETE FROM refresh_sessions WHERE user_id IN (SELECT id FROM users WHERE clinic_id = $1)', [id]);
+    await safeDel('DELETE FROM audit_logs WHERE actor_user_id IN (SELECT id FROM users WHERE clinic_id = $1) OR clinic_id = $1', [id]);
+
+    // 2. Delete patient-level child records for patients belonging to this clinic
+    const patientChildTables = [
+      'appointment_status_history',
+      'appointment_reminders',
+      'consultation_notes',
+      'dental_chart_records',
+      'tooth_conditions',
+      'prescription_items',
+      'treatment_plan_items',
+      'treatment_plan_consents',
+      'clinical_photos',
+      'documents',
+      'patient_communications',
+      'patient_medical_history',
+      'patient_credit_applications',
+      'patient_credits',
+      'insurance_claims',
+      'invoice_items',
+      'invoice_adjustments',
+      'refunds',
+      'payments',
+      'follow_ups'
+    ];
+    for (const tbl of patientChildTables) {
+      await safeDel(`DELETE FROM ${tbl} WHERE clinic_id = $1`, [id]);
+    }
+    await safeDel('DELETE FROM appointments WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM consultations WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM prescriptions WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM treatment_plans WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM invoices WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM dental_lab_orders WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM stock_movements WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM inventory_items WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM suppliers WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM dental_laboratories WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM patients WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM clinic_settings WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM clinic_devices WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM tamilan_payments WHERE clinic_id = $1', [id]);
+    await safeDel('DELETE FROM users WHERE clinic_id = $1', [id]);
+
     const { rowCount } = await query('DELETE FROM clinic_tenants WHERE id = $1', [id]);
     if (!rowCount) throw ApiError.notFound('Clinic not found');
     res.json({ success: true, message: 'Clinic tenant record purged successfully.' });
@@ -788,7 +839,7 @@ router.get('/live-activity', async (req, res, next) => {
 router.post('/factory-reset', async (req, res, next) => {
   try {
     const { confirmationKey } = req.body;
-    if (confirmationKey !== 'tamilan' && confirmationKey !== '7788') {
+    if (confirmationKey !== 'TAMILANR') {
       return res.status(403).json({ success: false, message: 'Invalid master confirmation key.' });
     }
 

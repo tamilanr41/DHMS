@@ -39,7 +39,7 @@ export default function TamilanAdminPage() {
   const [pinInput, setPinInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [pinError, setPinError] = useState(false);
-  const isAuthenticated = authPin === 'tamilan' || authPin === '7788';
+  const isAuthenticated = authPin === 'TAMILANR';
 
   const [activeTab, setActiveTab] = useState('live'); // live | clinics | payments | database
   const [search, setSearch] = useState('');
@@ -172,10 +172,10 @@ export default function TamilanAdminPage() {
 
   const handlePinSubmit = (e) => {
     e.preventDefault();
-    const cleanKey = pinInput.trim().toLowerCase();
-    if (cleanKey === 'tamilan' || cleanKey === '7788') {
-      setAuthPin('tamilan');
-      localStorage.setItem('tamilan_pin_session', 'tamilan');
+    const cleanKey = pinInput.trim();
+    if (cleanKey === 'TAMILANR') {
+      setAuthPin('TAMILANR');
+      localStorage.setItem('tamilan_pin_session', 'TAMILANR');
       setPinError(false);
       toast.success('Welcome Master Platform Admin!');
     } else {
@@ -375,8 +375,8 @@ export default function TamilanAdminPage() {
   };
 
   const handleFactoryReset = async () => {
-    if (resetConfirmKey !== 'tamilan' && resetConfirmKey !== '7788') {
-      toast.error('Invalid confirmation key. Please enter "tamilan" to confirm.');
+    if (resetConfirmKey !== 'TAMILANR') {
+      toast.error('Invalid confirmation key. Please enter "TAMILANR" to confirm.');
       return;
     }
     setIsResetting(true);
@@ -2504,13 +2504,13 @@ If you or your staff have any questions regarding patient charts, prescriptions,
 
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              Type <span className="font-mono font-black text-rose-600">tamilan</span> to confirm:
+              Type <span className="font-mono font-black text-rose-600">TAMILANR</span> to confirm:
             </label>
             <input
               type="text"
               value={resetConfirmKey}
               onChange={(e) => setResetConfirmKey(e.target.value)}
-              placeholder="tamilan"
+              placeholder="TAMILANR"
               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:border-rose-500 focus:outline-none dark:bg-slate-800 dark:border-slate-700 dark:text-white"
             />
           </div>
@@ -2526,7 +2526,7 @@ If you or your staff have any questions regarding patient charts, prescriptions,
             <button
               type="button"
               onClick={handleFactoryReset}
-              disabled={resetConfirmKey !== 'tamilan' && resetConfirmKey !== '7788' || isResetting}
+              disabled={resetConfirmKey !== 'TAMILANR' || isResetting}
               className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-5 py-2 font-black text-white hover:bg-rose-700 shadow-md transition cursor-pointer disabled:opacity-40"
             >
               {isResetting ? (

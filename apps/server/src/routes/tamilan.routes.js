@@ -703,13 +703,42 @@ router.delete('/clinics/:id', async (req, res, next) => {
     await safeDel('DELETE FROM clinic_settings WHERE clinic_id = $1', [id]);
     await safeDel('DELETE FROM clinic_devices WHERE clinic_id = $1', [id]);
     await safeDel('DELETE FROM tamilan_payments WHERE clinic_id = $1', [id]);
-    await safeDel('DELETE FROM users WHERE clinic_id = $1', [id]);
+    // 3. Dynamic pg_constraint sweep for any remaining FK references to patients, users, or clinic_tenants
+    const fkSweep = async (targetTable, whereClause) => {
+      try {
+        const fks = await query(
+          `SELECT
+             conrelid::regclass::text AS child_table,
+             a.attname AS child_col
+           FROM pg_constraint c
+           JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
+           WHERE c.contype = 'f' AND c.confrelid = $1::regclass`,
+          [targetTable]
+        );
+        for (const fk of fks.rows) {
+          await safeDel(`DELETE FROM ${fk.child_table} WHERE ${fk.child_col} ${whereClause}`, [id]);
+        }
+      } catch {
+        // ignore
+      }
+    };
 
+    await fkSweep('patients', 'IN (SELECT id FROM patients WHERE clinic_id = $1)');
+    await fkSweep('users', 'IN (SELECT id FROM users WHERE clinic_id = $1)');
+    await fkSweep('clinic_tenants', '= $1');
+
+    await query('DELETE FROM users WHERE clinic_id = $1', [id]);
     const { rowCount } = await query('DELETE FROM clinic_tenants WHERE id = $1', [id]);
     if (!rowCount) throw ApiError.notFound('Clinic not found');
     res.json({ success: true, message: 'Clinic tenant record purged successfully.' });
   } catch (err) {
-    next(err);
+    res.status(400).json({
+      success: false,
+      message: err?.message || 'Delete clinic failed',
+      detail: err?.detail || null,
+      table: err?.table || null,
+      constraint: err?.constraint || null
+    });
   }
 });
 

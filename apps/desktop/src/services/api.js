@@ -105,6 +105,7 @@ export const api = {
   post: (path, body, opts) => request(path, { ...opts, method: 'POST', body }),
   patch: (path, body, opts) => request(path, { ...opts, method: 'PATCH', body }),
   del: (path, opts) => request(path, { ...opts, method: 'DELETE' }),
+  delete: (path, opts) => request(path, { ...opts, method: 'DELETE' }),
   upload: (path, formData, opts) => request(path, { ...opts, method: 'POST', body: formData, isForm: true }),
   async blob(path) {
     const res = await rawFetch(path);

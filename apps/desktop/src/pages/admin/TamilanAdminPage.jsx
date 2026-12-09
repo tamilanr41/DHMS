@@ -349,7 +349,7 @@ export default function TamilanAdminPage() {
 
   const revokeDevice = async (deviceId) => {
     try {
-      await api.delete(`/tamilan/devices/${deviceId}`);
+      await api.del(`/tamilan/devices/${deviceId}`);
       toast.success('System binding revoked. Clinic can now link a replacement computer.');
       queryClient.invalidateQueries({ queryKey: ['tamilan-clinic-devices'] });
       queryClient.invalidateQueries({ queryKey: ['tamilan-clinics'] });
@@ -362,7 +362,7 @@ export default function TamilanAdminPage() {
     if (!deleteConfirmClinic) return;
     setIsDeleting(true);
     try {
-      await api.delete(`/tamilan/clinics/${deleteConfirmClinic.id}`);
+      await api.del(`/tamilan/clinics/${deleteConfirmClinic.id}`);
       toast.success(`Clinic ${deleteConfirmClinic.clinic_name} permanently removed.`);
       setDeleteConfirmClinic(null);
       queryClient.invalidateQueries({ queryKey: ['tamilan-clinics'] });

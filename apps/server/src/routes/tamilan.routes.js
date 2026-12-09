@@ -690,10 +690,13 @@ router.delete('/clinics/:id', async (req, res, next) => {
       await safeDel(`DELETE FROM ${tbl} WHERE patient_id IN (SELECT id FROM patients WHERE clinic_id = $1)`, [id]);
       await safeDel(`DELETE FROM ${tbl} WHERE clinic_id = $1`, [id]);
     }
-    await safeDel('DELETE FROM appointments WHERE clinic_id = $1 OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1)', [id]);
-    await safeDel('DELETE FROM consultations WHERE clinic_id = $1 OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1)', [id]);
-    await safeDel('DELETE FROM prescriptions WHERE clinic_id = $1 OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1)', [id]);
-    await safeDel('DELETE FROM treatment_plans WHERE clinic_id = $1 OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1)', [id]);
+    await safeDel('DELETE FROM consultation_notes WHERE consultation_id IN (SELECT id FROM consultations WHERE clinic_id = $1 OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1))', [id]);
+    await safeDel('DELETE FROM follow_ups WHERE consultation_id IN (SELECT id FROM consultations WHERE clinic_id = $1 OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1))', [id]);
+    await safeDel('DELETE FROM prescription_items WHERE prescription_id IN (SELECT id FROM prescriptions WHERE clinic_id = $1 OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1))', [id]);
+    await safeDel('DELETE FROM prescriptions WHERE consultation_id IN (SELECT id FROM consultations WHERE clinic_id = $1 OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1)) OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1) OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1)', [id]);
+    await safeDel('DELETE FROM consultations WHERE clinic_id = $1 OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1) OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1)', [id]);
+    await safeDel('DELETE FROM appointments WHERE clinic_id = $1 OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1) OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1)', [id]);
+    await safeDel('DELETE FROM treatment_plans WHERE clinic_id = $1 OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1) OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1)', [id]);
     await safeDel('DELETE FROM invoices WHERE clinic_id = $1 OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1)', [id]);
     await safeDel('DELETE FROM stock_movements WHERE item_id IN (SELECT id FROM inventory_items WHERE clinic_id = $1) OR clinic_id = $1', [id]);
     await safeDel('DELETE FROM stock_movements WHERE inventory_item_id IN (SELECT id FROM inventory_items WHERE clinic_id = $1)', [id]);

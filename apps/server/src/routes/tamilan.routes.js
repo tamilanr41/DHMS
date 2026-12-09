@@ -655,18 +655,31 @@ router.delete('/clinics/:id', async (req, res, next) => {
       }
     };
 
-    // 1. Temporarily disable all public user triggers (append-only audit/financial) during Super Admin purge
+    // 1. Temporarily disable all user triggers (including consultations_no_delete, invoices_no_delete, payments_no_delete, refunds_no_delete, audit_logs)
+    const explicitTriggerTables = [
+      'audit_logs',
+      'consultations',
+      'invoices',
+      'invoice_items',
+      'invoice_adjustments',
+      'payments',
+      'refunds',
+      'patient_credits',
+      'patient_credit_applications',
+      'insurance_claims',
+      'tamilan_payments'
+    ];
     try {
       const trgs = await query(
-        `SELECT DISTINCT event_object_table AS tbl FROM information_schema.triggers WHERE trigger_schema = 'public'`
+        `SELECT DISTINCT c.relname AS tbl
+         FROM pg_trigger t
+         JOIN pg_class c ON c.oid = t.tgrelid
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'public' AND NOT t.tgisinternal`
       );
-      disabledTables = trgs.rows.map((r) => r.tbl);
+      disabledTables = Array.from(new Set([...explicitTriggerTables, ...trgs.rows.map((r) => r.tbl)]));
     } catch {
-      disabledTables = [
-        'audit_logs', 'invoices', 'invoice_items', 'invoice_adjustments',
-        'payments', 'refunds', 'patient_credits', 'patient_credit_applications',
-        'insurance_claims', 'tamilan_payments'
-      ];
+      disabledTables = explicitTriggerTables;
     }
     for (const tbl of disabledTables) {
       await safeDel(`ALTER TABLE "${tbl}" DISABLE TRIGGER USER`, []);

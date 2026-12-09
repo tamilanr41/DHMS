@@ -28,9 +28,8 @@ import { Input } from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Logo from '../../components/ui/Logo.jsx';
 import ZhaWaterLoader from '../../components/ui/ZhaWaterLoader.jsx';
-import heroTooth from '../../assets/dental/hero-tooth.svg';
 import loginBgImg from '../../assets/backgrounds/hero-sapphire-hd.jpg';
-import splashBgImg from '../../assets/backgrounds/splash-bg.jpg';
+import zhanxBrandLockup from '../../assets/dental/zhanx-brand-lockup.png';
 
 const schema = z.object({
   username: z.string().trim().min(1, 'Username is required'),
@@ -110,11 +109,10 @@ function ServerSettingsModal({ open, onClose }) {
         />
         {result && (
           <div
-            className={`rounded-xl border px-3.5 py-2.5 text-xs ${
-              result.ok
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border-red-200 bg-red-50 text-red-800'
-            }`}
+            className={`rounded-xl border px-3.5 py-2.5 text-xs ${result.ok
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-red-200 bg-red-50 text-red-800'
+              }`}
           >
             {result.ok
               ? `Connected to ${result.base} in ${result.latencyMs} ms`
@@ -268,7 +266,7 @@ export default function LoginPage() {
 
       {/* Crisp Midnight Sapphire Overlays for high contrast */}
       <div
-        className="pointer-events-none fixed inset-0 bg-gradient-to-r from-[#050f24]/92 via-[#091836]/75 to-[#061229]/65"
+        className="pointer-events-none fixed inset-0 bg-gradient-to-r from-[#050f24]/90 via-[#071530]/75 to-[#040d21]/78"
         aria-hidden="true"
       />
       <div
@@ -285,49 +283,36 @@ export default function LoginPage() {
       />
 
       {/* Branding Section (Left) */}
-      <section className="relative hidden w-[46%] flex-col justify-between p-10 lg:flex xl:p-12 z-10">
+      <section className="relative hidden w-[46%] flex-col justify-between p-8 lg:flex xl:p-10 z-10">
         <div className="relative">
-          <div className="flex items-center gap-3">
-            <Logo className="h-11 w-11" />
-            <span className="leading-tight">
-              <span className="block font-display text-lg font-extrabold tracking-tight text-white">
-                ZHANX{' '}
-                <span className="bg-gradient-to-r from-accent-300 to-brand-300 bg-clip-text text-transparent">
-                  DENTAL
-                </span>
-              </span>
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-300">
-                {HOSPITAL.name}
-              </span>
-            </span>
+          {/* Exact Transparent PNG ZhanX DentalCare + Tooth ழ Brand Lockup */}
+          <div>
+            <img
+              src={zhanxBrandLockup}
+              alt="ZhanX DentalCare — Healthy Smile Happy Life"
+              className="h-24 xl:h-28 w-auto object-contain drop-shadow-[0_0_20px_rgba(56,189,248,0.45)] select-none"
+            />
           </div>
 
-          <div className="mt-14 max-w-md">
-            <div className="mb-4">
-              <img
-                src={heroTooth}
-                alt="Doccure 3D Mascot"
-                className="size-24 object-contain animate-float-doccure drop-shadow-[0_15px_30px_rgba(20,184,200,0.4)]"
-              />
-            </div>
+          <div className="mt-8 max-w-md">
             <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-cyan-300">
               <Activity className="h-3.5 w-3.5" aria-hidden="true" />
               Clinic Management System
             </p>
-            <h1 className="mt-3 font-display text-4xl font-bold leading-[1.08] tracking-[-0.035em] xl:text-5xl text-white">
+            <h1 className="mt-2.5 font-display text-4xl font-bold leading-[1.08] tracking-[-0.035em] xl:text-5xl text-white">
               Better care,
               <br />
               <span className="bg-gradient-to-r from-cyan-300 via-blue-300 to-white bg-clip-text text-transparent">
                 organized simply.
               </span>
             </h1>
-            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">
+            <p className="mt-3 max-w-md text-[14.5px] leading-relaxed text-white/85">
               Patient records, appointments, billing, and clinical workflows in one
               secure workspace for your clinic team.
             </p>
           </div>
 
-          <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-6">
+          <ul className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 max-w-md">
             {PILLARS.map((item) => (
               <li key={item.title} className="flex items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 ring-1 ring-white/10">
@@ -356,28 +341,24 @@ export default function LoginPage() {
       <section className="relative flex flex-1 items-center justify-center overflow-y-auto px-4 py-10 [scrollbar-width:none] sm:px-8 [&::-webkit-scrollbar]:hidden z-10">
         <div className="my-auto w-full max-w-md">
           {/* Mobile Header */}
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <Logo className="h-10 w-10" />
-            <div className="leading-tight">
-              <p className="font-display text-[15px] font-bold tracking-wide text-white">
-                ZHANX <span className="text-accent-300">DENTAL</span>
-              </p>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/65">
-                {HOSPITAL.systemName}
-              </p>
-            </div>
+          <div className="mb-6 flex items-center justify-center lg:hidden">
+            <img
+              src={zhanxBrandLockup}
+              alt="ZhanX DentalCare — Healthy Smile Happy Life"
+              className="h-16 w-auto object-contain drop-shadow-[0_0_16px_rgba(56,189,248,0.45)] select-none"
+            />
           </div>
 
-          {/* Form Card (Crisp High-Contrast Sapphire Glass) */}
-          <div className="relative rounded-2xl border border-sky-300/30 bg-[#061229]/85 backdrop-blur-2xl p-6 shadow-[0_24px_64px_-12px_rgba(15,78,198,0.55)] sm:p-8">
-            <div className="mb-6">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-sky-300">
+          {/* Form Card (Translucent Frosted Sapphire Glass — Crisp Legibility Over Background) */}
+          <div className="relative rounded-2xl border border-sky-300/35 bg-[#040d21]/68 backdrop-blur-xl p-6 shadow-[0_24px_64px_-12px_rgba(2,8,23,0.65)] sm:p-7">
+            <div className="mb-5">
+              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-sky-300 drop-shadow">
                 Secure staff access
               </p>
-              <h2 className="text-[27px] font-bold tracking-tight text-white">
+              <h2 className="text-[27px] font-bold tracking-tight text-white drop-shadow">
                 Welcome back
               </h2>
-              <p className="mt-1.5 text-[13.5px] text-slate-200">
+              <p className="mt-1 text-[13.5px] font-medium text-white/95 drop-shadow">
                 Sign in to your ZhanX DentalCare account
               </p>
             </div>
@@ -387,11 +368,11 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="username"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-white"
+                  className="mb-1.5 block text-[12.5px] font-bold text-white drop-shadow"
                 >
                   Username
                 </label>
-                <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-sky-400 focus-within:bg-white/15">
+                <div className="flex items-center rounded-xl border border-sky-300/40 bg-[#020817]/75 backdrop-blur-md transition-all duration-200 focus-within:border-sky-400 focus-within:bg-[#020817]/90">
                   <User
                     className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200"
                     strokeWidth={1.8}
@@ -403,7 +384,7 @@ export default function LoginPage() {
                     autoComplete="username"
                     autoFocus
                     placeholder="Enter your username"
-                    className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-slate-300/75 outline-none focus:border-0 focus:outline-none focus:ring-0 shadow-none"
+                    className="login-input w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] font-medium text-white outline-none focus:border-0 focus:outline-none focus:ring-0 shadow-none"
                     {...register('username')}
                   />
                 </div>
@@ -416,11 +397,11 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-white"
+                  className="mb-1.5 block text-[12.5px] font-bold text-white drop-shadow"
                 >
                   Password
                 </label>
-                <div className="flex items-center rounded-xl border border-sky-300/30 bg-white/10 backdrop-blur-md transition-all duration-200 focus-within:border-sky-400 focus-within:bg-white/15">
+                <div className="flex items-center rounded-xl border border-sky-300/40 bg-[#020817]/75 backdrop-blur-md transition-all duration-200 focus-within:border-sky-400 focus-within:bg-[#020817]/90">
                   <Lock
                     className="ml-3.5 h-[17px] w-[17px] shrink-0 text-sky-200"
                     strokeWidth={1.8}
@@ -431,7 +412,7 @@ export default function LoginPage() {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     placeholder="Enter your password"
-                    className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] text-white placeholder:text-slate-300/75 outline-none focus:border-0 focus:outline-none focus:ring-0 shadow-none"
+                    className="login-input w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] font-medium text-white outline-none focus:border-0 focus:outline-none focus:ring-0 shadow-none"
                     {...register('password')}
                   />
                   <button
@@ -465,19 +446,19 @@ export default function LoginPage() {
 
               {/* Remember me and Forgot Password */}
               <div className="flex items-center justify-between pt-1 text-sm">
-                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-white/75">
+                <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-white drop-shadow">
                   <input
                     type="checkbox"
                     checked={remember}
                     onChange={(event) => setRemember(event.target.checked)}
-                    className="h-[15px] w-[15px] cursor-pointer rounded border-white/30 bg-white/10 text-brand-500 focus:ring-brand-400 accent-brand-500"
+                    className="h-[15px] w-[15px] cursor-pointer rounded border-white/40 bg-white/15 text-brand-500 focus:ring-brand-400 accent-brand-500"
                   />
                   Remember me
                 </label>
                 <button
                   type="button"
                   onClick={() => setForgotOpen(true)}
-                  className="font-semibold text-accent-300 transition hover:text-brand-200 hover:underline cursor-pointer"
+                  className="font-bold text-white underline decoration-sky-300/80 underline-offset-2 transition hover:text-sky-200 cursor-pointer drop-shadow"
                 >
                   Forgot password?
                 </button>
@@ -509,30 +490,30 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <div className="my-5 flex items-center gap-3.5 text-xs text-white/40">
-              <div className="h-px flex-1 bg-white/15" />
+            <div className="my-4 flex items-center gap-3.5 text-xs font-semibold text-white/85">
+              <div className="h-px flex-1 bg-white/25" />
               or
-              <div className="h-px flex-1 bg-white/15" />
+              <div className="h-px flex-1 bg-white/25" />
             </div>
 
             <button
               type="button"
               onClick={() => setForgotOpen(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] hover:bg-white/[0.12] hover:border-white/30 py-3 text-[13.5px] font-semibold text-white/90 backdrop-blur-sm transition-all cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300/35 bg-[#020817]/55 hover:bg-[#020817]/75 hover:border-sky-300/60 py-3 text-[13.5px] font-bold text-white backdrop-blur-sm transition-all cursor-pointer"
             >
-              <KeyRound className="h-4 w-4 text-accent-300" strokeWidth={1.8} aria-hidden="true" />
+              <KeyRound className="h-4 w-4 text-sky-300" strokeWidth={1.8} aria-hidden="true" />
               Contact Helpdesk
             </button>
 
-            <div className="mt-5 flex items-start gap-3 rounded-xl border border-accent-400/20 bg-accent-500/10 backdrop-blur-md p-3.5">
+            <div className="mt-4 flex items-start gap-3 rounded-xl border border-sky-300/30 bg-[#020817]/55 backdrop-blur-md p-3.5">
               <ShieldCheck
-                className="mt-0.5 h-[19px] w-[19px] shrink-0 text-accent-300"
+                className="mt-0.5 h-[19px] w-[19px] shrink-0 text-sky-300"
                 strokeWidth={1.8}
                 aria-hidden="true"
               />
               <div>
-                <p className="text-[13px] font-semibold text-white">Secure sign-in</p>
-                <p className="mt-0.5 text-[12px] leading-relaxed text-white/70">
+                <p className="text-[13px] font-bold text-white">Secure sign-in</p>
+                <p className="mt-0.5 text-[12px] leading-relaxed text-slate-200">
                   Patient records are protected with role-based, audit-ready security.
                 </p>
               </div>
@@ -541,20 +522,19 @@ export default function LoginPage() {
             {/* Server connection indicator for clinic LAN & Animation Preview */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[12px]">
               <span
-                className={`flex items-center gap-1.5 ${
-                  serverState.status === 'online'
-                    ? 'text-emerald-400 font-medium'
-                    : serverState.status === 'offline'
+                className={`flex items-center gap-1.5 ${serverState.status === 'online'
+                  ? 'text-emerald-400 font-medium'
+                  : serverState.status === 'offline'
                     ? 'text-rose-400 font-medium'
                     : 'text-white/50'
-                }`}
+                  }`}
               >
                 {serverState.status === 'online' ? <Wifi size={13} /> : <WifiOff size={13} />}
                 {serverState.status === 'online'
                   ? 'Clinic server online'
                   : serverState.status === 'offline'
-                  ? 'Server unreachable'
-                  : 'Checking server…'}
+                    ? 'Server unreachable'
+                    : 'Checking server…'}
               </span>
 
               <div className="flex items-center gap-3">
@@ -629,21 +609,13 @@ export default function LoginPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#061229]/90 backdrop-blur-2xl transition-all duration-300"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#050f24]/95 backdrop-blur-2xl transition-all duration-300"
         >
-          <img
-            src={splashBgImg}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-30"
+          <ZhaWaterLoader
+            progress={loginProgress}
+            statusText={loginStatusText}
+            tamilStatusText={tamilStatusText}
           />
-          <div className="relative z-10">
-            <ZhaWaterLoader
-              progress={loginProgress}
-              statusText={loginStatusText}
-              tamilStatusText={tamilStatusText}
-            />
-          </div>
         </div>
       )}
     </main>

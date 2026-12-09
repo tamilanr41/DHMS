@@ -4,7 +4,7 @@ import {
   Search, X, Loader2, ChevronDown, ChevronRight, KeyRound, LogOut, Bell,
   Plus, UserPlus, CalendarPlus, ReceiptText, Stethoscope, CheckCircle2,
   PackageX, AlertTriangle, LayoutDashboard, CalendarDays, Boxes, ShieldCheck,
-  Layers, Sun, Moon, Tablet, Menu, Sparkles, Volume2
+  Layers, Sun, Moon, Tablet, Menu, Sparkles, Volume2, Building2
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../services/api.js';
@@ -109,7 +109,7 @@ export function GlobalSearch() {
   };
 
   return (
-    <div ref={ref} className="relative w-full max-w-[160px] sm:max-w-[260px] md:max-w-[340px] lg:max-w-[420px]">
+    <div ref={ref} className="relative w-full max-w-[140px] sm:max-w-[190px] md:max-w-[220px] lg:max-w-[240px]">
       <div
         className={`flex h-9 sm:h-10 w-full items-center gap-2 sm:gap-2.5 rounded-full border bg-white/90 px-2.5 sm:px-3.5 text-xs shadow-sm transition-all duration-200 dark:bg-slate-800/90 ${
           focused
@@ -131,18 +131,18 @@ export function GlobalSearch() {
             setOpen(true);
           }}
           onBlur={() => setFocused(false)}
-          placeholder="Search..."
-          className="w-full bg-transparent text-[12px] sm:text-[12.5px] font-medium text-slate-800 placeholder-slate-400 outline-none dark:text-slate-100"
+          placeholder="Search Patient, Appointment..."
+          className="w-full bg-transparent text-[12px] sm:text-[12.5px] font-medium text-slate-800 placeholder-slate-500 outline-none dark:text-slate-100"
         />
         {isFetching ? (
           <Loader2 size={13} className="shrink-0 animate-spin text-primary-600" />
         ) : q ? (
-          <button type="button" onClick={() => setQ('')} className="text-slate-400 hover:text-slate-600">
+          <button type="button" onClick={() => setQ('')} className="text-slate-500 hover:text-slate-700">
             <X size={13} />
           </button>
         ) : (
-          <span className="hidden items-center gap-0.5 rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500 sm:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
-            ⌘K
+          <span className="hidden shrink-0 whitespace-nowrap items-center gap-0.5 rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 sm:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+            Ctrl+K
           </span>
         )}
       </div>
@@ -405,16 +405,17 @@ function UserMenu() {
   );
 }
 
-export default function Topbar({ onToggleSidebar, onToggleMobile }) {
+export default function Topbar({ onToggleMobile }) {
   const trail = useTrail();
   const page = trail[trail.length - 1];
+  const { data: clinic } = useClinic();
+  const companyName = clinic?.clinicName || clinic?.name || 'ZhanX DentalCare';
 
   return (
-    <header className="sticky top-2 sm:top-3 z-30 mx-auto w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] max-w-[1680px] rounded-2xl border border-white/90 bg-white/80 px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-[0_14px_34px_-16px_rgba(37,99,235,0.22)] backdrop-blur-2xl transition-all dark:border-slate-800/80 dark:bg-slate-900/80 dark:shadow-[0_16px_36px_-18px_rgba(0,0,0,0.6)]">
+    <header className="sticky top-2 sm:top-3 z-30 mx-auto w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] max-w-[1680px] rounded-full border border-white bg-gradient-to-r from-white/95 via-[#f2f8ff]/95 to-white/95 px-3 sm:px-5 py-2 shadow-[0_14px_34px_-14px_rgba(37,99,235,0.28)] backdrop-blur-2xl transition-all dark:border-slate-800/80 dark:from-slate-900/95 dark:to-slate-900/95 dark:shadow-[0_16px_36px_-18px_rgba(0,0,0,0.6)]">
       <div className="flex items-center justify-between gap-2 sm:gap-3">
-        {/* Left: Sidebar Toggle + Breadcrumb */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Mobile hamburger */}
+        {/* Left: Mobile drawer trigger + Glowing Clinic/Hospital Name + Page Breadcrumb */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
           <button
             type="button"
             onClick={onToggleMobile}
@@ -424,41 +425,32 @@ export default function Topbar({ onToggleSidebar, onToggleMobile }) {
             <Menu size={18} />
           </button>
 
-          {/* Desktop collapse toggle */}
-          <button
-            type="button"
-            onClick={onToggleSidebar}
-            aria-label="Toggle sidebar"
-            className="btn-header hidden lg:flex cursor-pointer"
-          >
-            <Menu size={17} />
-          </button>
+          <div className="inline-flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0ea5e9] to-[#2563eb] text-white shadow-[0_4px_14px_rgba(37,99,235,0.4)]">
+              <Building2 size={16} />
+            </span>
+            <span className="truncate max-w-[190px] sm:max-w-[290px] text-sm sm:text-lg font-black tracking-tight text-[#061229] dark:text-white">
+              {companyName}
+            </span>
+          </div>
 
           <nav aria-label="Breadcrumb">
-            <ol className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">
-              {trail.map((item, idx) => (
-                <li key={item} className="flex items-center gap-1.5">
-                  {idx > 0 && <ChevronRight size={12} className="text-slate-300 dark:text-slate-600" />}
-                  <span className={idx === trail.length - 1 ? 'font-bold text-slate-800 dark:text-white' : ''}>
-                    {item}
-                  </span>
-                </li>
-              ))}
+            <ol className="hidden xl:flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <ChevronRight size={13} className="text-slate-400" />
+              <span className="font-bold text-[#1e3a8a] dark:text-sky-300">{page}</span>
             </ol>
-            <span className="block md:hidden text-xs font-bold text-slate-800 dark:text-white truncate max-w-[110px] sm:max-w-[180px]">
-              {page}
-            </span>
           </nav>
         </div>
 
-        {/* Center: Global Search */}
+        {/* Center: Compact Global Search */}
         <div className="flex flex-1 justify-center px-1 sm:px-2 min-w-0">
           <GlobalSearch />
         </div>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+        {/* Right: Book Button | Divider | Icons & Profile Pill */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <QuickBookButton />
+          <div className="hidden sm:block h-6 w-px bg-slate-200/90 dark:bg-slate-700" />
           <Notifications />
           <KioskButton />
           <ThemeToggle />

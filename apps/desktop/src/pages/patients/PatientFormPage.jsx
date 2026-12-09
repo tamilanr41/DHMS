@@ -24,6 +24,7 @@ import { PageLoader } from '../../components/ui/States.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import PatientAvatar from '../../components/PatientAvatar.jsx';
 import { VoiceIntakeModal, CardScannerModal } from '../../components/patients/VoiceAndCardScannerModal.jsx';
+import VoiceAssistantCard from '../../components/patients/VoiceAssistantCard.jsx';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges.jsx';
 import { ageFromDob, formatDate, humanize } from '../../utils/format.js';
 import heroTooth from '../../assets/dental/hero-tooth.svg';
@@ -255,8 +256,8 @@ export default function PatientFormPage() {
   const searchCandidate = (values.mobile || '').replace(/\D/g, '').length >= 6
     ? (values.mobile || '').trim()
     : (values.fullName || '').trim().length >= 3
-    ? (values.fullName || '').trim()
-    : '';
+      ? (values.fullName || '').trim()
+      : '';
   const liveDupQuery = useQuery({
     queryKey: ['patient-live-dup', searchCandidate],
     queryFn: async () => (await api.get(`/patients/search?q=${encodeURIComponent(searchCandidate)}`)).data,
@@ -589,9 +590,9 @@ export default function PatientFormPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl animate-fade-in pb-12">
+    <div className="mx-auto max-w-7xl animate-fade-in pb-3">
       {/* Doccure Dental Hero Banner & Mode Bar */}
-      <div className="relative mb-6 overflow-hidden rounded-3xl bg-zhanx-hallway p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
+      <div className="relative mb-4 overflow-hidden rounded-3xl bg-zhanx-hallway p-4 sm:p-5 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
         <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
           <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
         </div>
@@ -639,9 +640,8 @@ export default function PatientFormPage() {
                 <button
                   type="button"
                   onClick={() => setMode('express')}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
-                    mode === 'express' ? 'bg-white text-[#2563eb] shadow-md' : 'text-white/90 hover:bg-white/20'
-                  }`}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${mode === 'express' ? 'bg-white text-[#2563eb] shadow-md' : 'text-white/90 hover:bg-white/20'
+                    }`}
                 >
                   Express (1-Screen)
                 </button>
@@ -649,18 +649,16 @@ export default function PatientFormPage() {
               <button
                 type="button"
                 onClick={() => setMode('wizard')}
-                className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
-                  mode === 'wizard' ? 'bg-white text-[#2563eb] shadow-md' : 'text-white/90 hover:bg-white/20'
-                }`}
+                className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${mode === 'wizard' ? 'bg-white text-[#2563eb] shadow-md' : 'text-white/90 hover:bg-white/20'
+                  }`}
               >
                 Step-by-Step
               </button>
               <button
                 type="button"
                 onClick={() => setMode('all')}
-                className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
-                  mode === 'all' ? 'bg-white text-[#2563eb] shadow-md' : 'text-white/90 hover:bg-white/20'
-                }`}
+                className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${mode === 'all' ? 'bg-white text-[#2563eb] shadow-md' : 'text-white/90 hover:bg-white/20'
+                  }`}
               >
                 Full Form
               </button>
@@ -679,22 +677,20 @@ export default function PatientFormPage() {
                   key={s.num}
                   type="button"
                   onClick={() => validateAndNext(s.num)}
-                  className={`group relative flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-all ${
-                    active
+                  className={`group relative flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-all ${active
                       ? 'border-white bg-white text-slate-900 shadow-lg ring-2 ring-white/50'
                       : isPast
                         ? 'border-white/20 bg-white/15 text-white hover:bg-white/25'
                         : 'border-white/10 bg-white/10 text-white/75 hover:bg-white/20'
-                  }`}
+                    }`}
                 >
                   <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black transition-all ${
-                      active
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black transition-all ${active
                         ? 'bg-[#2563eb] text-white shadow-xs'
                         : isPast
                           ? 'bg-emerald-400 text-slate-900'
                           : 'bg-white/20 text-white'
-                    }`}
+                      }`}
                   >
                     {isPast ? <Check size={14} strokeWidth={3} /> : s.num}
                   </span>
@@ -745,7 +741,7 @@ export default function PatientFormPage() {
         )}
 
         {mode === 'express' && !editing ? (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_440px]">
             <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-card dark:border-slate-800 dark:bg-slate-900">
               <SectionHeader
                 icon={UserPlus}
@@ -753,7 +749,7 @@ export default function PatientFormPage() {
                 subtitle="Only required reception fields (Section 3.1). Optional details can be filled by the dentist or later."
                 badge="15-Second Entry"
               />
-              <div className="p-6 space-y-5">
+              <div className="p-4 space-y-3.5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     label="Patient Name"
@@ -814,11 +810,10 @@ export default function PatientFormPage() {
                           key={g}
                           type="button"
                           onClick={() => setValue('gender', g, { shouldDirty: true })}
-                          className={`rounded-xl border py-2.5 text-xs font-bold capitalize transition cursor-pointer ${
-                            values.gender === g
+                          className={`rounded-xl border py-2.5 text-xs font-bold capitalize transition cursor-pointer ${values.gender === g
                               ? 'border-[#2563eb] bg-[#2563eb] text-white shadow-sm'
                               : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-                          }`}
+                            }`}
                         >
                           {g}
                         </button>
@@ -846,11 +841,10 @@ export default function PatientFormPage() {
                               setValue('chiefComplaint', current ? `${current}, ${c.label}` : c.label, { shouldDirty: true });
                             }
                           }}
-                          className={`rounded-full px-3 py-1 text-xs font-bold border transition cursor-pointer ${
-                            active
+                          className={`rounded-full px-3 py-1 text-xs font-bold border transition cursor-pointer ${active
                               ? 'border-[#2563eb] bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300'
                               : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                          }`}
+                            }`}
                         >
                           {c.icon} {c.label}
                         </button>
@@ -888,11 +882,10 @@ export default function PatientFormPage() {
                             setValue('defaultVisitType', vt.val, { shouldDirty: true });
                             setValue('checkInNow', vt.val === 'walk_in', { shouldDirty: true });
                           }}
-                          className={`flex-1 rounded-xl border py-2.5 px-3 text-xs font-bold transition cursor-pointer ${
-                            values.defaultVisitType === vt.val
+                          className={`flex-1 rounded-xl border py-2.5 px-3 text-xs font-bold transition cursor-pointer ${values.defaultVisitType === vt.val
                               ? 'border-[#2563eb] bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300'
                               : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                          }`}
+                            }`}
                         >
                           {vt.label}
                         </button>
@@ -916,806 +909,787 @@ export default function PatientFormPage() {
               </div>
             </div>
 
-            {/* Express Live Card Preview */}
+            {/* Live Interactive Voice Assistant (Replaces Digital Patient Pass) */}
             <aside className="space-y-4">
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <p className="text-[11px] font-black uppercase tracking-wider text-[#2563eb]">Digital Patient Pass</p>
-                <p className="mt-1 text-lg font-black text-slate-900 dark:text-white">{values.fullName || 'New Patient'}</p>
-                <p className="text-xs font-mono text-slate-500">{values.mobile || 'Mobile number pending'}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
-                  {(values.age || previewAge != null) && (
-                    <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-bold text-[#2563eb]">
-                      {values.age || previewAge} yrs
-                    </span>
-                  )}
-                  {values.gender && (
-                    <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-bold capitalize text-slate-700">
-                      {values.gender}
-                    </span>
-                  )}
-                </div>
-                {scannedCardFile && (
-                  <p className="mt-3 rounded-xl bg-emerald-50 p-2.5 text-xs font-bold text-emerald-700 border border-emerald-200">
-                    ✅ Scanned card attached ({scannedCardFile.name})
-                  </p>
-                )}
-              </div>
+              <VoiceAssistantCard
+                values={values}
+                scannedCardFile={scannedCardFile}
+                onApply={(parsed) => {
+                  if (parsed.fullName) setValue('fullName', parsed.fullName, { shouldDirty: true });
+                  if (parsed.mobile) setValue('mobile', parsed.mobile, { shouldDirty: true });
+                  if (parsed.age) setValue('age', parsed.age, { shouldDirty: true });
+                  if (parsed.gender) setValue('gender', parsed.gender, { shouldDirty: true });
+                  if (parsed.chiefComplaint) setValue('chiefComplaint', parsed.chiefComplaint, { shouldDirty: true });
+                  toast.success('Voice details filled! Please confirm and click Register.');
+                }}
+              />
             </aside>
           </div>
         ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          {/* Main Form Body */}
-          <div className="space-y-6">
-            {/* STEP 1: Demographics & Identity */}
-            {(mode === 'all' || activeStep === 1) && (
-              <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-                <SectionHeader
-                  icon={UserRound}
-                  title="1. Patient Demographics & Identification"
-                  subtitle="Primary identity, photograph, age and medical classification."
-                  badge="Core Identity"
-                />
-
-                <div className="p-6">
-                  <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-                    {/* Patient Photo Capture */}
-                    <div className="flex flex-col items-center gap-2.5">
-                      <div className="group relative h-[120px] w-[120px] shrink-0">
-                        <div className="h-full w-full overflow-hidden rounded-2xl border-2 border-line/90 bg-gradient-to-br from-slate-50 via-slate-100 to-sky-50 shadow-inner">
-                          {photoPreview ? (
-                            <img src={photoPreview} alt="Patient Preview" className="h-full w-full object-cover" />
-                          ) : hasExistingPhoto ? (
-                            <PatientAvatar patient={patient} size={120} className="!rounded-2xl text-xl" ring={false} />
-                          ) : (
-                            <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-slate-400">
-                              <UserRound size={36} strokeWidth={1.5} className="text-slate-300" />
-                              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Add Photo</span>
-                            </div>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => canEdit && photoInputRef.current?.click()}
-                          title="Upload patient photo"
-                          className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-accent text-white shadow-md transition-transform duration-200 hover:scale-110 active:scale-95 disabled:cursor-not-allowed"
-                          disabled={!canEdit}
-                        >
-                          <Camera size={15} />
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => photoInputRef.current?.click()}
-                          className="rounded-lg bg-accent-50 px-2.5 py-1 text-[11px] font-semibold text-accent-700 transition hover:bg-accent-100 disabled:opacity-50"
-                          disabled={!canEdit}
-                        >
-                          {hasPhoto ? 'Change Photo' : 'Upload Photo'}
-                        </button>
-                        {(photoFile || hasExistingPhoto) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPhotoFile(null);
-                              setRemovePhoto(true);
-                              setPhotoError('');
-                            }}
-                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
-                          >
-                            <Trash2 size={12} /> Remove
-                          </button>
-                        )}
-                      </div>
-                      <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onPhotoChange} />
-                      <p className="text-center text-[10px] text-slate-400">JPG, PNG · Auto-compressed</p>
-                      {photoError && <p className="text-center text-[11px] font-semibold text-rose-600">{photoError}</p>}
-                    </div>
-
-                    {/* Patient Information Fields */}
-                    <div className="min-w-0 flex-1">
-                      <FormRow cols={2}>
-                        <Input
-                          label="Full Patient Name"
-                          required
-                          placeholder="e.g. Rajesh Kumar"
-                          autoFocus={activeStep === 1}
-                          wrapperClass="md:col-span-2"
-                          error={errors.fullName?.message}
-                          {...register('fullName')}
-                        />
-
-                        <Input
-                          label="Date of Birth"
-                          type="date"
-                          hint={previewAge != null ? `Calculated age: ${previewAge} years` : 'Auto-computes clinical age'}
-                          error={errors.dob?.message}
-                          {...register('dob')}
-                        />
-
-                        <Select label="Gender" error={errors.gender?.message} {...register('gender')}>
-                          <option value="">Select gender</option>
-                          <option value="male">Male</option>
-                          <option value="female">Female</option>
-                          <option value="other">Other</option>
-                        </Select>
-
-                        <Select label="Blood Group" error={errors.bloodGroup?.message} {...register('bloodGroup')}>
-                          <option value="">Select blood group</option>
-                          {BLOOD_GROUPS.map((b) => (
-                            <option key={b} value={b}>{b}</option>
-                          ))}
-                          <option value="unknown">Unknown</option>
-                        </Select>
-
-                        <Select label="Marital Status" error={errors.maritalStatus?.message} {...register('maritalStatus')}>
-                          <option value="">Select marital status</option>
-                          {MARITAL_STATUS.map((m) => (
-                            <option key={m.value} value={m.value}>{m.label}</option>
-                          ))}
-                        </Select>
-
-                        <Input
-                          label="Occupation"
-                          placeholder="e.g. Software Engineer, Teacher, Homemaker"
-                          wrapperClass="md:col-span-2"
-                          error={errors.occupation?.message}
-                          {...register('occupation')}
-                        />
-                      </FormRow>
-                    </div>
-                  </div>
-                </div>
-
-                {mode === 'wizard' && (
-                  <div className="flex items-center justify-between border-t border-line/60 bg-slate-50/70 px-6 py-3.5">
-                    <span className="text-[11.5px] text-slate-500">Name is mandatory to proceed.</span>
-                    <Button type="button" onClick={() => validateAndNext(2)} icon={ChevronRight}>
-                      Continue to Contact
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* STEP 2: Contact & Address */}
-            {(mode === 'all' || activeStep === 2) && (
-              <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-                <SectionHeader
-                  icon={Phone}
-                  title="2. Contact Numbers & Residential Address"
-                  subtitle="Direct communication channels for appointment alerts, reminders and invoices."
-                  badge="Communication"
-                />
-
-                <div className="p-6">
-                  <FormRow cols={2}>
-                    <Input
-                      label="Primary Mobile Phone"
-                      required
-                      inputMode="tel"
-                      placeholder="e.g. 9876543210"
-                      hint="Used for appointment SMS and WhatsApp updates"
-                      error={errors.mobile?.message}
-                      {...register('mobile')}
-                    />
-
-                    <Input
-                      label="Alternate Contact Phone"
-                      inputMode="tel"
-                      placeholder="e.g. 9876500000"
-                      hint="Family member or secondary phone"
-                      error={errors.alternateMobile?.message}
-                      {...register('alternateMobile')}
-                    />
-
-                    <Input
-                      label="Email Address"
-                      type="email"
-                      placeholder="e.g. patient@gmail.com"
-                      hint="Digital bills & dental prescription PDF"
-                      error={errors.email?.message}
-                      {...register('email')}
-                    />
-
-                    <Input
-                      label="Postal PIN Code"
-                      inputMode="numeric"
-                      placeholder="e.g. 600001"
-                      error={errors.pincode?.message}
-                      {...register('pincode')}
-                    />
-
-                    <Textarea
-                      label="Residential Address"
-                      rows={2}
-                      placeholder="Door no, Street name, Apartment / Area"
-                      wrapperClass="md:col-span-2"
-                      error={errors.address?.message}
-                      {...register('address')}
-                    />
-
-                    <Input
-                      label="City / District"
-                      placeholder="e.g. Chennai, Coimbatore"
-                      error={errors.city?.message}
-                      {...register('city')}
-                    />
-
-                    <Input
-                      label="State / Province"
-                      placeholder="e.g. Tamil Nadu"
-                      error={errors.state?.message}
-                      {...register('state')}
-                    />
-                  </FormRow>
-                </div>
-
-                {mode === 'wizard' && (
-                  <div className="flex items-center justify-between border-t border-line/60 bg-slate-50/70 px-6 py-3.5">
-                    <Button type="button" variant="secondary" onClick={() => setActiveStep(1)} icon={ChevronLeft}>
-                      Back to Demographics
-                    </Button>
-                    <Button type="button" onClick={() => validateAndNext(3)} icon={ChevronRight}>
-                      Continue to Dental & Health
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* STEP 3: Dental Intake, Chief Complaint & Medical Alerts (HIGH DENSITY) */}
-            {(mode === 'all' || activeStep === 3) && (
-              <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-                <SectionHeader
-                  icon={Stethoscope}
-                  title="3. Dental Complaints & Medical Safety Screening"
-                  subtitle="Capture chief dental concern, pain severity score, and vital medical conditions before operative procedures."
-                  badge="Clinical Safety"
-                />
-
-                <div className="p-6 space-y-6">
-                  {/* Dental Chief Complaint Chips */}
-                  <div>
-                    <label className="block text-[12.5px] font-bold text-navy-900">
-                      Primary Dental Complaint(s) / Reason for Visit
-                    </label>
-                    <p className="mt-0.5 text-[11.5px] text-slate-500">
-                      Click all that apply. These will be highlighted on the clinical dental chart.
-                    </p>
-
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {DENTAL_COMPLAINTS.map((c) => {
-                        const selected = selectedComplaints.includes(c.label);
-                        return (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => toggleComplaint(c.label)}
-                            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[12px] font-semibold transition-all ${
-                              selected
-                                ? 'border-accent-600 bg-accent text-white shadow-sm ring-2 ring-accent-300/40'
-                                : 'border-line/90 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white'
-                            }`}
-                          >
-                            <span>{c.icon}</span>
-                            <span>{c.label}</span>
-                            {selected && <Check size={13} strokeWidth={3} className="ml-1" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Dental Pain Severity Gauge */}
-                  <div className="rounded-2xl border border-line/80 bg-gradient-to-r from-emerald-50/40 via-amber-50/30 to-rose-50/40 p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-[12.5px] font-bold text-navy-900">Current Dental Pain Level (0 - 10)</p>
-                        <p className="text-[11px] text-slate-500">Clinical pain rating assessed at dental reception</p>
-                      </div>
-                      <span
-                        className={`rounded-full px-3 py-1 text-[12px] font-bold shadow-sm ${
-                          painLevel === 0
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : painLevel <= 3
-                              ? 'bg-emerald-200 text-emerald-900'
-                              : painLevel <= 6
-                                ? 'bg-amber-200 text-amber-900'
-                                : 'bg-rose-600 text-white animate-pulse'
-                        }`}
-                      >
-                        {painLevel === 0 ? 'No Pain (0)' : painLevel <= 3 ? `Mild Pain (${painLevel})` : painLevel <= 6 ? `Moderate Pain (${painLevel})` : `Severe / Emergency (${painLevel})`}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 grid grid-cols-11 gap-1">
-                      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((score) => (
-                        <button
-                          key={score}
-                          type="button"
-                          onClick={() => setPainLevel(score)}
-                          className={`flex h-9 items-center justify-center rounded-lg text-[12px] font-bold transition-all ${
-                            painLevel === score
-                              ? score === 0
-                                ? 'bg-emerald-600 text-white shadow-md'
-                                : score <= 3
-                                  ? 'bg-emerald-500 text-white shadow-md'
-                                  : score <= 6
-                                    ? 'bg-amber-500 text-white shadow-md'
-                                    : 'bg-rose-600 text-white shadow-md scale-105 ring-2 ring-rose-400'
-                              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-                          }`}
-                        >
-                          {score}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* High-Risk Medical Alerts & Allergies (Dental Critical) */}
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <ShieldAlert size={16} className="text-rose-600" />
-                      <label className="text-[12.5px] font-bold text-navy-900">
-                        Critical Medical Conditions & Dental Precautions
-                      </label>
-                    </div>
-                    <p className="mt-0.5 text-[11.5px] text-slate-500">
-                      Essential screening before dental anesthesia, surgical extractions or drug prescriptions.
-                    </p>
-
-                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {MEDICAL_ALERTS.map((alert) => {
-                        const active = activeAlerts.some((a) => a.id === alert.id);
-                        const Icon = alert.icon;
-                        return (
-                          <button
-                            key={alert.id}
-                            type="button"
-                            onClick={() => toggleAlert(alert)}
-                            className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all ${
-                              active
-                                ? alert.tone === 'rose'
-                                  ? 'border-rose-300 bg-rose-50/90 text-rose-900 ring-2 ring-rose-200'
-                                  : 'border-amber-300 bg-amber-50/90 text-amber-900 ring-2 ring-amber-200'
-                                : 'border-line/70 bg-slate-50/60 text-slate-600 hover:border-slate-300 hover:bg-white'
-                            }`}
-                          >
-                            <span
-                              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                                active
-                                  ? alert.tone === 'rose'
-                                    ? 'bg-rose-600 text-white'
-                                    : 'bg-amber-500 text-white'
-                                  : 'bg-white text-slate-400 ring-1 ring-slate-200'
-                              }`}
-                            >
-                              <Icon size={14} />
-                            </span>
-                            <span className="flex-1 text-[12px] font-semibold leading-tight">{alert.label}</span>
-                            {active && <Check size={14} strokeWidth={3} className="shrink-0 text-current" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Additional Medical Details */}
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Input
-                      label="Other Specific Allergies (Drugs / Foods)"
-                      placeholder="e.g. Sulfa drugs, Ibuprofen, Aspirin"
-                      value={customAllergies}
-                      onChange={(e) => setCustomAllergies(e.target.value)}
-                    />
-                    <Input
-                      label="Current Ongoing Medications"
-                      placeholder="e.g. Metformin 500mg, Ecosprin 75mg"
-                      value={currentMedications}
-                      onChange={(e) => setCurrentMedications(e.target.value)}
-                    />
-                    <Textarea
-                      label="Past Dental Treatment History"
-                      placeholder="e.g. Underwent RCT in 2023, frequent bleeding gums, wears dental retainers"
-                      rows={2}
-                      wrapperClass="sm:col-span-2"
-                      value={pastDentalSurgeries}
-                      onChange={(e) => setPastDentalSurgeries(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                {mode === 'wizard' && (
-                  <div className="flex items-center justify-between border-t border-line/60 bg-slate-50/70 px-6 py-3.5">
-                    <Button type="button" variant="secondary" onClick={() => setActiveStep(2)} icon={ChevronLeft}>
-                      Back to Contact
-                    </Button>
-                    <Button type="button" onClick={() => validateAndNext(4)} icon={ChevronRight}>
-                      Continue to ID & Insurance
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* STEP 4: ID Proof & Insurance */}
-            {(mode === 'all' || activeStep === 4) && (
-              <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-                <SectionHeader
-                  icon={IdCard}
-                  title="4. Government ID Proof & Dental Insurance"
-                  subtitle="Statutory identity verification and insurance policy for seamless dental claims."
-                  badge="Verification"
-                />
-
-                <div className="p-6 space-y-5">
-                  <FormRow cols={2}>
-                    <Select label="Government ID Proof Type" error={errors.idProofType?.message} {...register('idProofType')}>
-                      <option value="">Select ID proof type</option>
-                      {ID_PROOF_TYPES.map((p) => (
-                        <option key={p.value} value={p.value}>{p.label}</option>
-                      ))}
-                    </Select>
-
-                    <Input
-                      label="ID Proof Document Number"
-                      placeholder={proofCfg?.placeholder || 'Select ID type first'}
-                      hint={proofCfg?.hint || 'Recorded as printed on document'}
-                      disabled={!values.idProofType}
-                      error={errors.idProofNumber?.message}
-                      {...register('idProofNumber')}
-                    />
-                  </FormRow>
-
-                  {/* ID Proof Document Upload Container */}
-                  <div>
-                    <label className="block text-[12px] font-bold text-navy-900">Attach Scanned ID Document / Photo</label>
-                    <div
-                      className={`mt-2 flex flex-col gap-3 rounded-xl border-2 border-dashed p-4 transition-all sm:flex-row sm:items-center ${
-                        proofFile
-                          ? 'border-accent-500 bg-accent-50/50'
-                          : 'border-line/90 bg-slate-50/70 hover:border-slate-300'
-                      }`}
-                    >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-accent shadow-sm ring-1 ring-line">
-                        <FileText size={20} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-bold text-navy-900">
-                          {proofFile ? proofFile.name : existingProof ? existingProof.file_name : 'No ID document attached yet'}
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          {proofFile
-                            ? `${fileSize(proofFile.size)} · Ready to upload with registration`
-                            : existingProof
-                              ? `Uploaded on file · ${formatDate(existingProof.created_at)}`
-                              : 'Upload front scan or photo (PDF, JPG, PNG up to 10 MB)'}
-                        </p>
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-2">
-                        {proofFile && (
-                          <button
-                            type="button"
-                            onClick={() => setProofFile(null)}
-                            className="rounded-lg p-2 text-slate-400 transition hover:bg-white hover:text-rose-600"
-                            aria-label="Remove attached ID proof"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        )}
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          icon={Upload}
-                          disabled={!canUploadDocs}
-                          onClick={() => proofInputRef.current?.click()}
-                        >
-                          {proofFile || existingProof ? 'Change Document' : 'Attach File'}
-                        </Button>
-                        <input
-                          ref={proofInputRef}
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp,application/pdf"
-                          className="hidden"
-                          onChange={onProofChange}
-                        />
-                      </div>
-                    </div>
-                    {proofError && <p className="mt-1 text-[11px] font-semibold text-rose-600">{proofError}</p>}
-                  </div>
-
-                  {/* Insurance & Referral Source */}
-                  <div className="border-t border-line/60 pt-4">
-                    <p className="text-[12.5px] font-bold text-navy-900">Dental Insurance & Referral Source</p>
-                    <div className="mt-3">
-                      <FormRow cols={3}>
-                        <Input
-                          label="Referred By"
-                          placeholder="e.g. Dr. Priya, Google, Friend"
-                          error={errors.referredBy?.message}
-                          {...register('referredBy')}
-                        />
-                        <Input
-                          label="Dental Insurance Provider"
-                          placeholder="e.g. Star Health, MediAssist"
-                          error={errors.insuranceProvider?.message}
-                          {...register('insuranceProvider')}
-                        />
-                        <Input
-                          label="Insurance Policy / Card ID"
-                          placeholder="e.g. POL-8947194"
-                          error={errors.insurancePolicyNo?.message}
-                          {...register('insurancePolicyNo')}
-                        />
-                      </FormRow>
-                    </div>
-                  </div>
-                </div>
-
-                {mode === 'wizard' && (
-                  <div className="flex items-center justify-between border-t border-line/60 bg-slate-50/70 px-6 py-3.5">
-                    <Button type="button" variant="secondary" onClick={() => setActiveStep(3)} icon={ChevronLeft}>
-                      Back to Dental & Health
-                    </Button>
-                    <Button type="button" onClick={() => validateAndNext(5)} icon={ChevronRight}>
-                      Continue to Emergency & Consent
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* STEP 5: Emergency & Consent */}
-            {(mode === 'all' || activeStep === 5) && (
-              <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-                <SectionHeader
-                  icon={HeartPulse}
-                  title="5. Emergency Contact & Patient Consent"
-                  subtitle="Immediate contact details for unforeseen emergencies and electronic data consent."
-                  badge="Final Step"
-                />
-
-                <div className="p-6 space-y-5">
-                  <FormRow cols={3}>
-                    <Input
-                      label="Emergency Contact Name"
-                      placeholder="e.g. Sangeetha Kumar"
-                      error={errors.emergencyContactName?.message}
-                      {...register('emergencyContactName')}
-                    />
-                    <Input
-                      label="Relationship"
-                      placeholder="e.g. Spouse, Father, Brother"
-                      error={errors.emergencyContactRelation?.message}
-                      {...register('emergencyContactRelation')}
-                    />
-                    <Input
-                      label="Emergency Contact Phone"
-                      inputMode="tel"
-                      placeholder="e.g. 9840001111"
-                      error={errors.emergencyContactPhone?.message}
-                      {...register('emergencyContactPhone')}
-                    />
-                  </FormRow>
-
-                  <Textarea
-                    label="Front Desk / Administrative Remarks"
-                    rows={2}
-                    placeholder="e.g. Patient prefers morning slots, requested Tamil speaking dentist, wheelchair assistance needed"
-                    hint="Staff notes only. Clinical findings should be logged on the consultation page."
-                    error={errors.notes?.message}
-                    {...register('notes')}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            {/* Main Form Body */}
+            <div className="space-y-6">
+              {/* STEP 1: Demographics & Identity */}
+              {(mode === 'all' || activeStep === 1) && (
+                <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+                  <SectionHeader
+                    icon={UserRound}
+                    title="1. Patient Demographics & Identification"
+                    subtitle="Primary identity, photograph, age and medical classification."
+                    badge="Core Identity"
                   />
 
-                  {/* Digital Patient Consent Box */}
-                  <div className="rounded-2xl border border-accent-200/80 bg-accent-50/30 p-4">
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5">
-                        <Checkbox {...register('dataConsent')} />
+                  <div className="p-6">
+                    <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+                      {/* Patient Photo Capture */}
+                      <div className="flex flex-col items-center gap-2.5">
+                        <div className="group relative h-[120px] w-[120px] shrink-0">
+                          <div className="h-full w-full overflow-hidden rounded-2xl border-2 border-line/90 bg-gradient-to-br from-slate-50 via-slate-100 to-sky-50 shadow-inner">
+                            {photoPreview ? (
+                              <img src={photoPreview} alt="Patient Preview" className="h-full w-full object-cover" />
+                            ) : hasExistingPhoto ? (
+                              <PatientAvatar patient={patient} size={120} className="!rounded-2xl text-xl" ring={false} />
+                            ) : (
+                              <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-slate-400">
+                                <UserRound size={36} strokeWidth={1.5} className="text-slate-300" />
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Add Photo</span>
+                              </div>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => canEdit && photoInputRef.current?.click()}
+                            title="Upload patient photo"
+                            className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-accent text-white shadow-md transition-transform duration-200 hover:scale-110 active:scale-95 disabled:cursor-not-allowed"
+                            disabled={!canEdit}
+                          >
+                            <Camera size={15} />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => photoInputRef.current?.click()}
+                            className="rounded-lg bg-accent-50 px-2.5 py-1 text-[11px] font-semibold text-accent-700 transition hover:bg-accent-100 disabled:opacity-50"
+                            disabled={!canEdit}
+                          >
+                            {hasPhoto ? 'Change Photo' : 'Upload Photo'}
+                          </button>
+                          {(photoFile || hasExistingPhoto) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPhotoFile(null);
+                                setRemovePhoto(true);
+                                setPhotoError('');
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+                            >
+                              <Trash2 size={12} /> Remove
+                            </button>
+                          )}
+                        </div>
+                        <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onPhotoChange} />
+                        <p className="text-center text-[10px] text-slate-400">JPG, PNG · Auto-compressed</p>
+                        {photoError && <p className="text-center text-[11px] font-semibold text-rose-600">{photoError}</p>}
                       </div>
-                      <div className="text-[12px] leading-relaxed text-slate-700">
-                        <span className="font-bold text-navy-900">
-                          Digital Patient & Dental Treatment Consent:
-                        </span>{' '}
-                        The patient hereby consents to the clinic capturing and storing demographic information,
-                        dental radiographs/photos, and medical history in digital records for dental diagnostic,
-                        billing and clinical purposes in compliance with medical data privacy guidelines.
+
+                      {/* Patient Information Fields */}
+                      <div className="min-w-0 flex-1">
+                        <FormRow cols={2}>
+                          <Input
+                            label="Full Patient Name"
+                            required
+                            placeholder="e.g. Rajesh Kumar"
+                            autoFocus={activeStep === 1}
+                            wrapperClass="md:col-span-2"
+                            error={errors.fullName?.message}
+                            {...register('fullName')}
+                          />
+
+                          <Input
+                            label="Date of Birth"
+                            type="date"
+                            hint={previewAge != null ? `Calculated age: ${previewAge} years` : 'Auto-computes clinical age'}
+                            error={errors.dob?.message}
+                            {...register('dob')}
+                          />
+
+                          <Select label="Gender" error={errors.gender?.message} {...register('gender')}>
+                            <option value="">Select gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                          </Select>
+
+                          <Select label="Blood Group" error={errors.bloodGroup?.message} {...register('bloodGroup')}>
+                            <option value="">Select blood group</option>
+                            {BLOOD_GROUPS.map((b) => (
+                              <option key={b} value={b}>{b}</option>
+                            ))}
+                            <option value="unknown">Unknown</option>
+                          </Select>
+
+                          <Select label="Marital Status" error={errors.maritalStatus?.message} {...register('maritalStatus')}>
+                            <option value="">Select marital status</option>
+                            {MARITAL_STATUS.map((m) => (
+                              <option key={m.value} value={m.value}>{m.label}</option>
+                            ))}
+                          </Select>
+
+                          <Input
+                            label="Occupation"
+                            placeholder="e.g. Software Engineer, Teacher, Homemaker"
+                            wrapperClass="md:col-span-2"
+                            error={errors.occupation?.message}
+                            {...register('occupation')}
+                          />
+                        </FormRow>
                       </div>
                     </div>
-
-                    {editing && (
-                      <div className="mt-3 border-t border-accent-200/60 pt-3">
-                        <Checkbox label="Patient Record is Active (Enabled for consultations and billing)" {...register('isActive')} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {mode === 'wizard' && (
-                  <div className="flex items-center justify-between border-t border-line/60 bg-slate-50/70 px-6 py-3.5">
-                    <Button type="button" variant="secondary" onClick={() => setActiveStep(4)} icon={ChevronLeft}>
-                      Back to ID & Insurance
-                    </Button>
-                    <Button type="submit" loading={isSubmitting} icon={editing ? Save : UserPlus}>
-                      {editing ? 'Save Changes' : 'Complete Registration'}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Right Rail: Interactive Live Dental Clinic Card & Checklist */}
-          <aside className="space-y-4 lg:sticky lg:top-4">
-            {/* Live Patient Card Preview */}
-            <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="relative overflow-hidden bg-gradient-to-br from-[#2563eb] via-[#0d8f9d] to-[#0ea5e9] p-5 text-white shadow-md">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-accent-400/25 blur-2xl"
-                />
-
-                <div className="relative flex items-center justify-between">
-                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-accent-200 ring-1 ring-white/15">
-                    Dental Clinic Pass
-                  </span>
-                  <span className="text-[10px] text-slate-300">
-                    {editing ? patient?.patientNo : 'Auto ID Generated'}
-                  </span>
-                </div>
-
-                <div className="relative mt-4 flex items-center gap-3.5">
-                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-white/40 bg-white/10 shadow-md">
-                    {photoPreview ? (
-                      <img src={photoPreview} alt="Patient" className="h-full w-full object-cover" />
-                    ) : hasExistingPhoto ? (
-                      <PatientAvatar patient={previewPatient} size={64} className="!rounded-2xl text-lg" ring={false} />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-white/50">
-                        <UserRound size={28} />
-                      </div>
-                    )}
                   </div>
 
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-[15px] font-bold text-white">
-                      {values.fullName?.trim() || 'New Patient'}
-                    </h3>
-                    <p className="truncate text-[11.5px] text-accent-200">
-                      {values.mobile?.trim() || 'Mobile not entered'}
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10.5px]">
-                      {previewAge != null && (
-                        <span className="rounded bg-white/15 px-1.5 py-0.5 font-semibold text-white">
-                          {previewAge} yrs
-                        </span>
-                      )}
-                      {values.gender && (
-                        <span className="rounded bg-white/15 px-1.5 py-0.5 font-medium uppercase text-slate-200">
-                          {values.gender}
-                        </span>
-                      )}
-                      {values.bloodGroup && values.bloodGroup !== 'unknown' && (
-                        <span className="rounded bg-rose-500/80 px-1.5 py-0.5 font-bold text-white">
-                          {values.bloodGroup}
-                        </span>
-                      )}
+                  {mode === 'wizard' && (
+                    <div className="flex items-center justify-between border-t border-line/60 bg-slate-50/70 px-6 py-3.5">
+                      <span className="text-[11.5px] text-slate-500">Name is mandatory to proceed.</span>
+                      <Button type="button" onClick={() => validateAndNext(2)} icon={ChevronRight}>
+                        Continue to Contact
+                      </Button>
                     </div>
-                  </div>
-                </div>
-
-                {/* Pain Alert Banner on Card */}
-                {painLevel > 0 && (
-                  <div className="relative mt-3 flex items-center justify-between rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold">
-                    <span className="flex items-center gap-1.5 text-rose-300">
-                      <Flame size={13} /> Reported Pain Level
-                    </span>
-                    <span className="rounded bg-rose-500 px-1.5 py-0.2 text-[10.5px] text-white">
-                      {painLevel}/10
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Critical Alert Highlights */}
-              {activeAlerts.length > 0 && (
-                <div className="border-b border-line/70 bg-rose-50/50 p-3.5">
-                  <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-700">
-                    <ShieldAlert size={14} /> Medical Precautions ({activeAlerts.length})
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {activeAlerts.map((a) => (
-                      <span
-                        key={a.id}
-                        className="rounded-md bg-rose-100 px-2 py-0.5 text-[10.5px] font-semibold text-rose-800 ring-1 ring-rose-200"
-                      >
-                        {a.label}
-                      </span>
-                    ))}
-                  </div>
+                  )}
                 </div>
               )}
 
-              {/* Profile Completeness Gauge */}
-              <div className="p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Profile Completeness
-                  </span>
-                  <span
-                    className={`text-[12px] font-extrabold tabular-nums ${
-                      completeness === 100 ? 'text-emerald-600' : 'text-accent'
-                    }`}
-                  >
-                    {completeness}%
-                  </span>
-                </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      completeness === 100
-                        ? 'bg-gradient-to-r from-emerald-500 to-blue-500'
-                        : 'bg-gradient-to-r from-accent to-sky-400'
-                    }`}
-                    style={{ width: `${Math.max(5, completeness)}%` }}
+              {/* STEP 2: Contact & Address */}
+              {(mode === 'all' || activeStep === 2) && (
+                <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+                  <SectionHeader
+                    icon={Phone}
+                    title="2. Contact Numbers & Residential Address"
+                    subtitle="Direct communication channels for appointment alerts, reminders and invoices."
+                    badge="Communication"
                   />
-                </div>
 
-                <div className="mt-4 space-y-1.5">
-                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-                    Intake Checklist
-                  </p>
-                  {checklist.map((item) => (
-                    <div
-                      key={item.key}
-                      onClick={() => mode === 'wizard' && setActiveStep(item.step)}
-                      className={`flex cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-[11.5px] transition hover:bg-slate-50 ${
-                        item.done ? 'text-slate-400 line-through' : 'font-medium text-slate-700'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2
-                          size={14}
-                          className={item.done ? 'text-emerald-500' : 'text-slate-300'}
-                        />
-                        <span>{item.label}</span>
+                  <div className="p-6">
+                    <FormRow cols={2}>
+                      <Input
+                        label="Primary Mobile Phone"
+                        required
+                        inputMode="tel"
+                        placeholder="e.g. 9876543210"
+                        hint="Used for appointment SMS and WhatsApp updates"
+                        error={errors.mobile?.message}
+                        {...register('mobile')}
+                      />
+
+                      <Input
+                        label="Alternate Contact Phone"
+                        inputMode="tel"
+                        placeholder="e.g. 9876500000"
+                        hint="Family member or secondary phone"
+                        error={errors.alternateMobile?.message}
+                        {...register('alternateMobile')}
+                      />
+
+                      <Input
+                        label="Email Address"
+                        type="email"
+                        placeholder="e.g. patient@gmail.com"
+                        hint="Digital bills & dental prescription PDF"
+                        error={errors.email?.message}
+                        {...register('email')}
+                      />
+
+                      <Input
+                        label="Postal PIN Code"
+                        inputMode="numeric"
+                        placeholder="e.g. 600001"
+                        error={errors.pincode?.message}
+                        {...register('pincode')}
+                      />
+
+                      <Textarea
+                        label="Residential Address"
+                        rows={2}
+                        placeholder="Door no, Street name, Apartment / Area"
+                        wrapperClass="md:col-span-2"
+                        error={errors.address?.message}
+                        {...register('address')}
+                      />
+
+                      <Input
+                        label="City / District"
+                        placeholder="e.g. Chennai, Coimbatore"
+                        error={errors.city?.message}
+                        {...register('city')}
+                      />
+
+                      <Input
+                        label="State / Province"
+                        placeholder="e.g. Tamil Nadu"
+                        error={errors.state?.message}
+                        {...register('state')}
+                      />
+                    </FormRow>
+                  </div>
+
+                  {mode === 'wizard' && (
+                    <div className="flex items-center justify-between border-t border-line/60 bg-slate-50/70 px-6 py-3.5">
+                      <Button type="button" variant="secondary" onClick={() => setActiveStep(1)} icon={ChevronLeft}>
+                        Back to Demographics
+                      </Button>
+                      <Button type="button" onClick={() => validateAndNext(3)} icon={ChevronRight}>
+                        Continue to Dental & Health
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* STEP 3: Dental Intake, Chief Complaint & Medical Alerts (HIGH DENSITY) */}
+              {(mode === 'all' || activeStep === 3) && (
+                <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+                  <SectionHeader
+                    icon={Stethoscope}
+                    title="3. Dental Complaints & Medical Safety Screening"
+                    subtitle="Capture chief dental concern, pain severity score, and vital medical conditions before operative procedures."
+                    badge="Clinical Safety"
+                  />
+
+                  <div className="p-6 space-y-6">
+                    {/* Dental Chief Complaint Chips */}
+                    <div>
+                      <label className="block text-[12.5px] font-bold text-navy-900">
+                        Primary Dental Complaint(s) / Reason for Visit
+                      </label>
+                      <p className="mt-0.5 text-[11.5px] text-slate-500">
+                        Click all that apply. These will be highlighted on the clinical dental chart.
+                      </p>
+
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {DENTAL_COMPLAINTS.map((c) => {
+                          const selected = selectedComplaints.includes(c.label);
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => toggleComplaint(c.label)}
+                              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[12px] font-semibold transition-all ${selected
+                                  ? 'border-accent-600 bg-accent text-white shadow-sm ring-2 ring-accent-300/40'
+                                  : 'border-line/90 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white'
+                                }`}
+                            >
+                              <span>{c.icon}</span>
+                              <span>{c.label}</span>
+                              {selected && <Check size={13} strokeWidth={3} className="ml-1" />}
+                            </button>
+                          );
+                        })}
                       </div>
-                      {!item.done && mode === 'wizard' && (
-                        <span className="text-[10px] font-semibold text-accent">Step {item.step}</span>
+                    </div>
+
+                    {/* Dental Pain Severity Gauge */}
+                    <div className="rounded-2xl border border-line/80 bg-gradient-to-r from-emerald-50/40 via-amber-50/30 to-rose-50/40 p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-[12.5px] font-bold text-navy-900">Current Dental Pain Level (0 - 10)</p>
+                          <p className="text-[11px] text-slate-500">Clinical pain rating assessed at dental reception</p>
+                        </div>
+                        <span
+                          className={`rounded-full px-3 py-1 text-[12px] font-bold shadow-sm ${painLevel === 0
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : painLevel <= 3
+                                ? 'bg-emerald-200 text-emerald-900'
+                                : painLevel <= 6
+                                  ? 'bg-amber-200 text-amber-900'
+                                  : 'bg-rose-600 text-white animate-pulse'
+                            }`}
+                        >
+                          {painLevel === 0 ? 'No Pain (0)' : painLevel <= 3 ? `Mild Pain (${painLevel})` : painLevel <= 6 ? `Moderate Pain (${painLevel})` : `Severe / Emergency (${painLevel})`}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-11 gap-1">
+                        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((score) => (
+                          <button
+                            key={score}
+                            type="button"
+                            onClick={() => setPainLevel(score)}
+                            className={`flex h-9 items-center justify-center rounded-lg text-[12px] font-bold transition-all ${painLevel === score
+                                ? score === 0
+                                  ? 'bg-emerald-600 text-white shadow-md'
+                                  : score <= 3
+                                    ? 'bg-emerald-500 text-white shadow-md'
+                                    : score <= 6
+                                      ? 'bg-amber-500 text-white shadow-md'
+                                      : 'bg-rose-600 text-white shadow-md scale-105 ring-2 ring-rose-400'
+                                : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                              }`}
+                          >
+                            {score}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* High-Risk Medical Alerts & Allergies (Dental Critical) */}
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <ShieldAlert size={16} className="text-rose-600" />
+                        <label className="text-[12.5px] font-bold text-navy-900">
+                          Critical Medical Conditions & Dental Precautions
+                        </label>
+                      </div>
+                      <p className="mt-0.5 text-[11.5px] text-slate-500">
+                        Essential screening before dental anesthesia, surgical extractions or drug prescriptions.
+                      </p>
+
+                      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {MEDICAL_ALERTS.map((alert) => {
+                          const active = activeAlerts.some((a) => a.id === alert.id);
+                          const Icon = alert.icon;
+                          return (
+                            <button
+                              key={alert.id}
+                              type="button"
+                              onClick={() => toggleAlert(alert)}
+                              className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all ${active
+                                  ? alert.tone === 'rose'
+                                    ? 'border-rose-300 bg-rose-50/90 text-rose-900 ring-2 ring-rose-200'
+                                    : 'border-amber-300 bg-amber-50/90 text-amber-900 ring-2 ring-amber-200'
+                                  : 'border-line/70 bg-slate-50/60 text-slate-600 hover:border-slate-300 hover:bg-white'
+                                }`}
+                            >
+                              <span
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${active
+                                    ? alert.tone === 'rose'
+                                      ? 'bg-rose-600 text-white'
+                                      : 'bg-amber-500 text-white'
+                                    : 'bg-white text-slate-400 ring-1 ring-slate-200'
+                                  }`}
+                              >
+                                <Icon size={14} />
+                              </span>
+                              <span className="flex-1 text-[12px] font-semibold leading-tight">{alert.label}</span>
+                              {active && <Check size={14} strokeWidth={3} className="shrink-0 text-current" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Additional Medical Details */}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Input
+                        label="Other Specific Allergies (Drugs / Foods)"
+                        placeholder="e.g. Sulfa drugs, Ibuprofen, Aspirin"
+                        value={customAllergies}
+                        onChange={(e) => setCustomAllergies(e.target.value)}
+                      />
+                      <Input
+                        label="Current Ongoing Medications"
+                        placeholder="e.g. Metformin 500mg, Ecosprin 75mg"
+                        value={currentMedications}
+                        onChange={(e) => setCurrentMedications(e.target.value)}
+                      />
+                      <Textarea
+                        label="Past Dental Treatment History"
+                        placeholder="e.g. Underwent RCT in 2023, frequent bleeding gums, wears dental retainers"
+                        rows={2}
+                        wrapperClass="sm:col-span-2"
+                        value={pastDentalSurgeries}
+                        onChange={(e) => setPastDentalSurgeries(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  {mode === 'wizard' && (
+                    <div className="flex items-center justify-between border-t border-line/60 bg-slate-50/70 px-6 py-3.5">
+                      <Button type="button" variant="secondary" onClick={() => setActiveStep(2)} icon={ChevronLeft}>
+                        Back to Contact
+                      </Button>
+                      <Button type="button" onClick={() => validateAndNext(4)} icon={ChevronRight}>
+                        Continue to ID & Insurance
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* STEP 4: ID Proof & Insurance */}
+              {(mode === 'all' || activeStep === 4) && (
+                <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+                  <SectionHeader
+                    icon={IdCard}
+                    title="4. Government ID Proof & Dental Insurance"
+                    subtitle="Statutory identity verification and insurance policy for seamless dental claims."
+                    badge="Verification"
+                  />
+
+                  <div className="p-6 space-y-5">
+                    <FormRow cols={2}>
+                      <Select label="Government ID Proof Type" error={errors.idProofType?.message} {...register('idProofType')}>
+                        <option value="">Select ID proof type</option>
+                        {ID_PROOF_TYPES.map((p) => (
+                          <option key={p.value} value={p.value}>{p.label}</option>
+                        ))}
+                      </Select>
+
+                      <Input
+                        label="ID Proof Document Number"
+                        placeholder={proofCfg?.placeholder || 'Select ID type first'}
+                        hint={proofCfg?.hint || 'Recorded as printed on document'}
+                        disabled={!values.idProofType}
+                        error={errors.idProofNumber?.message}
+                        {...register('idProofNumber')}
+                      />
+                    </FormRow>
+
+                    {/* ID Proof Document Upload Container */}
+                    <div>
+                      <label className="block text-[12px] font-bold text-navy-900">Attach Scanned ID Document / Photo</label>
+                      <div
+                        className={`mt-2 flex flex-col gap-3 rounded-xl border-2 border-dashed p-4 transition-all sm:flex-row sm:items-center ${proofFile
+                            ? 'border-accent-500 bg-accent-50/50'
+                            : 'border-line/90 bg-slate-50/70 hover:border-slate-300'
+                          }`}
+                      >
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-accent shadow-sm ring-1 ring-line">
+                          <FileText size={20} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-bold text-navy-900">
+                            {proofFile ? proofFile.name : existingProof ? existingProof.file_name : 'No ID document attached yet'}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {proofFile
+                              ? `${fileSize(proofFile.size)} · Ready to upload with registration`
+                              : existingProof
+                                ? `Uploaded on file · ${formatDate(existingProof.created_at)}`
+                                : 'Upload front scan or photo (PDF, JPG, PNG up to 10 MB)'}
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          {proofFile && (
+                            <button
+                              type="button"
+                              onClick={() => setProofFile(null)}
+                              className="rounded-lg p-2 text-slate-400 transition hover:bg-white hover:text-rose-600"
+                              aria-label="Remove attached ID proof"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            icon={Upload}
+                            disabled={!canUploadDocs}
+                            onClick={() => proofInputRef.current?.click()}
+                          >
+                            {proofFile || existingProof ? 'Change Document' : 'Attach File'}
+                          </Button>
+                          <input
+                            ref={proofInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,application/pdf"
+                            className="hidden"
+                            onChange={onProofChange}
+                          />
+                        </div>
+                      </div>
+                      {proofError && <p className="mt-1 text-[11px] font-semibold text-rose-600">{proofError}</p>}
+                    </div>
+
+                    {/* Insurance & Referral Source */}
+                    <div className="border-t border-line/60 pt-4">
+                      <p className="text-[12.5px] font-bold text-navy-900">Dental Insurance & Referral Source</p>
+                      <div className="mt-3">
+                        <FormRow cols={3}>
+                          <Input
+                            label="Referred By"
+                            placeholder="e.g. Dr. Priya, Google, Friend"
+                            error={errors.referredBy?.message}
+                            {...register('referredBy')}
+                          />
+                          <Input
+                            label="Dental Insurance Provider"
+                            placeholder="e.g. Star Health, MediAssist"
+                            error={errors.insuranceProvider?.message}
+                            {...register('insuranceProvider')}
+                          />
+                          <Input
+                            label="Insurance Policy / Card ID"
+                            placeholder="e.g. POL-8947194"
+                            error={errors.insurancePolicyNo?.message}
+                            {...register('insurancePolicyNo')}
+                          />
+                        </FormRow>
+                      </div>
+                    </div>
+                  </div>
+
+                  {mode === 'wizard' && (
+                    <div className="flex items-center justify-between border-t border-line/60 bg-slate-50/70 px-6 py-3.5">
+                      <Button type="button" variant="secondary" onClick={() => setActiveStep(3)} icon={ChevronLeft}>
+                        Back to Dental & Health
+                      </Button>
+                      <Button type="button" onClick={() => validateAndNext(5)} icon={ChevronRight}>
+                        Continue to Emergency & Consent
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* STEP 5: Emergency & Consent */}
+              {(mode === 'all' || activeStep === 5) && (
+                <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+                  <SectionHeader
+                    icon={HeartPulse}
+                    title="5. Emergency Contact & Patient Consent"
+                    subtitle="Immediate contact details for unforeseen emergencies and electronic data consent."
+                    badge="Final Step"
+                  />
+
+                  <div className="p-6 space-y-5">
+                    <FormRow cols={3}>
+                      <Input
+                        label="Emergency Contact Name"
+                        placeholder="e.g. Sangeetha Kumar"
+                        error={errors.emergencyContactName?.message}
+                        {...register('emergencyContactName')}
+                      />
+                      <Input
+                        label="Relationship"
+                        placeholder="e.g. Spouse, Father, Brother"
+                        error={errors.emergencyContactRelation?.message}
+                        {...register('emergencyContactRelation')}
+                      />
+                      <Input
+                        label="Emergency Contact Phone"
+                        inputMode="tel"
+                        placeholder="e.g. 9840001111"
+                        error={errors.emergencyContactPhone?.message}
+                        {...register('emergencyContactPhone')}
+                      />
+                    </FormRow>
+
+                    <Textarea
+                      label="Front Desk / Administrative Remarks"
+                      rows={2}
+                      placeholder="e.g. Patient prefers morning slots, requested Tamil speaking dentist, wheelchair assistance needed"
+                      hint="Staff notes only. Clinical findings should be logged on the consultation page."
+                      error={errors.notes?.message}
+                      {...register('notes')}
+                    />
+
+                    {/* Digital Patient Consent Box */}
+                    <div className="rounded-2xl border border-accent-200/80 bg-accent-50/30 p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="mt-0.5">
+                          <Checkbox {...register('dataConsent')} />
+                        </div>
+                        <div className="text-[12px] leading-relaxed text-slate-700">
+                          <span className="font-bold text-navy-900">
+                            Digital Patient & Dental Treatment Consent:
+                          </span>{' '}
+                          The patient hereby consents to the clinic capturing and storing demographic information,
+                          dental radiographs/photos, and medical history in digital records for dental diagnostic,
+                          billing and clinical purposes in compliance with medical data privacy guidelines.
+                        </div>
+                      </div>
+
+                      {editing && (
+                        <div className="mt-3 border-t border-accent-200/60 pt-3">
+                          <Checkbox label="Patient Record is Active (Enabled for consultations and billing)" {...register('isActive')} />
+                        </div>
                       )}
                     </div>
-                  ))}
+                  </div>
+
+                  {mode === 'wizard' && (
+                    <div className="flex items-center justify-between border-t border-line/60 bg-slate-50/70 px-6 py-3.5">
+                      <Button type="button" variant="secondary" onClick={() => setActiveStep(4)} icon={ChevronLeft}>
+                        Back to ID & Insurance
+                      </Button>
+                      <Button type="submit" loading={isSubmitting} icon={editing ? Save : UserPlus}>
+                        {editing ? 'Save Changes' : 'Complete Registration'}
+                      </Button>
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
             </div>
 
-            {/* Sticky Submission Bar in All Mode */}
-            {mode === 'all' && (
-              <div className="rounded-2xl border border-line bg-white p-4 shadow-card">
-                <Button
-                  type="submit"
-                  size="lg"
-                  className="w-full"
-                  loading={isSubmitting}
-                  icon={editing ? Save : UserPlus}
-                >
-                  {editing ? 'Save Changes' : 'Register Patient'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="mt-2 w-full"
-                  onClick={() => confirmLeave(editing ? `/patients/${id}` : '/patients')}
-                >
-                  Cancel
-                </Button>
+            {/* Right Rail: Interactive Live Dental Clinic Card & Checklist */}
+            <aside className="space-y-4 lg:sticky lg:top-4">
+              {/* Live Patient Card Preview */}
+              <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                <div className="relative overflow-hidden bg-gradient-to-br from-[#2563eb] via-[#0d8f9d] to-[#0ea5e9] p-5 text-white shadow-md">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-accent-400/25 blur-2xl"
+                  />
+
+                  <div className="relative flex items-center justify-between">
+                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-accent-200 ring-1 ring-white/15">
+                      Dental Clinic Pass
+                    </span>
+                    <span className="text-[10px] text-slate-300">
+                      {editing ? patient?.patientNo : 'Auto ID Generated'}
+                    </span>
+                  </div>
+
+                  <div className="relative mt-4 flex items-center gap-3.5">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-white/40 bg-white/10 shadow-md">
+                      {photoPreview ? (
+                        <img src={photoPreview} alt="Patient" className="h-full w-full object-cover" />
+                      ) : hasExistingPhoto ? (
+                        <PatientAvatar patient={previewPatient} size={64} className="!rounded-2xl text-lg" ring={false} />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-white/50">
+                          <UserRound size={28} />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-[15px] font-bold text-white">
+                        {values.fullName?.trim() || 'New Patient'}
+                      </h3>
+                      <p className="truncate text-[11.5px] text-accent-200">
+                        {values.mobile?.trim() || 'Mobile not entered'}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                        {previewAge != null && (
+                          <span className="rounded bg-white/15 px-1.5 py-0.5 font-semibold text-white">
+                            {previewAge} yrs
+                          </span>
+                        )}
+                        {values.gender && (
+                          <span className="rounded bg-white/15 px-1.5 py-0.5 font-medium uppercase text-slate-200">
+                            {values.gender}
+                          </span>
+                        )}
+                        {values.bloodGroup && values.bloodGroup !== 'unknown' && (
+                          <span className="rounded bg-rose-500/80 px-1.5 py-0.5 font-bold text-white">
+                            {values.bloodGroup}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Pain Alert Banner on Card */}
+                  {painLevel > 0 && (
+                    <div className="relative mt-3 flex items-center justify-between rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold">
+                      <span className="flex items-center gap-1.5 text-rose-300">
+                        <Flame size={13} /> Reported Pain Level
+                      </span>
+                      <span className="rounded bg-rose-500 px-1.5 py-0.2 text-[10.5px] text-white">
+                        {painLevel}/10
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Critical Alert Highlights */}
+                {activeAlerts.length > 0 && (
+                  <div className="border-b border-line/70 bg-rose-50/50 p-3.5">
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-700">
+                      <ShieldAlert size={14} /> Medical Precautions ({activeAlerts.length})
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {activeAlerts.map((a) => (
+                        <span
+                          key={a.id}
+                          className="rounded-md bg-rose-100 px-2 py-0.5 text-[10.5px] font-semibold text-rose-800 ring-1 ring-rose-200"
+                        >
+                          {a.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Profile Completeness Gauge */}
+                <div className="p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Profile Completeness
+                    </span>
+                    <span
+                      className={`text-[12px] font-extrabold tabular-nums ${completeness === 100 ? 'text-emerald-600' : 'text-accent'
+                        }`}
+                    >
+                      {completeness}%
+                    </span>
+                  </div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${completeness === 100
+                          ? 'bg-gradient-to-r from-emerald-500 to-blue-500'
+                          : 'bg-gradient-to-r from-accent to-sky-400'
+                        }`}
+                      style={{ width: `${Math.max(5, completeness)}%` }}
+                    />
+                  </div>
+
+                  <div className="mt-4 space-y-1.5">
+                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                      Intake Checklist
+                    </p>
+                    {checklist.map((item) => (
+                      <div
+                        key={item.key}
+                        onClick={() => mode === 'wizard' && setActiveStep(item.step)}
+                        className={`flex cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-[11.5px] transition hover:bg-slate-50 ${item.done ? 'text-slate-400 line-through' : 'font-medium text-slate-700'
+                          }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2
+                            size={14}
+                            className={item.done ? 'text-emerald-500' : 'text-slate-300'}
+                          />
+                          <span>{item.label}</span>
+                        </div>
+                        {!item.done && mode === 'wizard' && (
+                          <span className="text-[10px] font-semibold text-accent">Step {item.step}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-            )}
-          </aside>
-        </div>
+
+              {/* Sticky Submission Bar in All Mode */}
+              {mode === 'all' && (
+                <div className="rounded-2xl border border-line bg-white p-4 shadow-card">
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className="w-full"
+                    loading={isSubmitting}
+                    icon={editing ? Save : UserPlus}
+                  >
+                    {editing ? 'Save Changes' : 'Register Patient'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="mt-2 w-full"
+                    onClick={() => confirmLeave(editing ? `/patients/${id}` : '/patients')}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              )}
+            </aside>
+          </div>
         )}
       </form>
 

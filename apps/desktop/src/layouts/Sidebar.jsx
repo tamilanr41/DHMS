@@ -12,6 +12,7 @@ import { initials } from '../utils/format.js';
 import { ConfirmDialog } from '../components/ui/Modal.jsx';
 import Logo from '../components/ui/Logo.jsx';
 import heroTooth from '../assets/dental/hero-tooth.svg';
+import zhanxBrandLockup from '../assets/dental/zhanx-brand-lockup.png';
 
 const NAV = [
   {
@@ -79,26 +80,91 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
 
   return (
     <aside
-      className={`sidebar-glow fixed inset-y-0 left-0 z-50 flex flex-col border-r border-blue-900/50 text-white transition-all duration-300 ${
+      className={`fixed inset-y-0 left-0 z-50 flex flex-col text-white transition-all duration-300 ${
         mobileOpen
-          ? 'translate-x-0 w-[280px] shadow-2xl'
+          ? 'translate-x-0 w-[280px] drop-shadow-2xl'
           : '-translate-x-full lg:translate-x-0'
       } ${collapsed ? 'lg:w-[78px]' : 'lg:w-[276px]'}`}
       aria-label="Sidebar"
     >
+      {/* True Curved Midnight-Sapphire Silhouette + Luminous Cyan Edge Glow */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 280 900"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+      >
+        <defs>
+          <linearGradient id="sb-bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#040b1d" />
+            <stop offset="50%" stopColor="#071636" />
+            <stop offset="100%" stopColor="#030919" />
+          </linearGradient>
+          <radialGradient id="sb-top-glow" cx="85%" cy="10%" r="45%">
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="sb-bot-glow" cx="85%" cy="90%" r="45%">
+            <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="sb-edge-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#bae6fd" />
+            <stop offset="20%" stopColor="#38bdf8" />
+            <stop offset="50%" stopColor="#0ea5e9" stopOpacity="0.65" />
+            <stop offset="80%" stopColor="#38bdf8" />
+            <stop offset="100%" stopColor="#bae6fd" />
+          </linearGradient>
+          <filter id="sb-neon-blur" x="-30%" y="-5%" width="160%" height="110%">
+            <feGaussianBlur stdDeviation="4.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        {/* Curved Sapphire Body */}
+        <path
+          d="M0,0 L242,0 C276,65 276,125 273,200 L273,700 C276,775 276,835 242,900 L0,900 Z"
+          fill="url(#sb-bg-grad)"
+        />
+        <path
+          d="M0,0 L242,0 C276,65 276,125 273,200 L273,700 C276,775 276,835 242,900 L0,900 Z"
+          fill="url(#sb-top-glow)"
+        />
+        <path
+          d="M0,0 L242,0 C276,65 276,125 273,200 L273,700 C276,775 276,835 242,900 L0,900 Z"
+          fill="url(#sb-bot-glow)"
+        />
+        {/* Outer Glowing Neon Cyan Curve */}
+        <path
+          d="M242,0 C276,65 276,125 273,200 L273,700 C276,775 276,835 242,900"
+          fill="none"
+          stroke="url(#sb-edge-grad)"
+          strokeWidth="3.2"
+          filter="url(#sb-neon-blur)"
+        />
+        {/* Subtle Secondary Inner Ribbon Curve */}
+        <path
+          d="M210,0 C260,72 264,135 262,215 M262,685 C264,765 260,828 210,900"
+          fill="none"
+          stroke="#7dd3fc"
+          strokeWidth="1.2"
+          strokeOpacity="0.4"
+        />
+      </svg>
+
       {/* Brand Header */}
-      <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-white/10 px-4">
-        <NavLink to="/" onClick={() => onCloseMobile?.()} className="flex min-w-0 items-center gap-3">
-          <Logo glow className="h-10 w-10 shrink-0 drop-shadow-[0_0_14px_rgba(56,189,248,0.55)]" />
-          {(!collapsed || mobileOpen) && (
-            <div className="min-w-0 leading-tight">
-              <span className="block truncate font-sans text-[15px] font-extrabold tracking-tight text-white">
-                {clinic?.name || 'ZhanX Dental'}
-              </span>
-              <span className="block truncate text-[11px] font-bold text-sky-300/85">
-                Clinic Management
-              </span>
-            </div>
+      <div className="relative z-10 flex h-[74px] shrink-0 items-center justify-between border-b border-white/10 px-4">
+        <NavLink to="/" onClick={() => onCloseMobile?.()} className="flex min-w-0 items-center">
+          {!collapsed || mobileOpen ? (
+            <img
+              src={zhanxBrandLockup}
+              alt={clinic?.name || 'ZhanX DentalCare'}
+              className="h-11 w-auto max-w-[195px] object-contain drop-shadow-[0_0_12px_rgba(56,189,248,0.45)] select-none"
+            />
+          ) : (
+            <Logo glow className="h-10 w-10 shrink-0 drop-shadow-[0_0_14px_rgba(56,189,248,0.55)]" />
           )}
         </NavLink>
 
@@ -127,7 +193,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
       </div>
 
       {/* Navigation List */}
-      <nav ref={navRef} className="no-scrollbar flex-1 overflow-y-auto px-3.5 py-4" aria-label="Main navigation">
+      <nav ref={navRef} className="relative z-10 no-scrollbar flex-1 overflow-y-auto px-3.5 py-4" aria-label="Main navigation">
         {NAV.map((group, groupIndex) => {
           const visible = group.items.filter((item) => has(item.permission) && (!item.labOnly || labEnabled));
           if (!visible.length) return null;
@@ -195,7 +261,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
       </nav>
 
       {/* User Footer Card */}
-      <div className="shrink-0 border-t border-white/10 p-3">
+      <div className="relative z-10 shrink-0 border-t border-white/10 p-3">
         {collapsed && !mobileOpen ? (
           <div className="flex flex-col items-center gap-2">
             <button

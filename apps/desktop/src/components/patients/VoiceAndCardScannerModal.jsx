@@ -43,7 +43,7 @@ export function parsePatientIntakeText(rawText) {
     const cleaned = text
       .replace(/(?:\+?91)?[\s-]?[6-9]\d{4}[\s-]?\d{5}/g, '')
       .replace(/(?:age|vayasu|years?)\s*\d+/gi, '')
-      .replace(/(?:mobile|phone|number|call)/gi, '')
+      .replace(/(?:mobile|phone|number|call|gender|sex|male|female|other)/gi, '')
       .split(/[,\n]/)[0]
       .trim();
     if (cleaned.length >= 2 && cleaned.length <= 40 && /^[A-Za-z.\s]+$/.test(cleaned)) {

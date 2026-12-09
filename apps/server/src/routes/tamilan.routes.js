@@ -739,8 +739,8 @@ router.delete('/clinics/:id', async (req, res, next) => {
     await safeDel(`DELETE FROM treatment_plans WHERE id ${planWhere}`, [id]);
     await fkSweep('prescriptions', rxWhere);
     await safeDel(`DELETE FROM prescriptions WHERE id ${rxWhere}`, [id]);
-    await fkSweep('consultations', consultWhere);
-    await safeDel(`DELETE FROM consultations WHERE id ${consultWhere}`, [id]);
+      await fkSweep('consultations', consultWhere);
+      await query(`DELETE FROM consultations WHERE id ${consultWhere}`, [id]);
     await fkSweep('appointments', apptWhere);
     await safeDel(`DELETE FROM appointments WHERE id ${apptWhere}`, [id]);
 

@@ -654,9 +654,22 @@ router.delete('/clinics/:id', async (req, res, next) => {
       }
     };
 
-    // 1. Delete user-session, backup & audit references (keep audit_logs trigger disabled until finally)
+    // 1. Temporarily disable append-only triggers on audit & financial tables during Super Admin purge (re-enabled in finally)
+    const appendOnlyTables = [
+      'audit_logs',
+      'invoices',
+      'invoice_items',
+      'invoice_adjustments',
+      'payments',
+      'refunds',
+      'patient_credits',
+      'patient_credit_applications',
+      'insurance_claims'
+    ];
+    for (const tbl of appendOnlyTables) {
+      await safeDel(`ALTER TABLE ${tbl} DISABLE TRIGGER USER`, []);
+    }
     await safeDel('DELETE FROM refresh_sessions WHERE user_id IN (SELECT id FROM users WHERE clinic_id = $1)', [id]);
-    await safeDel('ALTER TABLE audit_logs DISABLE TRIGGER USER', []);
     await safeDel('DELETE FROM audit_logs WHERE user_id IN (SELECT id FROM users WHERE clinic_id = $1) OR clinic_id = $1', [id]);
     await safeDel('DELETE FROM backup_records WHERE created_by IN (SELECT id FROM users WHERE clinic_id = $1)', [id]);
     await safeDel('DELETE FROM backups WHERE created_by IN (SELECT id FROM users WHERE clinic_id = $1)', [id]);
@@ -762,7 +775,20 @@ router.delete('/clinics/:id', async (req, res, next) => {
       constraint: err?.constraint || null
     });
   } finally {
-    await query('ALTER TABLE audit_logs ENABLE TRIGGER USER').catch(() => {});
+    const appendOnlyTables = [
+      'audit_logs',
+      'invoices',
+      'invoice_items',
+      'invoice_adjustments',
+      'payments',
+      'refunds',
+      'patient_credits',
+      'patient_credit_applications',
+      'insurance_claims'
+    ];
+    for (const tbl of appendOnlyTables) {
+      await query(`ALTER TABLE ${tbl} ENABLE TRIGGER USER`).catch(() => {});
+    }
   }
 });
 

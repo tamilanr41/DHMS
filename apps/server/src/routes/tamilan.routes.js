@@ -644,6 +644,7 @@ router.post('/clinics', async (req, res, next) => {
 
 // 15. Delete Clinic (Super Admin Purge — cascades all tenant child records safely)
 router.delete('/clinics/:id', async (req, res, next) => {
+  let disabledTables = [];
   try {
     const { id } = req.params;
     const safeDel = async (sql, params) => {
@@ -654,20 +655,21 @@ router.delete('/clinics/:id', async (req, res, next) => {
       }
     };
 
-    // 1. Temporarily disable append-only triggers on audit & financial tables during Super Admin purge (re-enabled in finally)
-    const appendOnlyTables = [
-      'audit_logs',
-      'invoices',
-      'invoice_items',
-      'invoice_adjustments',
-      'payments',
-      'refunds',
-      'patient_credits',
-      'patient_credit_applications',
-      'insurance_claims'
-    ];
-    for (const tbl of appendOnlyTables) {
-      await safeDel(`ALTER TABLE ${tbl} DISABLE TRIGGER USER`, []);
+    // 1. Temporarily disable all public user triggers (append-only audit/financial) during Super Admin purge
+    try {
+      const trgs = await query(
+        `SELECT DISTINCT event_object_table AS tbl FROM information_schema.triggers WHERE trigger_schema = 'public'`
+      );
+      disabledTables = trgs.rows.map((r) => r.tbl);
+    } catch {
+      disabledTables = [
+        'audit_logs', 'invoices', 'invoice_items', 'invoice_adjustments',
+        'payments', 'refunds', 'patient_credits', 'patient_credit_applications',
+        'insurance_claims', 'tamilan_payments'
+      ];
+    }
+    for (const tbl of disabledTables) {
+      await safeDel(`ALTER TABLE "${tbl}" DISABLE TRIGGER USER`, []);
     }
     await safeDel('DELETE FROM refresh_sessions WHERE user_id IN (SELECT id FROM users WHERE clinic_id = $1)', [id]);
     await safeDel('DELETE FROM audit_logs WHERE user_id IN (SELECT id FROM users WHERE clinic_id = $1) OR clinic_id = $1', [id]);
@@ -775,19 +777,8 @@ router.delete('/clinics/:id', async (req, res, next) => {
       constraint: err?.constraint || null
     });
   } finally {
-    const appendOnlyTables = [
-      'audit_logs',
-      'invoices',
-      'invoice_items',
-      'invoice_adjustments',
-      'payments',
-      'refunds',
-      'patient_credits',
-      'patient_credit_applications',
-      'insurance_claims'
-    ];
-    for (const tbl of appendOnlyTables) {
-      await query(`ALTER TABLE ${tbl} ENABLE TRIGGER USER`).catch(() => {});
+    for (const tbl of disabledTables) {
+      await query(`ALTER TABLE "${tbl}" ENABLE TRIGGER USER`).catch(() => {});
     }
   }
 });

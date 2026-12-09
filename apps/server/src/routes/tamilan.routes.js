@@ -727,7 +727,25 @@ router.delete('/clinics/:id', async (req, res, next) => {
       }
     };
 
+    const consultWhere = 'IN (SELECT id FROM consultations WHERE clinic_id = $1 OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1) OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1))';
+    const apptWhere = 'IN (SELECT id FROM appointments WHERE clinic_id = $1 OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1) OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1))';
+    const planWhere = 'IN (SELECT id FROM treatment_plans WHERE clinic_id = $1 OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1) OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1))';
+    const rxWhere = 'IN (SELECT id FROM prescriptions WHERE clinic_id = $1 OR dentist_id IN (SELECT id FROM users WHERE clinic_id = $1) OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1))';
+    const invWhere = 'IN (SELECT id FROM invoices WHERE clinic_id = $1 OR patient_id IN (SELECT id FROM patients WHERE clinic_id = $1))';
+
+    await fkSweep('invoices', invWhere);
+    await safeDel(`DELETE FROM invoices WHERE id ${invWhere}`, [id]);
+    await fkSweep('treatment_plans', planWhere);
+    await safeDel(`DELETE FROM treatment_plans WHERE id ${planWhere}`, [id]);
+    await fkSweep('prescriptions', rxWhere);
+    await safeDel(`DELETE FROM prescriptions WHERE id ${rxWhere}`, [id]);
+    await fkSweep('consultations', consultWhere);
+    await safeDel(`DELETE FROM consultations WHERE id ${consultWhere}`, [id]);
+    await fkSweep('appointments', apptWhere);
+    await safeDel(`DELETE FROM appointments WHERE id ${apptWhere}`, [id]);
+
     await fkSweep('patients', 'IN (SELECT id FROM patients WHERE clinic_id = $1)');
+    await safeDel('DELETE FROM patients WHERE clinic_id = $1', [id]);
     await fkSweep('users', 'IN (SELECT id FROM users WHERE clinic_id = $1)');
     await fkSweep('clinic_tenants', '= $1');
 

@@ -2,36 +2,24 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  UserRound,
   CalendarClock,
-  Clock3,
   Stethoscope,
   Sparkles,
   Wrench,
-  CalendarCheck,
-  Flame,
-  ClipboardCheck,
   UserCheck,
   Phone,
   MessageCircle,
   CheckCircle2,
-  CalendarDays,
-  ShieldAlert,
-  ChevronRight,
-  Info,
   X,
   Smile,
-  Check
+  Check,
+  Clock3
 } from 'lucide-react';
 import { api, ApiError } from '../../services/api.js';
 import { useDentists } from '../../hooks/useClinic.js';
 import { useToast } from '../../components/ui/Toast.jsx';
-import { Modal } from '../../components/ui/Modal.jsx';
-import Button from '../../components/ui/Button.jsx';
-import { Input, Select, Textarea } from '../../components/ui/Input.jsx';
 import PatientPicker from '../../components/PatientPicker.jsx';
-import PatientAvatar from '../../components/PatientAvatar.jsx';
-import { formatDate, formatTime, todayISO, addDaysISO, initials } from '../../utils/format.js';
+import { formatDate, formatTime, todayISO, addDaysISO } from '../../utils/format.js';
 import heroTooth from '../../assets/dental/hero-tooth.svg';
 import cleaningTooth from '../../assets/dental/cleaning-tooth.svg';
 import whiteningTooth from '../../assets/dental/whitening-tooth.svg';
@@ -39,38 +27,37 @@ import implantTooth from '../../assets/dental/implant-tooth.svg';
 import orthoTooth from '../../assets/dental/ortho-tooth.svg';
 
 const PROCEDURE_PRESETS = [
-  { value: 'consultation', label: 'Oral Checkup', desc: 'General exam & triage', iconImg: null, icon: Stethoscope },
-  { value: 'cleaning', label: 'Teeth Cleaning', desc: 'Scaling & prophylaxis', iconImg: cleaningTooth, icon: Sparkles },
-  { value: 'whitening', label: 'Teeth Whitening', desc: 'Aesthetic laser brightening', iconImg: whiteningTooth, icon: Sparkles },
-  { value: 'procedure', label: 'Root Canal / Fillings', desc: 'RCT, restoration & crowns', iconImg: null, icon: Wrench },
-  { value: 'implant', label: 'Dental Implants', desc: 'Surgical implant restoration', iconImg: implantTooth, icon: Sparkles },
-  { value: 'ortho', label: 'Orthodontics', desc: 'Braces & clear aligners', iconImg: orthoTooth, icon: Smile }
+  { value: 'consultation', label: 'Oral Checkup', desc: 'Exam & triage', iconImg: null, icon: Stethoscope },
+  { value: 'cleaning', label: 'Teeth Cleaning', desc: 'Scaling & polish', iconImg: cleaningTooth, icon: Sparkles },
+  { value: 'whitening', label: 'Whitening', desc: 'Laser brightening', iconImg: whiteningTooth, icon: Sparkles },
+  { value: 'procedure', label: 'RCT / Fillings', desc: 'Restoration & crowns', iconImg: null, icon: Wrench },
+  { value: 'implant', label: 'Implants', desc: 'Surgical implant', iconImg: implantTooth, icon: Sparkles },
+  { value: 'ortho', label: 'Orthodontics', desc: 'Braces & aligners', iconImg: orthoTooth, icon: Smile }
 ];
 
 const QUICK_DENTAL_CHIPS = [
-  'Toothache / Acute Pain',
-  'Teeth Scaling & Cleaning',
+  'Toothache',
+  'Scaling & Cleaning',
   'Cavity & Filling',
-  'Root Canal Treatment (RCT)',
-  'Crown / Bridge Fitting',
+  'Root Canal (RCT)',
+  'Crown / Bridge',
   'Bleeding Gums',
-  'Wisdom Tooth Pain',
-  'Broken / Chipped Tooth'
+  'Wisdom Tooth'
 ];
 
 const DURATION_PRESETS = [
-  { value: 15, label: '15m', hint: 'Quick Check' },
-  { value: 30, label: '30m', hint: 'Standard' },
-  { value: 45, label: '45m', hint: 'Procedure' },
-  { value: 60, label: '60m', hint: 'RCT / Major' },
-  { value: 90, label: '90m', hint: 'Surgery' }
+  { value: 15, label: '15m' },
+  { value: 30, label: '30m' },
+  { value: 45, label: '45m' },
+  { value: 60, label: '60m' },
+  { value: 90, label: '90m' }
 ];
 
 const SOURCES = [
-  ['reception', 'Walk-in / Reception Desk', UserCheck],
-  ['phone', 'Phone Call', Phone],
-  ['online', 'WhatsApp / Online Portal', MessageCircle],
-  ['follow_up', 'Doctor Follow-up', CalendarClock]
+  ['reception', 'Walk-in', UserCheck],
+  ['phone', 'Phone', Phone],
+  ['online', 'WhatsApp', MessageCircle],
+  ['follow_up', 'Follow-up', CalendarClock]
 ];
 
 function addMinutes(time, minutes) {
@@ -149,10 +136,6 @@ export default function AppointmentFormModal({ open, onClose, defaultDate, defau
 
   const endTime = useMemo(() => addMinutes(startTime, duration), [startTime, duration]);
 
-  const selectedDentist = useMemo(() => {
-    return (dentists.data || []).find((d) => d.id === dentistId);
-  }, [dentists.data, dentistId]);
-
   const handleChipClick = (chipText) => {
     if (!reason.trim()) {
       setReason(chipText);
@@ -205,400 +188,353 @@ export default function AppointmentFormModal({ open, onClose, defaultDate, defau
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto animate-fade-in">
-      <div className="relative w-full max-w-4xl my-auto overflow-hidden rounded-3xl bg-white shadow-2xl border border-slate-200/80 dark:bg-slate-900 dark:border-slate-800">
-        {/* Doccure Dental Luxury Modal Header */}
-        <div className="relative overflow-hidden bg-gradient-to-r from-[#2563eb] via-[#0e95a3] to-[#0ea5e9] px-6 py-5 text-white">
-          <div className="pointer-events-none absolute -right-4 -bottom-6 opacity-20">
-            <img src={heroTooth} alt="" className="h-40 w-40 object-contain" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-3 backdrop-blur-sm animate-fade-in">
+      <div className="relative w-full max-w-5xl overflow-hidden rounded-[26px] border border-sky-200/90 bg-gradient-to-br from-white via-[#f3f9ff] to-[#e4f1ff] shadow-[0_24px_60px_-15px_rgba(37,99,235,0.35)]">
+        {/* Glossy Sapphire Header */}
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#1d4ed8] via-[#0284c7] to-[#0ea5e9] px-5 py-3.5 text-white">
+          <div className="pointer-events-none absolute -right-4 -bottom-6 opacity-15">
+            <img src={heroTooth} alt="" className="h-32 w-32 object-contain" />
           </div>
-          <div className="relative z-10 flex items-center justify-between">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 p-2 backdrop-blur-md shadow-inner">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/20 p-1.5 backdrop-blur-md shadow-inner">
                 <img src={heroTooth} alt="" className="h-full w-full object-contain" />
               </div>
               <div>
-                <h2 className="text-xl font-black tracking-tight">
-                  {appointment ? `Reschedule Appointment: ${appointment.appointmentNo}` : 'Book Dental Appointment'}
+                <h2 className="text-[17px] font-black tracking-tight !text-white leading-tight">
+                  {appointment ? `Reschedule: ${appointment.appointmentNo}` : 'Book Dental Appointment'}
                 </h2>
-                <p className="text-xs text-white/85">
-                  {appointment ? 'Modify chair slot, attending dentist or procedure' : 'Schedule patient visit into clinical operatory chair.'}
+                <p className="text-[11.5px] font-medium text-sky-100">
+                  {appointment ? 'Modify chair slot, dentist or procedure' : 'Schedule patient visit into clinical operatory chair'}
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white/15 text-white hover:bg-white/30 backdrop-blur-sm transition"
-              title="Close modal"
-            >
-              <X size={18} />
-            </button>
+            <div className="flex items-center gap-2.5">
+              {/* Inline Slot Recap Pill */}
+              <div className="hidden sm:flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md">
+                <CalendarClock size={13} />
+                <span>{formatDate(date)}</span>
+                <span>·</span>
+                <span className="font-mono">{formatTime(startTime)} – {formatTime(endTime)}</span>
+                <span className="rounded-full bg-white/25 px-2 py-0.5 text-[10px]">{duration}m</span>
+              </div>
+
+              {/* Status Toggle */}
+              <div className="flex items-center rounded-full border border-white/25 bg-white/15 p-0.5 backdrop-blur-md">
+                {[
+                  { id: 'scheduled', label: 'Scheduled' },
+                  { id: 'confirmed', label: 'Confirmed' }
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setStatus(opt.id)}
+                    className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold transition ${
+                      status === opt.id
+                        ? 'bg-white text-blue-700 shadow-xs'
+                        : 'text-white/90 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/30 transition"
+                title="Close modal"
+              >
+                <X size={16} />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Modal Body */}
-        <div className="p-6 space-y-6 max-h-[calc(88vh-140px)] overflow-y-auto">
-          {/* Quick Slot Recap Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-4 dark:border-blue-900/40 dark:bg-blue-950/20">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#0ea5e9] text-white shadow-sm">
-                <CalendarClock size={20} />
-              </span>
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#2563eb] dark:text-blue-400">Selected Chair Slot</p>
-                <div className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
-                  <span>{formatDate(date)}</span>
-                  <span>·</span>
-                  <span className="font-mono text-[#2563eb] dark:text-blue-300">{formatTime(startTime)} – {formatTime(endTime)}</span>
-                  <span className="rounded-lg bg-white px-2 py-0.5 text-xs font-bold text-slate-700 shadow-2xs dark:bg-slate-800 dark:text-slate-200">
-                    {duration} mins
+        {/* Zero-Scroll Single-Screen 12-Col Body */}
+        <div className="p-4 sm:p-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
+            {/* LEFT 6 COLS: Patient + Procedure + Chief Complaint */}
+            <div className="lg:col-span-6 space-y-3">
+              {/* 1. Patient Record */}
+              <div className="rounded-2xl border border-white/90 bg-white/85 p-3.5 shadow-sm backdrop-blur-md">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
+                    1. Patient Record *
                   </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Status Quick Toggle */}
-            <div className="flex items-center gap-1 rounded-2xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
-              <button
-                type="button"
-                onClick={() => setStatus('scheduled')}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black transition-all ${
-                  status === 'scheduled'
-                    ? 'bg-sky-50 text-sky-800 ring-1 ring-sky-300 shadow-xs dark:bg-sky-950/50 dark:text-sky-300'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                }`}
-              >
-                <span className={`h-2 w-2 rounded-full ${status === 'scheduled' ? 'bg-sky-500' : 'bg-slate-300'}`} />
-                Scheduled
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatus('confirmed')}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black transition-all ${
-                  status === 'confirmed'
-                    ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300 shadow-xs dark:bg-emerald-950/50 dark:text-emerald-300'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                }`}
-              >
-                <span className={`h-2 w-2 rounded-full ${status === 'confirmed' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
-                Confirmed
-              </button>
-            </div>
-          </div>
-
-          {/* 2-Column Responsive Form Layout */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Left Column: Patient & Procedure */}
-            <div className="space-y-5 lg:col-span-7">
-              {/* Step 1: Patient Details */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-850">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-black uppercase tracking-wider text-slate-400">Step 1: Patient Record</span>
-                  {patient && (
-                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-black text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                      ✓ Patient Selected
+                  {patient?.allergies && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 border border-rose-200">
+                      <AlertTriangle size={10} /> Allergy: {patient.allergies}
                     </span>
                   )}
                 </div>
-                <PatientPicker value={patient} onChange={setPatient} required label="Find Patient (Name, Mobile, ID)" />
-
-                {patient && (
-                  <div className="mt-3 flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
-                    <div className="flex items-center gap-3">
-                      <PatientAvatar
-                        patient={patient}
-                        size={42}
-                        className="rounded-2xl shadow-xs"
-                      />
-                      <div className="min-w-0">
-                        <p className="font-black text-slate-900 dark:text-white text-sm">{patient.fullName}</p>
-                        <div className="flex items-center gap-2 text-xs text-slate-500">
-                          <span className="font-mono text-slate-400">{patient.patientNo}</span>
-                          {patient.mobile && (
-                            <>
-                              <span>·</span>
-                              <span className="text-emerald-600 font-bold">📞 {patient.mobile}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    {patient.allergies && (
-                      <span className="inline-flex items-center gap-1 rounded-xl bg-rose-50 px-2.5 py-1 text-[11px] font-black text-rose-700 ring-1 ring-rose-200">
-                        <ShieldAlert size={12} /> {patient.allergies}
-                      </span>
-                    )}
-                  </div>
-                )}
+                <PatientPicker value={patient} onChange={setPatient} />
               </div>
 
-              {/* Step 2: Dental Procedure Selection (Visual Cards) */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-850">
-                <span className="mb-3 block text-xs font-black uppercase tracking-wider text-slate-400">
-                  Step 2: Dental Procedure Type
+              {/* 2. Dental Procedure Type */}
+              <div className="rounded-2xl border border-white/90 bg-white/85 p-3.5 shadow-sm backdrop-blur-md">
+                <span className="mb-2 block text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
+                  2. Dental Procedure Type
                 </span>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {PROCEDURE_PRESETS.map((p) => {
-                    const active = appointmentType === p.value;
-                    const Icon = p.icon;
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {PROCEDURE_PRESETS.map((proc) => {
+                    const active = appointmentType === proc.value;
+                    const Icon = proc.icon;
                     return (
                       <button
-                        key={p.value}
+                        key={proc.value}
                         type="button"
-                        onClick={() => setAppointmentType(p.value)}
-                        className={`group flex flex-col items-start rounded-2xl border p-3 text-left transition-all ${
+                        onClick={() => setAppointmentType(proc.value)}
+                        className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition ${
                           active
-                            ? 'border-[#2563eb] bg-blue-50/70 shadow-sm ring-1 ring-[#2563eb] dark:bg-blue-950/40 dark:border-blue-600'
-                            : 'border-slate-200/80 bg-white hover:border-blue-300 hover:bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800'
+                            ? 'border-blue-500 bg-gradient-to-br from-blue-600 to-sky-500 text-white shadow-[0_6px_16px_-6px_rgba(37,99,235,0.55)]'
+                            : 'border-sky-100 bg-white/90 text-slate-800 hover:border-sky-300 hover:bg-sky-50/60'
                         }`}
                       >
-                        <span className={`mb-2 flex h-8 w-8 items-center justify-center rounded-xl ${
-                          active
-                            ? 'bg-[#2563eb] text-white shadow-xs'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 group-hover:bg-blue-50 group-hover:text-[#2563eb]'
-                        }`}>
-                          {p.iconImg ? (
-                            <img src={p.iconImg} alt="" className="h-5 w-5 object-contain" />
+                        <span
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                            active ? 'bg-white/20 text-white' : 'bg-sky-50 text-blue-600'
+                          }`}
+                        >
+                          {proc.iconImg ? (
+                            <img src={proc.iconImg} alt="" className="h-4 w-4 object-contain" />
                           ) : (
-                            <Icon size={16} />
+                            <Icon size={14} />
                           )}
                         </span>
-                        <p className={`text-xs font-black leading-tight ${active ? 'text-[#2563eb] dark:text-blue-300' : 'text-slate-800 dark:text-white'}`}>
-                          {p.label}
-                        </p>
-                        <p className="mt-0.5 line-clamp-1 text-[10px] text-slate-400 font-semibold">{p.desc}</p>
+                        <div className="min-w-0">
+                          <p className={`truncate text-[11.5px] font-extrabold leading-tight ${active ? 'text-white' : 'text-slate-900'}`}>
+                            {proc.label}
+                          </p>
+                          <p className={`truncate text-[9.5px] ${active ? 'text-sky-100' : 'text-slate-500'}`}>
+                            {proc.desc}
+                          </p>
+                        </div>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Step 3: Chief Complaint & Quick Chips */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-850">
-                <span className="mb-2 block text-xs font-black uppercase tracking-wider text-slate-400">
-                  Step 3: Reason for Visit / Chief Complaint
+              {/* 3. Chief Complaint & Quick Chips */}
+              <div className="rounded-2xl border border-white/90 bg-white/85 p-3.5 shadow-sm backdrop-blur-md">
+                <span className="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
+                  3. Chief Complaint / Reason
                 </span>
-                <Input
+                <input
+                  type="text"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="e.g. Severe toothache, wisdom tooth review, scaling..."
-                  className="mb-3 text-xs"
+                  placeholder="Type reason or tap a quick symptom chip below..."
+                  className="w-full rounded-xl border border-sky-200/80 bg-white px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
                 />
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-bold text-slate-400">Quick Symptoms:</span>
-                  {QUICK_DENTAL_CHIPS.map((chip) => (
-                    <button
-                      key={chip}
-                      type="button"
-                      onClick={() => handleChipClick(chip)}
-                      className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-[#2563eb] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                    >
-                      + {chip}
-                    </button>
-                  ))}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {QUICK_DENTAL_CHIPS.map((chip) => {
+                    const selected = reason.includes(chip);
+                    return (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => handleChipClick(chip)}
+                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                          selected
+                            ? 'border-blue-500 bg-blue-50 text-blue-700'
+                            : 'border-slate-200 bg-slate-50/80 text-slate-600 hover:border-sky-300 hover:text-blue-700'
+                        }`}
+                      >
+                        + {chip}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
 
-            {/* Right Column: Doctor, Time, Channel & Summary */}
-            <div className="space-y-5 lg:col-span-5">
-              {/* Step 4: Attending Dentist */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-850">
-                <span className="mb-2 block text-xs font-black uppercase tracking-wider text-slate-400">
-                  Step 4: Attending Dentist &amp; Operatory
+            {/* RIGHT 6 COLS: Dentist, Source, Date/Time, Notes */}
+            <div className="lg:col-span-6 space-y-3">
+              {/* 4. Attending Dentist & Booking Source */}
+              <div className="rounded-2xl border border-white/90 bg-white/85 p-3.5 shadow-sm backdrop-blur-md">
+                <span className="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
+                  4. Attending Dentist &amp; Booking Source *
                 </span>
-                <Select
-                  required
+                <select
                   value={dentistId}
                   onChange={(e) => setDentistId(e.target.value)}
-                  className="text-xs font-bold"
+                  className="w-full rounded-xl border border-sky-200/80 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
                 >
-                  <option value="">Select Dentist…</option>
+                  <option value="">Select Attending Dentist...</option>
                   {(dentists.data || []).map((d) => (
                     <option key={d.id} value={d.id}>
-                      Dr. {d.fullName}
+                      Dr. {d.fullName} {d.specialty ? `· ${d.specialty}` : ''}
                     </option>
                   ))}
-                </Select>
+                </select>
+
+                <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+                  {SOURCES.map(([val, label, Icon]) => {
+                    const active = bookingSource === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setBookingSource(val)}
+                        className={`flex items-center justify-center gap-1 rounded-xl border py-1.5 text-[10.5px] font-bold transition ${
+                          active
+                            ? 'border-blue-500 bg-blue-50 text-blue-700 shadow-2xs'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-sky-300'
+                        }`}
+                      >
+                        <Icon size={12} />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Step 5: Schedule Timing & Slot Duration */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-850">
+              {/* 5. Schedule Date, Time & Duration */}
+              <div className="rounded-2xl border border-white/90 bg-white/85 p-3.5 shadow-sm backdrop-blur-md">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-black uppercase tracking-wider text-slate-400">
-                    Step 5: Schedule Timing
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
+                    5. Schedule Timing *
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setDate(todayISO())}
-                      className="rounded-xl bg-slate-100 px-2.5 py-1 text-[10.5px] font-black text-slate-600 hover:bg-slate-200 transition dark:bg-slate-800 dark:text-slate-300"
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border transition ${
+                        date === todayISO()
+                          ? 'border-blue-500 bg-blue-600 text-white'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-sky-300'
+                      }`}
                     >
                       Today
                     </button>
                     <button
                       type="button"
                       onClick={() => setDate(addDaysISO(todayISO(), 1))}
-                      className="rounded-xl bg-slate-100 px-2.5 py-1 text-[10.5px] font-black text-slate-600 hover:bg-slate-200 transition dark:bg-slate-800 dark:text-slate-300"
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border transition ${
+                        date === addDaysISO(todayISO(), 1)
+                          ? 'border-blue-500 bg-blue-600 text-white'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-sky-300'
+                      }`}
                     >
                       Tomorrow
                     </button>
                   </div>
                 </div>
 
-                <div className="space-y-3">
-                  <Input
-                    label="Appointment Date"
-                    type="date"
-                    required
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="text-xs"
-                  />
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <Input
-                      label="Start Time"
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="mb-1 block text-[10px] font-bold text-slate-500">Date</label>
+                    <input
+                      type="date"
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      className="w-full rounded-xl border border-sky-200/80 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10px] font-bold text-slate-500">Start Time</label>
+                    <input
                       type="time"
-                      required
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
-                      className="text-xs"
+                      className="w-full rounded-xl border border-sky-200/80 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
                     />
-                    <div>
-                      <label className="label-base text-[11px] font-bold">End Time (Auto)</label>
-                      <div className="flex h-9 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-mono font-black text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                        {formatTime(endTime)}
-                      </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10px] font-bold text-slate-500">End (Auto)</label>
+                    <div className="flex h-[32px] items-center gap-1 rounded-xl border border-sky-100 bg-sky-50/70 px-2.5 text-xs font-extrabold text-blue-700">
+                      <Clock3 size={12} />
+                      <span>{formatTime(endTime)}</span>
                     </div>
                   </div>
+                </div>
 
-                  {/* Duration Presets */}
-                  <div>
-                    <span className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-300">
-                      Chair Slot Duration:
-                    </span>
-                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
-                      {DURATION_PRESETS.map((d) => (
-                        <button
-                          key={d.value}
-                          type="button"
-                          onClick={() => setDuration(d.value)}
-                          className={`rounded-xl border px-2 py-1.5 text-center transition-all ${
-                            duration === d.value
-                              ? 'border-[#2563eb] bg-[#2563eb] text-white font-black shadow-xs'
-                              : 'border-slate-200/80 bg-white text-slate-700 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                          }`}
-                        >
-                          <p className="text-xs font-black">{d.label}</p>
-                          <p className={`text-[9px] ${duration === d.value ? 'text-white/80' : 'text-slate-400'}`}>
-                            {d.hint}
-                          </p>
-                        </button>
-                      ))}
-                    </div>
+                <div className="mt-2.5 flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] font-bold text-slate-500">Chair Duration:</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DURATION_PRESETS.map((d) => (
+                      <button
+                        key={d.value}
+                        type="button"
+                        onClick={() => setDuration(d.value)}
+                        className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold border transition ${
+                          duration === d.value
+                            ? 'border-blue-500 bg-blue-600 text-white shadow-2xs'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-sky-300'
+                        }`}
+                      >
+                        {d.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
               </div>
 
-              {/* Step 6: Booking Channel & Notes */}
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-850">
-                <span className="mb-2 block text-xs font-black uppercase tracking-wider text-slate-400">
-                  Step 6: Channel &amp; Operatory Notes
+              {/* 6. Clinical Notes */}
+              <div className="rounded-2xl border border-white/90 bg-white/85 p-3.5 shadow-sm backdrop-blur-md">
+                <span className="mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider text-blue-700">
+                  6. Chair Prep / Clinical Notes (Optional)
                 </span>
-                <div className="space-y-3">
-                  <Select
-                    label="Booking Source"
-                    value={bookingSource}
-                    onChange={(e) => setBookingSource(e.target.value)}
-                    className="text-xs"
-                  >
-                    {SOURCES.map(([v, l]) => (
-                      <option key={v} value={v}>{l}</option>
-                    ))}
-                  </Select>
-
-                  <Textarea
-                    label="Clinical Notes / Pre-visit requirements"
-                    rows={2}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="e.g. Patient requested Dr. Sathish, pre-medication advised..."
-                    className="text-xs"
-                  />
-                </div>
+                <textarea
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Optional chair setup, X-ray prep, or patient preference notes..."
+                  className="w-full resize-none rounded-xl border border-sky-200/80 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
+                />
               </div>
             </div>
           </div>
 
-          {/* Doctor Double-Booking Conflict Callout */}
-          {conflicts && (
-            <div className="rounded-2xl border border-amber-300 bg-amber-50/80 p-4 shadow-sm dark:border-amber-800 dark:bg-amber-950/40">
-              <div className="flex items-center gap-2 text-sm font-black text-amber-900 dark:text-amber-200">
-                <AlertTriangle size={18} className="text-amber-600" />
-                <span>Doctor Double-Booking Conflict Detected</span>
+          {/* Conflict / Validation Alerts */}
+          {conflicts && conflicts.length > 0 && (
+            <div className="mt-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+              <div className="flex items-center gap-2 font-extrabold">
+                <AlertTriangle size={14} className="text-amber-600" />
+                <span>Dentist already has {conflicts.length} overlapping appointment(s) in this slot.</span>
               </div>
-              <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">
-                The selected dentist already has overlapping appointments in this timeframe:
-              </p>
-              <ul className="mt-2 space-y-1.5 border-t border-amber-200 pt-2 dark:border-amber-800">
-                {conflicts.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between rounded-xl bg-amber-100/70 px-3 py-1.5 text-xs font-bold text-amber-950 dark:bg-amber-900/60 dark:text-amber-100">
-                    <span>{c.appointment_no} · {c.patient_name || c.patientName}</span>
-                    <span className="font-mono">{formatTime(c.start_time)} – {formatTime(c.end_time)}</span>
-                  </li>
-                ))}
-              </ul>
             </div>
           )}
 
-          {/* Error Message */}
           {error && (
-            <div className="flex items-center gap-2 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300">
-              <AlertTriangle size={16} className="shrink-0 text-rose-600" />
-              <span>{error}</span>
+            <div className="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700">
+              {error}
             </div>
           )}
         </div>
 
-        {/* Modal Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/80 px-6 py-4 dark:border-slate-800 dark:bg-slate-850">
-          <div className="flex items-center gap-2 text-xs text-slate-500 font-semibold">
-            {patient && <span className="font-black text-slate-900 dark:text-white">{patient.fullName}</span>}
-            {selectedDentist && (
-              <>
-                <span>·</span>
-                <span>Dr. {selectedDentist.fullName}</span>
-              </>
-            )}
-            {date && startTime && (
-              <>
-                <span>·</span>
-                <span className="font-mono font-bold text-[#2563eb]">{formatDate(date)} ({formatTime(startTime)})</span>
-              </>
-            )}
+        {/* Clean Frosted Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sky-200/80 bg-white/80 px-5 py-3 backdrop-blur-md">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <Check size={14} className="text-emerald-500" />
+            <span>
+              {formatDate(date)} · {formatTime(startTime)} – {formatTime(endTime)} ({duration} mins)
+            </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
             >
               Cancel
             </button>
             <button
               type="button"
-              disabled={saving}
               onClick={save}
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-5 py-2 text-xs font-black text-white shadow-md hover:opacity-95 transition"
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-5 py-2 text-xs font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.55)] transition hover:opacity-95 disabled:opacity-60"
             >
-              <CheckCircle2 size={16} />
-              {saving ? 'Saving...' : appointment ? 'Save Rescheduled Slot' : 'Confirm & Book Appointment'}
+              <CheckCircle2 size={14} />
+              <span>{saving ? 'Saving...' : appointment ? 'Save Changes' : 'Confirm & Book Appointment'}</span>
             </button>
           </div>
         </div>

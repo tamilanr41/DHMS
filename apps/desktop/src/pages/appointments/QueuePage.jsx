@@ -2,31 +2,71 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Clock, Play, CheckCircle2, UserCheck, RefreshCw, Stethoscope, Hourglass, Users,
-  MessageCircle, Sparkles, Armchair, ChevronRight, Activity, CalendarDays, ArrowUpRight,
-  UserPlus, BellRing, Timer
+  Clock,
+  Play,
+  CheckCircle2,
+  RefreshCw,
+  Users,
+  MessageCircle,
+  Armchair,
+  UserPlus,
+  Radio,
+  HeartPulse,
+  Star,
+  Activity,
+  ChevronRight
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useAuth } from '../../services/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
-import { todayISO, formatDate, formatTime, humanize, initials } from '../../utils/format.js';
-import Button from '../../components/ui/Button.jsx';
-import Badge from '../../components/ui/Badge.jsx';
-import { EmptyState, Spinner, ErrorState } from '../../components/ui/States.jsx';
+import { todayISO, formatTime, humanize } from '../../utils/format.js';
+import { Spinner, ErrorState } from '../../components/ui/States.jsx';
 import PatientAvatar from '../../components/PatientAvatar.jsx';
-import PatientTypeBadge from '../../components/PatientTypeBadge.jsx';
-import DoccureKpiCard from '../../components/ui/DoccureKpiCard.jsx';
-import heroTooth from '../../assets/dental/hero-tooth.svg';
+import queueSpotlightChair from '../../assets/dental/queue-spotlight-chair.jpg';
+import queueHealthTooth from '../../assets/dental/queue-health-tooth.jpg';
+import queueClinicalFloorPanoramic from '../../assets/dental/queue-clinical-floor-panoramic.jpg';
 
 const DENTAL_CHAIRS = [
-  { id: 'chair-1', name: 'Chair 1 · Surgical Suite', type: 'Implants & Oral Surgery', doctor: 'Dr. Sathish' },
-  { id: 'chair-2', name: 'Chair 2 · Restorative Operatory', type: 'RCT & Aesthetic Fillings', doctor: 'Dr. Sathish' },
-  { id: 'chair-3', name: 'Chair 3 · Ortho & Smile Studio', type: 'Clear Aligners & Braces', doctor: 'Dr. Sathish' },
-  { id: 'chair-4', name: 'Chair 4 · Hygiene & Prophylaxis', type: 'Ultrasonic Scaling & Whitening', doctor: 'Dr. Sathish' }
+  { id: 'chair-1', label: 'Chair 1', defaultState: 'Ready', dotColor: 'bg-sky-500' },
+  { id: 'chair-2', label: 'Chair 2', defaultState: 'Ready', dotColor: 'bg-sky-500' },
+  { id: 'chair-3', label: 'Chair 3', defaultState: 'Standby', dotColor: 'bg-slate-400' },
+  { id: 'chair-4', label: 'Chair 4', defaultState: 'Cleaning', dotColor: 'bg-violet-500' }
 ];
 
+function GlassWaveRibbon({ id }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 800 90"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-14 w-full opacity-90"
+    >
+      <defs>
+        <linearGradient id={`${id}-wave-a`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#0284c7" stopOpacity="0.88" />
+          <stop offset="45%" stopColor="#38bdf8" stopOpacity="0.65" />
+          <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.82" />
+        </linearGradient>
+        <linearGradient id={`${id}-wave-b`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#bae6fd" stopOpacity="0.45" />
+          <stop offset="50%" stopColor="#7dd3fc" stopOpacity="0.7" />
+          <stop offset="100%" stopColor="#2563eb" stopOpacity="0.55" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0 54 C140 84, 300 22, 470 54 C620 82, 720 40, 800 28 L800 90 L0 90 Z"
+        fill={`url(#${id}-wave-b)`}
+      />
+      <path
+        d="M0 68 C170 92, 340 42, 520 68 C660 88, 745 58, 800 48 L800 90 L0 90 Z"
+        fill={`url(#${id}-wave-a)`}
+      />
+    </svg>
+  );
+}
+
 export default function QueuePage() {
-  const { has, user } = useAuth();
+  const { has } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -76,588 +116,529 @@ export default function QueuePage() {
     window.open(`https://wa.me/${num}?text=${msg}`, '_blank');
   };
 
-  const groups = {
-    waiting: (data || []).filter((r) => ['checked_in', 'waiting'].includes(r.status)),
-    consulting: (data || []).filter((r) => r.status === 'in_consultation')
-  };
-
-  const summary = useMemo(() => {
-    const total = (data || []).length;
-    const checkedIn = (data || []).filter((r) => r.status === 'checked_in').length;
-    const completed = (data || []).filter((r) => r.status === 'completed').length;
+  const groups = useMemo(() => {
+    const rows = data || [];
     return {
-      total,
-      waiting: groups.waiting.length,
-      consulting: groups.consulting.length,
-      checkedIn,
-      completed
+      waiting: rows.filter((r) => ['checked_in', 'waiting', 'scheduled', 'confirmed'].includes(r.status)),
+      consulting: rows.filter((r) => r.status === 'in_consultation'),
+      completed: rows.filter((r) => r.status === 'completed')
     };
-  }, [data, groups.waiting.length, groups.consulting.length]);
+  }, [data]);
+
+  const spotlightPatient = groups.consulting[0] || groups.waiting[0] || null;
+  const isSpotlightActive = groups.consulting.length > 0;
+
+  const efficiencyPct = useMemo(() => {
+    const total = (data || []).length;
+    if (total === 0) return 92;
+    const active = groups.consulting.length + groups.completed.length;
+    return Math.min(99, Math.max(76, Math.round(78 + (active / total) * 20)));
+  }, [data, groups.consulting.length, groups.completed.length]);
+
+  const chairUsePct = useMemo(() => {
+    const occupied = groups.consulting.length;
+    if (occupied === 0) return 86;
+    return Math.min(100, Math.round((occupied / 4) * 100));
+  }, [groups.consulting.length]);
+
+  const queueRows = useMemo(() => {
+    const combined = [...groups.waiting, ...groups.consulting];
+    return combined.slice(0, 5);
+  }, [groups.waiting, groups.consulting]);
+
+  const efficiencyArcLen = 198;
+  const efficiencyOffset = efficiencyArcLen * (1 - efficiencyPct / 100);
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* ── Doccure Dental Page Header ───────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/80 bg-gradient-to-r from-blue-50/80 via-white to-cyan-50/50 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:from-slate-900 dark:via-slate-900/90 dark:to-slate-900">
-        <span className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full bg-blue-200/40 blur-3xl dark:bg-blue-900/20" />
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/70 bg-blue-50 px-3 py-0.5 text-xs font-bold text-blue-800 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                Live Operatory Triage
-              </span>
-              <span className="text-xs font-semibold text-slate-400">· Downtown Branch</span>
-            </div>
-            <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-              Waiting Lounge & Chair Flow
-            </h1>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-              Live patient queue, chair seating triage, and consultation status in real time.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              aria-label="Queue date"
-            />
-            <button
-              type="button"
-              onClick={() => refetch()}
-              disabled={isFetching}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            >
-              <RefreshCw size={14} className={isFetching ? 'animate-spin text-blue-600' : 'text-slate-500'} />
-              <span>Sync</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/appointments?new=1')}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-4 text-xs font-bold text-white shadow-[0_8px_20px_-6px_rgba(37, 99, 235,0.5)] transition hover:opacity-95"
-            >
-              <UserPlus size={15} />
-              <span>Check-in Patient</span>
-            </button>
-          </div>
+    <div className="space-y-4 animate-fade-in">
+      {isLoading ? (
+        <div className="flex justify-center py-24">
+          <Spinner size={28} />
         </div>
-      </div>
+      ) : error ? (
+        <ErrorState error={error} onRetry={refetch} />
+      ) : (
+        <>
+          {/* ── Top Row: Live Chair Spotlight (Left) + Clinic Health Score (Right) ── */}
+          <section className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-stretch">
+            {/* 1. Live Chair Spotlight Card */}
+            <div className="lg:col-span-7 relative overflow-hidden rounded-[26px] border border-sky-200/90 bg-gradient-to-br from-white via-[#f3f9ff] to-[#e4f1ff] p-5 pb-6 shadow-[0_18px_40px_-20px_rgba(37,99,235,0.28)]">
+              {/* Right-side 3D Operatory Backdrop (Vibrant Electric Blue & Crisp Daylight) */}
+              <img
+                src={queueSpotlightChair}
+                alt="Live Dental Operatory Chair"
+                className="pointer-events-none absolute right-0 top-0 h-full w-[72%] object-cover object-center brightness-[1.08] contrast-[1.08] saturate-[1.55]"
+                style={{
+                  maskImage: 'linear-gradient(to left, rgba(0,0,0,1) 64%, rgba(0,0,0,0) 98%)',
+                  WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,1) 64%, rgba(0,0,0,0) 98%)'
+                }}
+              />
+              <GlassWaveRibbon id="spotlight" />
 
-      {/* ── Doccure 4 KPI Summary Cards (Matches Screenshot 1:1) ──────────────── */}
-      <section aria-labelledby="queue-kpi-heading">
-        <h2 className="sr-only" id="queue-kpi-heading">Queue summary</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <DoccureKpiCard
-            title="SCHEDULED VISITS"
-            value={summary.total}
-            subtitle="on roster"
-            icon={CalendarDays}
-            variant="teal"
-          />
-          <DoccureKpiCard
-            title="WAITING LOUNGE"
-            value={summary.waiting}
-            subtitle="triage checked-in"
-            icon={Clock}
-            variant="amber"
-          />
-          <DoccureKpiCard
-            title="IN OPERATORY CHAIR"
-            value={summary.consulting}
-            subtitle="active care"
-            icon={Stethoscope}
-            variant="purple"
-            hasDot={true}
-          />
-          <DoccureKpiCard
-            title="COMPLETED CARE"
-            value={summary.completed}
-            subtitle="treated today"
-            icon={CheckCircle2}
-            variant="emerald"
-          />
-        </div>
-      </section>
-
-      {/* ── Doccure Spotlight: NOW SERVING & CLINIC HEALTH SCORE ──────── */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch">
-        {/* Left (8 cols): NOW SERVING - CHAIR 1 Live Spotlight */}
-        <div className="lg:col-span-8 rounded-3xl border border-white/80 bg-white/85 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85 flex flex-col justify-between">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-blue-50 text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-300">
-                <Armchair size={15} />
-              </span>
-              <h2 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">
-                Live Chair Spotlight
-              </h2>
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-black text-emerald-600 border border-emerald-200/60 dark:bg-emerald-950/40 dark:border-emerald-800">
-              <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-              Active Care
-            </span>
-          </div>
-
-          <div className="my-4">
-            {groups.consulting.length > 0 ? (
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#0d8f9d] to-[#0ea5e9] p-5 text-white shadow-md">
-                <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-blue-100">
-                  <span>NOW SERVING · CHAIR 1</span>
-                  <span className="flex items-center gap-1.5 font-mono text-xs">
-                    <Timer size={13} className="text-blue-200" />
-                    18:42 elapsed
-                  </span>
-                </div>
-
-                <div className="mt-3 flex items-center gap-4">
-                  <PatientAvatar
-                    patient={{ id: groups.consulting[0].patientId, fullName: groups.consulting[0].patientName, hasPhoto: groups.consulting[0].hasPhoto }}
-                    size={48}
-                    className="rounded-2xl ring-2 ring-white/40"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-base font-black text-white">{groups.consulting[0].patientName}</p>
-                    <p className="truncate text-xs text-blue-100 font-medium">
-                      {groups.consulting[0].reason || humanize(groups.consulting[0].appointmentType)} · Dr. {groups.consulting[0].dentistName}
+              {/* Header */}
+              <div className="relative z-10 flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Radio size={22} className="text-blue-600 shrink-0" />
+                  <div>
+                    <h2 className="text-[16px] font-extrabold tracking-tight text-slate-900 leading-tight">
+                      Live Chair Spotlight
+                    </h2>
+                    <p className="text-[11.5px] font-medium text-slate-500">
+                      Real-time chair status &amp; patient flow
                     </p>
                   </div>
                 </div>
 
-                {/* Animated Glowing Progress Bar */}
-                <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/20">
-                  <div className="h-full w-3/4 rounded-full bg-emerald-300 shadow-sm animate-pulse" />
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/20">
-                  <span className="text-xs text-blue-100 font-bold">
-                    Slot: {formatTime(groups.consulting[0].startTime)} – {formatTime(groups.consulting[0].endTime)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => startConsultation(groups.consulting[0])}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-1.5 text-xs font-black text-[#2563eb] shadow-xs hover:bg-slate-100 transition"
-                  >
-                    <Stethoscope size={13} />
-                    <span>Open Clinical Record</span>
-                  </button>
-                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-100 bg-white/90 px-3 py-1 text-[11px] font-bold text-slate-800 shadow-sm backdrop-blur-md">
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      isSpotlightActive ? 'bg-emerald-500 animate-pulse' : 'bg-emerald-500'
+                    }`}
+                  />
+                  {isSpotlightActive ? 'Active Care' : 'Active Care'}
+                </span>
               </div>
-            ) : groups.waiting.length > 0 ? (
-              <div className="rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#0d8f9d] to-[#0ea5e9] p-5 text-white shadow-md">
-                <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-blue-100">
-                  <span>NOW SERVING · CHAIR 1</span>
-                  <span className="rounded-full bg-emerald-400/25 px-2.5 py-0.5 text-xs text-emerald-100 font-bold">Ready</span>
-                </div>
-                <div className="mt-2.5">
-                  <p className="text-base font-black text-white">Chair 1 Sanitized &amp; Ready for Next Patient</p>
-                  <p className="text-xs text-blue-100 mt-0.5">
-                    {groups.waiting[0].patientName} is waiting in the lounge.
-                  </p>
-                </div>
-                {has('queue.manage') && (
-                  <button
-                    type="button"
-                    onClick={() => statusMutation.mutate({ id: groups.waiting[0].id, status: 'in_consultation' })}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-black text-[#2563eb] shadow-xs hover:bg-slate-100 transition"
-                  >
-                    <Play size={13} className="fill-[#2563eb]" />
-                    <span>Seat Next Patient ({groups.waiting[0].patientName.split(' ')[0]})</span>
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center dark:border-slate-800 dark:bg-slate-850">
-                <p className="text-sm font-black text-slate-800 dark:text-white">Operatory Chairs in Standby</p>
-                <p className="text-xs text-slate-400 mt-1">Chairs sanitized and ready for check-in patients.</p>
-              </div>
-            )}
-          </div>
-        </div>
 
-        {/* Right (4 cols): Clinic Health Score Widget */}
-        <div className="lg:col-span-4 rounded-3xl border border-white/80 bg-white/85 p-6 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85 flex flex-col justify-between">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">
-              Clinic Health Score
-            </h3>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-black text-emerald-600 border border-emerald-200/60 dark:bg-emerald-950/40">
-              <span className="size-2 rounded-full bg-emerald-500" />
-              Excellent
-            </span>
-          </div>
-
-          <div className="my-2 flex flex-col items-center justify-center">
-            <div className="relative flex items-center justify-center">
-              <svg className="h-28 w-44 overflow-visible" viewBox="0 0 160 90">
-                <path
-                  d="M 20 80 A 60 60 0 0 1 140 80"
-                  fill="none"
-                  stroke="#e2e8f0"
-                  strokeWidth="12"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M 20 80 A 60 60 0 0 1 140 80"
-                  fill="none"
-                  stroke="url(#queueHealthGradient)"
-                  strokeWidth="12"
-                  strokeDasharray="188.5"
-                  strokeDashoffset="28.27"
-                  strokeLinecap="round"
-                />
-                <defs>
-                  <linearGradient id="queueHealthGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#0ea5e9" />
-                    <stop offset="100%" stopColor="#2563eb" />
-                  </linearGradient>
-                </defs>
-              </svg>
-              <div className="absolute bottom-1 text-center">
-                <span className="text-3xl font-black text-slate-900 dark:text-white">85</span>
-                <p className="text-[10px] font-bold text-slate-400">out of 100</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center dark:border-slate-800">
-            <div>
-              <p className="text-xs font-black text-slate-900 dark:text-white">86%</p>
-              <p className="text-[10px] text-slate-400 font-bold">Chair use</p>
-            </div>
-            <div>
-              <p className="text-xs font-black text-slate-900 dark:text-white">92%</p>
-              <p className="text-[10px] text-slate-400 font-bold">On-time</p>
-            </div>
-            <div>
-              <p className="text-xs font-black text-slate-900 dark:text-white">88%</p>
-              <p className="text-[10px] text-slate-400 font-bold">Collection</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Dental Operatory Chairs Live Floor Matrix ────────────────── */}
-      <section className="rounded-3xl border border-white/80 bg-white/80 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-              <Armchair size={17} />
-            </span>
-            <div>
-              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-                Operatory Chairs · Live Clinical Floor
-              </h2>
-              <p className="text-xs text-slate-400">Real-time room occupancy and chair transitions</p>
-            </div>
-          </div>
-          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-            {groups.consulting.length} of 4 Chairs Occupied
-          </span>
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {DENTAL_CHAIRS.map((chair, i) => {
-            const occupant = groups.consulting[i];
-            return (
-              <div
-                key={chair.id}
-                className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border p-4 transition-all duration-200 ${
-                  occupant
-                    ? 'border-blue-200/90 bg-gradient-to-br from-blue-50/70 via-white to-white shadow-[0_8px_20px_-8px_rgba(37, 99, 235,0.2)] dark:border-blue-900/50 dark:from-slate-900 dark:to-slate-900'
-                    : 'border-slate-200/80 bg-slate-50/40 hover:border-blue-300 hover:bg-blue-50/30 dark:border-slate-800 dark:bg-slate-800/40'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="truncate text-xs font-extrabold text-slate-800 dark:text-white">
-                      {chair.name}
+              {/* Left Gauge + Patient Info */}
+              <div className="relative z-10 mt-3 flex flex-col justify-between gap-2 max-w-[250px]">
+                {/* Arc Gauge */}
+                <div className="relative flex flex-col items-center justify-center w-[166px]">
+                  <svg className="h-[100px] w-[166px] overflow-visible" viewBox="0 0 180 110">
+                    <defs>
+                      <linearGradient id="spotlightArc" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#1d4ed8" />
+                        <stop offset="60%" stopColor="#0284c7" />
+                        <stop offset="100%" stopColor="#38bdf8" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M 24 94 A 66 66 0 1 1 156 94"
+                      fill="none"
+                      stroke="#dbeafe"
+                      strokeWidth="12"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M 24 94 A 66 66 0 1 1 156 94"
+                      fill="none"
+                      stroke="url(#spotlightArc)"
+                      strokeWidth="12"
+                      strokeDasharray="280"
+                      strokeDashoffset={isSpotlightActive ? '78' : '125'}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pt-3">
+                    <span className="text-[18px] font-black tracking-tight text-slate-900">
+                      Chair 1
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                        occupant
-                          ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
-                          : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                      className={`mt-1 inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[10.5px] font-bold text-white shadow-sm ${
+                        isSpotlightActive
+                          ? 'bg-gradient-to-r from-blue-600 to-sky-500'
+                          : 'bg-gradient-to-r from-blue-600 to-sky-500'
                       }`}
                     >
-                      <span className={`h-1.5 w-1.5 rounded-full ${occupant ? 'bg-blue-600 animate-pulse' : 'bg-emerald-500'}`} />
-                      {occupant ? 'In Treatment' : 'Ready'}
+                      <span>{isSpotlightActive ? 'In Treatment' : spotlightPatient ? 'Next Up' : 'Ready'}</span>
+                      <Activity size={11} />
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[10.5px] font-medium text-slate-400">{chair.type}</p>
+                </div>
 
-                  {occupant ? (
-                    <div className="mt-3.5 rounded-xl border border-blue-100/80 bg-white/90 p-2.5 shadow-sm dark:border-blue-900/40 dark:bg-slate-800/90">
-                      <div className="flex items-center gap-2.5">
-                        <PatientAvatar
-                          patient={{ id: occupant.patientId, fullName: occupant.patientName, hasPhoto: occupant.hasPhoto }}
-                          size={34}
-                          className="rounded-xl shadow-xs"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
-                            {occupant.patientName}
-                          </p>
-                          <p className="truncate text-[10.5px] text-slate-500 dark:text-slate-400">
-                            {chair.doctor} · {humanize(occupant.appointmentType)}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[10px] font-semibold text-blue-600 dark:text-blue-400">
-                            Slot: {formatTime(occupant.startTime)} – {formatTime(occupant.endTime)}
-                          </p>
-                        </div>
-                      </div>
+                {/* Unboxed Patient Info Row matching reference */}
+                {spotlightPatient ? (
+                  <div
+                    onClick={() =>
+                      isSpotlightActive
+                        ? startConsultation(spotlightPatient)
+                        : has('queue.manage') &&
+                          statusMutation.mutate({
+                            id: spotlightPatient.id,
+                            status: 'in_consultation'
+                          })
+                    }
+                    className="flex items-center gap-3 cursor-pointer group pt-1"
+                  >
+                    <PatientAvatar
+                      patient={{
+                        id: spotlightPatient.patientId,
+                        fullName: spotlightPatient.patientName,
+                        hasPhoto: spotlightPatient.hasPhoto
+                      }}
+                      size={44}
+                      className="rounded-full ring-2 ring-white shadow-sm shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-extrabold text-slate-900 group-hover:text-blue-700 transition">
+                        {spotlightPatient.patientName}
+                      </p>
+                      <p className="truncate text-[11px] font-semibold text-slate-500">
+                        PID : {spotlightPatient.patientNo || '—'}
+                      </p>
+                      <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                        <Clock size={11} className="text-blue-600" />
+                        <span>{formatTime(spotlightPatient.startTime)}</span>
+                      </p>
                     </div>
-                  ) : (
-                    <div className="my-4 py-1 text-center text-xs font-semibold text-slate-400">
-                      Chair sanitized & ready for next patient
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
-                  {occupant ? (
-                    <button
-                      type="button"
-                      onClick={() => startConsultation(occupant)}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] py-2 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(37, 99, 235,0.5)] transition hover:opacity-95"
-                    >
-                      <Stethoscope size={13} />
-                      <span>Open Clinical Record</span>
-                    </button>
-                  ) : groups.waiting.length > 0 && has('queue.manage') ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        statusMutation.mutate({ id: groups.waiting[0].id, status: 'in_consultation' })
-                      }
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 py-2 text-xs font-bold text-blue-700 transition hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
-                    >
-                      <span>Seat Next ({groups.waiting[0].patientName.split(' ')[0]})</span>
-                    </button>
-                  ) : (
-                    <span className="block py-1 text-center text-[10.5px] font-semibold text-slate-400">
-                      Standby
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ── Main Queue Triage Columns (Doccure Numbered Style) ───────── */}
-      {isLoading ? (
-        <div className="flex justify-center py-16"><Spinner size={28} /></div>
-      ) : error ? (
-        <ErrorState error={error} onRetry={refetch} />
-      ) : (data || []).length === 0 ? (
-        <EmptyState
-          title="Waiting Lounge is Clear"
-          message={`No patients are currently waiting or undergoing treatment for ${formatDate(date)}.`}
-          icon={UserCheck}
-          action={
-            <Button
-              variant="secondary"
-              size="sm"
-              className="mt-2"
-              onClick={() => navigate('/appointments')}
-            >
-              Open Appointments
-            </Button>
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          {/* Column 1: Waiting Lounge (Up Next in Reception) */}
-          <section className="rounded-3xl border border-white/80 bg-white/80 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-                    Waiting Lounge · Up Next
-                  </h2>
-                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-black text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                    {groups.waiting.length}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-400">Patients present in reception awaiting chair triage</p>
+                  </div>
+                ) : (
+                  <div className="pt-1">
+                    <p className="text-[14px] font-extrabold text-slate-800">All Chairs Ready</p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      Sanitized &amp; awaiting check-in
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
-            {groups.waiting.length === 0 ? (
-              <div className="py-12 text-center text-xs text-slate-400">
-                No patients currently waiting in the lounge.
+            {/* 2. Clinic Health Score Card */}
+            <div className="lg:col-span-5 relative overflow-hidden rounded-[26px] border border-sky-200/90 bg-gradient-to-br from-white via-[#f3f9ff] to-[#e4f1ff] p-5 pb-5 shadow-[0_18px_40px_-20px_rgba(37,99,235,0.28)] flex flex-col justify-between">
+              <GlassWaveRibbon id="health" />
+
+              {/* Header */}
+              <div className="relative z-10 flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <HeartPulse size={22} className="text-blue-600 shrink-0" />
+                  <div>
+                    <h2 className="text-[16px] font-extrabold tracking-tight text-slate-900 leading-tight">
+                      Clinic Health Score
+                    </h2>
+                    <p className="text-[11.5px] font-medium text-slate-500">Overall Performance</p>
+                  </div>
+                </div>
+
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/90 px-2.5 py-1 text-[11px] font-bold text-emerald-700 shadow-xs">
+                  <Star size={11} className="fill-emerald-500 text-emerald-500" />
+                  Excellent
+                </span>
               </div>
-            ) : (
-              <ol className="divide-y divide-slate-100 dark:divide-slate-800">
-                {groups.waiting.map((r, idx) => (
-                  <li key={r.id} className="py-3.5 transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3 min-w-0">
-                        {/* Doccure Numbered Queue Crest */}
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-blue-400 bg-white text-xs font-black text-blue-800 shadow-sm dark:border-blue-600 dark:bg-slate-800 dark:text-blue-300">
-                          {idx + 1}
-                        </span>
 
-                        <PatientAvatar
-                          patient={{ id: r.patientId, fullName: r.patientName, hasPhoto: r.hasPhoto }}
-                          size={38}
-                          className="rounded-xl shadow-xs"
-                        />
+              {/* Center Gauge + 3D Glowing Tooth */}
+              <div className="relative z-10 my-1 flex items-center justify-between gap-2 px-1">
+                <div className="relative flex flex-col items-center justify-center w-[178px]">
+                  <svg className="h-[100px] w-[178px] overflow-visible" viewBox="0 0 180 105">
+                    <defs>
+                      <linearGradient id="healthArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#2dd4bf" />
+                        <stop offset="50%" stopColor="#0ea5e9" />
+                        <stop offset="100%" stopColor="#1d4ed8" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M 22 92 A 68 68 0 0 1 158 92"
+                      fill="none"
+                      stroke="#dbeafe"
+                      strokeWidth="12"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M 22 92 A 68 68 0 0 1 158 92"
+                      fill="none"
+                      stroke="url(#healthArcGrad)"
+                      strokeWidth="12"
+                      strokeDasharray={efficiencyArcLen}
+                      strokeDashoffset={efficiencyOffset}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="absolute bottom-1 text-center">
+                    <div className="text-[32px] font-black tracking-tight text-slate-900 leading-none">
+                      {efficiencyPct}
+                      <span className="text-lg font-extrabold">%</span>
+                    </div>
+                    <p className="mt-1 text-[11px] font-semibold text-slate-600">
+                      Clinic Efficiency
+                    </p>
+                  </div>
+                </div>
 
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
-                              {r.patientName}
-                            </p>
-                            <PatientTypeBadge isNew={r.isNewPatient} visitCount={r.visitCount} size="sm" />
-                            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                              {r.patientNo}
-                            </span>
+                {/* 3D Tooth Illustration (Bright Glossy Pearl-White + Glowing Cyan Ring) */}
+                <div className="relative flex h-[142px] w-[142px] shrink-0 items-center justify-center">
+                  <span className="pointer-events-none absolute inset-4 rounded-full bg-cyan-300/35 blur-xl" />
+                  <img
+                    src={queueHealthTooth}
+                    alt="Clinic Efficiency 3D Tooth"
+                    className="relative z-10 h-full w-full scale-110 object-contain brightness-[1.12] contrast-[1.06] saturate-[1.45] drop-shadow-[0_12px_22px_rgba(14,165,233,0.34)]"
+                    style={{
+                      maskImage: 'radial-gradient(circle, black 48%, transparent 74%)',
+                      WebkitMaskImage: 'radial-gradient(circle, black 48%, transparent 74%)'
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Bottom 3 Frosted Mini Metric Pills */}
+              <div className="relative z-10 grid grid-cols-3 gap-2.5">
+                <div className="flex items-center gap-2 rounded-2xl border border-white/95 bg-white/85 px-3 py-2 shadow-sm backdrop-blur-md">
+                  <Users size={15} className="text-blue-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-black text-slate-900 leading-tight">
+                      {chairUsePct}%
+                    </p>
+                    <p className="truncate text-[10px] font-semibold text-slate-500">Chair Use</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 rounded-2xl border border-white/95 bg-white/85 px-3 py-2 shadow-sm backdrop-blur-md">
+                  <Clock size={15} className="text-blue-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-black text-slate-900 leading-tight">92%</p>
+                    <p className="truncate text-[10px] font-semibold text-slate-500">On-Time</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 rounded-2xl border border-white/95 bg-white/85 px-3 py-2 shadow-sm backdrop-blur-md">
+                  <Star size={15} className="fill-blue-600 text-blue-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-black text-slate-900 leading-tight">88%</p>
+                    <p className="truncate text-[10px] font-semibold text-slate-500">Collection</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* ── Bottom Full-Width Card: Seamless Panoramic 4-Chair Clinical Floor + Patient Queue ── */}
+          <section className="relative overflow-hidden rounded-[26px] border border-sky-200/90 bg-gradient-to-br from-white via-[#f3f9ff] to-[#e4f1ff] shadow-[0_18px_40px_-20px_rgba(37,99,235,0.28)]">
+            <GlassWaveRibbon id="floor" />
+
+            {/* Header */}
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
+              <div className="flex items-center gap-2.5">
+                <Armchair size={22} className="text-blue-600 shrink-0" />
+                <div>
+                  <h2 className="text-[16px] font-extrabold tracking-tight text-slate-900 leading-tight">
+                    Operator Chairs · Live Clinical Floor
+                  </h2>
+                  <p className="text-[11.5px] font-medium text-slate-600">
+                    Real-time room occupancy and chair transitions
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  disabled={isFetching}
+                  title="Sync Queue"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-sky-200/80 bg-white/95 text-sky-600 shadow-xs hover:bg-sky-50"
+                >
+                  <RefreshCw size={12} className={isFetching ? 'animate-spin' : ''} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/appointments?new=1')}
+                  title="Check-in Patient"
+                  className="inline-flex h-7 items-center gap-1 rounded-full bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-3 text-[10.5px] font-bold text-white shadow-sm hover:opacity-95"
+                >
+                  <UserPlus size={11} />
+                  <span>Check-in</span>
+                </button>
+                <span className="inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white/95 px-3.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  {groups.consulting.length} of 4 Chairs Occupied
+                </span>
+              </div>
+            </div>
+
+            {/* Interactive Floor Container (Left) + Crisp Frosted Patient Queue Panel (Right) */}
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-4 px-5 pb-6 pt-3 items-stretch min-h-[295px]">
+              {/* Left 8.5 cols -> Panoramic 4-Bay Scene Fits Strictly Inside This Container So All 4 Chairs Stay Visible */}
+              <div className="lg:col-span-8 xl:col-span-9 relative overflow-hidden rounded-[22px] border border-sky-200/80 bg-[#eef7ff] shadow-[inset_0_0_24px_rgba(56,189,248,0.18)]">
+                <img
+                  src={queueClinicalFloorPanoramic}
+                  alt="Live Dental Operatory Floor"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[18%_62%] brightness-[1.08] contrast-[1.08] saturate-[1.6]"
+                />
+
+                <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2 items-start h-full min-h-[250px] px-3 pt-3 pb-2">
+                  {DENTAL_CHAIRS.map((chair, idx) => {
+                    const occupant = groups.consulting[idx] || null;
+                    const canSeat = !occupant && groups.waiting.length > 0 && has('queue.manage');
+                    const statusLabel = occupant ? 'In Treatment' : chair.defaultState;
+
+                    return (
+                      <div
+                        key={chair.id}
+                        onClick={() => {
+                          if (occupant) {
+                            startConsultation(occupant);
+                          } else if (canSeat) {
+                            statusMutation.mutate({
+                              id: groups.waiting[0].id,
+                              status: 'in_consultation'
+                            });
+                          }
+                        }}
+                        className={`group flex flex-col items-center justify-between h-full transition ${
+                          occupant || canSeat ? 'cursor-pointer' : ''
+                        }`}
+                      >
+                        {/* Floating Chair Status Pill Above Each Bay */}
+                        <div
+                          className={`flex flex-col items-center rounded-2xl px-3.5 py-1.5 text-center shadow-md backdrop-blur-md transition-transform group-hover:-translate-y-0.5 ${
+                            occupant
+                              ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'
+                              : 'border border-white/95 bg-white/95 text-slate-800'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 text-[11.5px] font-extrabold leading-tight">
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                occupant ? 'bg-white animate-pulse' : chair.dotColor
+                              }`}
+                            />
+                            <span>{chair.label}</span>
                           </div>
+                          <span
+                            className={`text-[10px] font-semibold ${
+                              occupant ? 'text-emerald-50' : 'text-slate-500'
+                            }`}
+                          >
+                            {statusLabel}
+                          </span>
+                        </div>
 
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                            <span>Dr. {r.dentistName}</span>
-                            <span>·</span>
-                            <span className="font-semibold text-slate-700 dark:text-slate-200">
-                              {humanize(r.appointmentType)}
+                        {/* Bottom Interactive Chip (only shown when occupied or ready to seat) */}
+                        {occupant ? (
+                          <div className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/95 px-2.5 py-1 text-[10.5px] shadow-md backdrop-blur-md">
+                            <span className="max-w-[95px] truncate font-extrabold text-slate-800">
+                              {occupant.patientName}
                             </span>
-                            {r.mobile && (
-                              <>
-                                <span>·</span>
+                            {has('queue.manage') && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  statusMutation.mutate({ id: occupant.id, status: 'completed' });
+                                }}
+                                className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-700 hover:bg-emerald-100"
+                              >
+                                Done
+                              </button>
+                            )}
+                          </div>
+                        ) : canSeat ? (
+                          <span className="opacity-0 group-hover:opacity-100 transition rounded-full border border-sky-200 bg-white/95 px-2.5 py-1 text-[10px] font-bold text-blue-600 shadow-sm">
+                            + Seat {groups.waiting[0].patientName.split(' ')[0]}
+                          </span>
+                        ) : (
+                          <span className="h-5" />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right 3.5 cols -> Crisp White Frosted Patient Queue Card */}
+              <div className="lg:col-span-4 xl:col-span-3 flex flex-col justify-between rounded-[22px] border border-white bg-white/96 p-3.5 shadow-[0_14px_34px_-14px_rgba(37,99,235,0.22)]">
+                <div>
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <div className="flex items-center gap-2">
+                      <Users size={15} className="text-blue-600" />
+                      <h3 className="text-[13.5px] font-extrabold text-slate-900">Patient Queue</h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/appointments')}
+                      className="inline-flex items-center gap-0.5 text-[11px] font-bold text-blue-600 hover:text-blue-700"
+                    >
+                      <span>View All</span>
+                      <ChevronRight size={13} />
+                    </button>
+                  </div>
+
+                  {queueRows.length === 0 ? (
+                    <div className="py-12 text-center">
+                      <CheckCircle2 size={24} className="mx-auto text-emerald-500/80" />
+                      <p className="mt-2 text-xs font-bold text-slate-700">Queue is Clear</p>
+                      <p className="text-[10.5px] text-slate-400">No patients waiting right now</p>
+                    </div>
+                  ) : (
+                    <ul className="mt-1.5 divide-y divide-slate-100">
+                      {queueRows.map((r, idx) => {
+                        const isWaiting = ['checked_in', 'waiting'].includes(r.status);
+                        const isInChair = r.status === 'in_consultation';
+                        return (
+                          <li
+                            key={r.id}
+                            className="group flex items-center justify-between gap-2 py-2 transition hover:bg-sky-50/50 rounded-xl px-1"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <PatientAvatar
+                                patient={{
+                                  id: r.patientId,
+                                  fullName: r.patientName,
+                                  hasPhoto: r.hasPhoto
+                                }}
+                                size={32}
+                                className="rounded-full ring-1 ring-sky-100 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <p className="truncate text-[12px] font-extrabold text-slate-900">
+                                  {r.patientName}
+                                </p>
+                                <p className="truncate text-[9.5px] font-semibold text-slate-400">
+                                  PID : {r.patientNo || '—'}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {isInChair ? (
+                                <button
+                                  type="button"
+                                  onClick={() => startConsultation(r)}
+                                  className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-200"
+                                >
+                                  In Chair
+                                </button>
+                              ) : isWaiting && has('queue.manage') ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    statusMutation.mutate({ id: r.id, status: 'in_consultation' })
+                                  }
+                                  title="Call into Chair"
+                                  className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-blue-700 hover:bg-blue-600 hover:text-white transition"
+                                >
+                                  <Play size={9} className="fill-current" />
+                                  <span>Waiting</span>
+                                </button>
+                              ) : (
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                                  {humanize(r.status) || 'Pending'}
+                                </span>
+                              )}
+
+                              {r.mobile && (
                                 <button
                                   type="button"
                                   onClick={(e) => openWhatsApp(e, r.mobile, r.patientName)}
-                                  className="inline-flex items-center gap-1 font-semibold text-emerald-600 hover:text-emerald-700 cursor-pointer"
+                                  title="WhatsApp Patient"
+                                  className="hidden group-hover:inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
                                 >
-                                  <MessageCircle size={12} className="text-emerald-500" />
-                                  <span>{r.mobile}</span>
+                                  <MessageCircle size={11} />
                                 </button>
-                              </>
-                            )}
-                          </div>
+                              )}
 
-                          <p className="mt-1 flex items-center gap-1 font-mono text-[10.5px] text-slate-400">
-                            <Clock size={11} className="text-slate-400" />
-                            Slot: {formatTime(r.startTime)} – {formatTime(r.endTime)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col items-end gap-1.5">
-                        <Badge status={r.status} />
-                        <span className="text-[10px] font-bold text-slate-400">In Queue</span>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
-                      {has('queue.manage') && (
-                        <button
-                          type="button"
-                          onClick={() => statusMutation.mutate({ id: r.id, status: 'in_consultation' })}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(37, 99, 235,0.5)] transition hover:opacity-95"
-                        >
-                          <Play size={12} className="fill-white" />
-                          <span>Call into Chair</span>
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-
-          {/* Column 2: In Operatory Chair (Active Dental Treatment) */}
-          <section className="rounded-3xl border border-white/80 bg-white/80 p-5 shadow-[0_12px_30px_-14px_rgba(37, 99, 235,0.15)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/80">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-                    In Operatory Chair · Active Care
-                  </h2>
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-black text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                    {groups.consulting.length}
-                  </span>
+                              <span className="text-[11px] font-black text-slate-500 w-5 text-right">
+                                #{idx + 1}
+                              </span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
-                <p className="text-xs text-slate-400">Patients currently undergoing treatment or doctor consultation</p>
               </div>
             </div>
-
-            {groups.consulting.length === 0 ? (
-              <div className="py-12 text-center text-xs text-slate-400">
-                All chairs are currently sanitized and ready for new patients.
-              </div>
-            ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                {groups.consulting.map((r) => (
-                  <li key={r.id} className="py-3.5 transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3 min-w-0">
-                        <PatientAvatar
-                          patient={{ id: r.patientId, fullName: r.patientName, hasPhoto: r.hasPhoto }}
-                          size={40}
-                          className="rounded-xl shadow-xs"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
-                              {r.patientName}
-                            </p>
-                            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
-                              In Chair
-                            </span>
-                          </div>
-
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                            <span>Dr. {r.dentistName}</span>
-                            <span>·</span>
-                            <span className="font-semibold text-slate-700 dark:text-slate-200">
-                              {humanize(r.appointmentType)}
-                            </span>
-                          </div>
-
-                          <p className="mt-1 flex items-center gap-1 font-mono text-[10.5px] text-blue-600 dark:text-blue-400 font-semibold">
-                            <Clock size={11} />
-                            Slot: {formatTime(r.startTime)} – {formatTime(r.endTime)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col items-end gap-1.5">
-                        <Badge status={r.status} />
-                      </div>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
-                      <button
-                        type="button"
-                        onClick={() => startConsultation(r)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_6px_16px_-4px_rgba(37, 99, 235,0.5)] transition hover:opacity-95"
-                      >
-                        <Stethoscope size={13} />
-                        <span>Open Clinical Record</span>
-                      </button>
-
-                      {has('queue.manage') && (
-                        <button
-                          type="button"
-                          onClick={() => statusMutation.mutate({ id: r.id, status: 'completed' })}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                        >
-                          <CheckCircle2 size={13} className="text-emerald-500" />
-                          <span>Discharge Chair</span>
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
           </section>
-        </div>
+        </>
       )}
     </div>
   );

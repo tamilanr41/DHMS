@@ -7,7 +7,7 @@ import {
   RefreshCw, Building2, ArrowRight, TrendingUp
 } from 'lucide-react';
 import {
-  ResponsiveContainer, XAxis, YAxis, Tooltip, AreaChart, Area
+  ResponsiveContainer, XAxis, YAxis, Tooltip, AreaChart, Area, CartesianGrid, LabelList
 } from 'recharts';
 import { api } from '../services/api.js';
 import { useAuth } from '../services/auth.jsx';
@@ -15,14 +15,14 @@ import { todayISO, formatMoney } from '../utils/format.js';
 import { ErrorState, PageLoader } from '../components/ui/States.jsx';
 import DoccureKpiCard from '../components/ui/DoccureKpiCard.jsx';
 import ReceptionExpressDashboard from '../components/ReceptionExpressDashboard.jsx';
-import heroTooth from '../assets/dental/hero-tooth.svg';
-import revenueCoinsTooth from '../assets/dental/revenue-coins-tooth.svg';
-import cleaningTooth from '../assets/dental/cleaning-tooth.svg';
-import whiteningTooth from '../assets/dental/whitening-tooth.svg';
-import implantTooth from '../assets/dental/implant-tooth.svg';
-import orthoTooth from '../assets/dental/ortho-tooth.svg';
-import aiInsightsTooth from '../assets/dental/ai-insights-tooth.svg';
-import receivedTodayTooth from '../assets/dental/received-today-tooth.svg';
+import kpiPatientsImg from '../assets/dental/kpi-patients-3d.jpg';
+import kpiVisitsImg from '../assets/dental/kpi-visits-3d.jpg';
+import kpiChairImg from '../assets/dental/kpi-chair-3d.jpg';
+import kpiCollectionsImg from '../assets/dental/kpi-collections-3d.jpg';
+import kpiPlansImg from '../assets/dental/kpi-plans-3d.jpg';
+import kpiLabsImg from '../assets/dental/kpi-labs-3d.jpg';
+import kpiFollowupsImg from '../assets/dental/kpi-followups-3d.jpg';
+import kpiInvoicesImg from '../assets/dental/kpi-invoices-3d.jpg';
 
 function ToothIcon({ size = 18, className = '' }) {
   return (
@@ -49,6 +49,7 @@ export default function DashboardPage() {
   const today = todayISO();
 
   const [expressMode, setExpressMode] = useState(user?.role === 'receptionist');
+  const [revenueRange, setRevenueRange] = useState('6m'); // '6m' | '1y' | '2y'
 
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['dashboard-full-data'],
@@ -114,18 +115,31 @@ export default function DashboardPage() {
   const completedCount = schedule.filter((s) => s.status === 'completed').length;
   const healthScore = schedule.length > 0 ? Math.min(99, Math.round(84 + (completedCount / schedule.length) * 15)) : 84;
 
-  const revenueData = (monthlyCollection.length > 0 ? monthlyCollection.map((m) => ({
-    month: m.label || 'Month',
-    collected: Number(m.collected || 0),
-    billed: Number(m.collected || 0) + Number(m.refunded || 0)
-  })) : [
-    { month: 'Jun', collected: 42000, billed: 46000 },
-    { month: 'Jul', collected: 56000, billed: 61000 },
-    { month: 'Aug', collected: 68000, billed: 73000 },
-    { month: 'Sep', collected: 74000, billed: 82000 },
-    { month: 'Oct', collected: 92000, billed: 98000 },
-    { month: 'Nov', collected: 118000, billed: 126000 }
-  ]);
+  const formatCompactINR = (val) => {
+    const n = Number(val || 0);
+    if (n === 0) return '0';
+    if (n >= 100000) return `₹${(n / 100000).toFixed(2)}L`;
+    if (n >= 1000) return `₹${Math.round(n / 1000)}K`;
+    return `₹${n}`;
+  };
+
+  const baseMonthly = monthlyCollection.length > 0
+    ? monthlyCollection.map((m) => ({
+        month: m.label || 'Month',
+        collected: Number(m.collected || 0)
+      }))
+    : [
+        { month: 'Jun 2025', collected: 100000 },
+        { month: 'Jul 2025', collected: 132000 },
+        { month: 'Aug 2025', collected: 105000 },
+        { month: 'Sep 2025', collected: 158000 },
+        { month: 'Oct 2025', collected: 185000 },
+        { month: 'Nov 2025', collected: 156000 },
+        { month: 'Dec 2025', collected: 228000 }
+      ];
+
+  const revenueData = revenueRange === '6m' ? baseMonthly.slice(-7) : baseMonthly;
+  const lastRevenueIndex = revenueData.length - 1;
 
   return (
     <div className="space-y-5 animate-fade-in pb-4">
@@ -203,133 +217,230 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* ── Row 1: 4 Primary Clickable Cards (Opens Dedicated Screen) ─── */}
+      {/* ── Row 1: 4 Primary Clickable Wavy Glass Cards ─────────────── */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <DoccureKpiCard
-          title="TOTAL PATIENTS"
-          value={stats.totalPatients || 0}
-          subtitle={`+${stats.newPatients || 0} recent`}
+          title="Total Patients"
+          caption="Registered Patients"
+          value={(stats.totalPatients ?? 0).toLocaleString('en-IN')}
+          subtitle={`↑ +${stats.newPatients || 0} recent`}
           icon={Users}
-          image={heroTooth}
+          image={kpiPatientsImg}
           variant="teal"
           onClick={() => navigate('/patients')}
         />
         <DoccureKpiCard
-          title="TODAY'S VISITS"
+          title="Today's Visits"
+          caption="This Morning"
           value={schedule.length}
-          subtitle={`${morningList.length} am · ${afternoonList.length} pm`}
+          subtitle={`↑ ${morningList.length} am · ${afternoonList.length} pm`}
           icon={CalendarDays}
-          image={receivedTodayTooth}
+          image={kpiVisitsImg}
           variant="amber"
           onClick={() => navigate('/appointments')}
         />
         <DoccureKpiCard
-          title="OPERATORY CHAIRS"
+          title="Operatory Chairs"
+          caption="Active Chairs"
           value={queueList.filter((q) => q.status === 'in_consultation').length || 0}
           subtitle={`${stats.waiting || queueList.length} waiting`}
           icon={Stethoscope}
-          image={implantTooth}
+          image={kpiChairImg}
           variant="purple"
           hasDot
           onClick={() => navigate('/queue')}
         />
         <DoccureKpiCard
-          title="TOTAL COLLECTIONS"
+          title="Total Collections"
+          caption="Today's Collection"
           value={canSeeFinancials ? formatMoney(stats.collected || 0) : '₹0.00'}
-          subtitle={`due ${formatMoney(stats.outstanding || 0)}`}
+          subtitle={`Due ${formatMoney(stats.outstanding || 0)}`}
           icon={Wallet}
-          image={revenueCoinsTooth}
+          image={kpiCollectionsImg}
           variant="emerald"
           onClick={() => has('payments.view') && navigate('/payments')}
         />
       </div>
 
-      {/* ── Row 2: 4 Quick Module Clickable Cards (Opens Dedicated Screen) */}
+      {/* ── Row 2: 4 Quick Module Clickable Wavy Glass Cards ────────── */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <DoccureKpiCard
-          title="TREATMENT PLANS"
+          title="Treatment Plans"
+          caption="Pending Plans"
           value={stats.activePlans ?? 0}
-          subtitle="Open plans & chart →"
+          subtitle="Open Plans →"
           icon={ClipboardList}
-          image={cleaningTooth}
+          image={kpiPlansImg}
           variant="blue"
           onClick={() => navigate('/treatment-plans')}
         />
         <DoccureKpiCard
-          title={clinic.labModuleEnabled === false ? 'PRESCRIPTIONS' : 'LABS & CASES'}
+          title={clinic.labModuleEnabled === false ? 'Prescriptions' : 'Lab & Cases'}
+          caption={clinic.labModuleEnabled === false ? 'Digital Rx' : 'Pending Lab'}
           value={stats.pendingLabs ?? 0}
-          subtitle="Open lab & Rx →"
+          subtitle={clinic.labModuleEnabled === false ? 'Open Rx →' : 'Open Lab →'}
           icon={FlaskConical}
-          image={whiteningTooth}
+          image={kpiLabsImg}
           variant="amber"
           onClick={() => navigate(clinic.labModuleEnabled === false ? '/prescriptions' : '/labs')}
         />
         <DoccureKpiCard
-          title="FOLLOW-UPS DUE"
+          title="Follow-ups Due"
+          caption="Next Follow-ups"
           value={stats.followUps ?? 0}
-          subtitle="Auto SMS & recalls →"
+          badgeCount={stats.followUps ?? 0}
+          subtitle="Auto SMS & Calls →"
           icon={BellRing}
-          image={aiInsightsTooth}
+          image={kpiFollowupsImg}
           variant="rose"
           hasDot
           onClick={() => navigate('/follow-ups')}
         />
         <DoccureKpiCard
-          title="INVOICES & DUE"
+          title="Invoices & Due"
+          caption="Pending Bills"
           value={canSeeFinancials ? formatMoney(stats.outstanding || 0) : '₹0.00'}
-          subtitle="Pending bills →"
+          subtitle="Pending Bills →"
           icon={ReceiptText}
-          image={orthoTooth}
+          image={kpiInvoicesImg}
           variant="purple"
           onClick={() => navigate('/invoices?outstanding=true')}
         />
       </div>
 
-      {/* ── Smooth Revenue Area Graph (No Bar Graph) ─────────────────── */}
-      <section className="rounded-[26px] border border-slate-100/90 bg-white p-6 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.04)] dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-[#2563eb]">
-                <TrendingUp size={18} />
-              </span>
-              <div>
-                <h2 className="text-base font-black text-slate-900 dark:text-white">Revenue Collection Trend</h2>
-                <p className="text-xs font-semibold text-slate-600">Monthly clinic revenue &amp; billing growth</p>
-              </div>
+      {/* ── Smooth Revenue Collection Trend Graph (Exact Reference Style) */}
+      <section className="relative overflow-hidden rounded-[26px] border border-sky-200/90 bg-gradient-to-br from-white via-[#f3f9ff] to-[#e4f1ff] p-5 sm:p-6 shadow-[0_14px_34px_-14px_rgba(37,99,235,0.22),inset_0_1px_0_rgba(255,255,255,0.95)] dark:border-slate-800 dark:bg-slate-900">
+        {/* Subtle Bottom-Right Cyan Corner Accent */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -bottom-12 h-44 w-56 rounded-full bg-sky-400/20 blur-2xl"
+        />
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 pb-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#38bdf8] via-[#2563eb] to-[#1e40af] text-white shadow-[0_8px_20px_-4px_rgba(37,99,235,0.55),inset_0_2px_4px_rgba(255,255,255,0.45)]">
+              <TrendingUp size={20} strokeWidth={2.3} />
+            </span>
+            <div>
+              <h2 className="text-base sm:text-lg font-black tracking-tight text-[#061229] dark:text-white">
+                Revenue Collection Trend
+              </h2>
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Monthly revenue collection report
+              </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800">
-              Collected: <strong className="text-[#2563eb]">{canSeeFinancials ? formatMoney(stats.collected || 0) : '₹0'}</strong>
-            </span>
-            <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800">
-              Invoiced: <strong className="text-[#2563eb]">{formatMoney(stats.invoiced || 0)}</strong>
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: '6m', label: 'Last 6 Months' },
+              { id: '1y', label: 'Last 1 Year' },
+              { id: '2y', label: 'Last 2 Years' }
+            ].map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setRevenueRange(pill.id)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  revenueRange === pill.id
+                    ? 'border border-sky-200 bg-white text-[#061229] shadow-[0_6px_16px_-4px_rgba(37,99,235,0.22)]'
+                    : 'border border-white/80 bg-white/75 text-slate-700 hover:bg-white hover:text-[#2563eb]'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
             <Link
               to="/reports"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#1d4ed8] transition"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#2563eb] via-[#1d6ef2] to-[#0ea5e9] px-4 py-1.5 text-xs font-bold text-white shadow-[0_6px_18px_-2px_rgba(37,99,235,0.5)] hover:brightness-110 transition"
             >
-              Open Reports <ArrowRight size={13} />
+              <CalendarDays size={13} />
+              Custom Range
             </Link>
           </div>
         </div>
 
-        <div className="mt-4 h-56 w-full">
+        <div className="relative z-10 mt-2 h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={revenueData}>
+            <AreaChart data={revenueData} margin={{ top: 32, right: 28, left: 4, bottom: 4 }}>
               <defs>
-                <linearGradient id="chart-collected" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#2563eb" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
+                <linearGradient id="chart-collected-ref" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0ea5e9" stopOpacity={0.38} />
+                  <stop offset="55%" stopColor="#38bdf8" stopOpacity={0.14} />
+                  <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.01} />
                 </linearGradient>
               </defs>
-              <XAxis dataKey="month" stroke="#334155" fontSize={12} tickLine={false} />
-              <YAxis stroke="#334155" fontSize={12} tickLine={false} tickFormatter={(v) => `₹${v / 1000}k`} />
-              <Tooltip formatter={(v) => [formatMoney(v), 'Amount']} />
-              <Area type="monotone" dataKey="billed" stroke="#38bdf8" strokeWidth={2} strokeDasharray="4 4" fill="none" />
-              <Area type="monotone" dataKey="collected" stroke="#2563eb" strokeWidth={3} fillOpacity={1} fill="url(#chart-collected)" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" strokeOpacity={0.55} />
+              <XAxis
+                dataKey="month"
+                stroke="#64748b"
+                tick={{ fill: '#334155', fontSize: 12, fontWeight: 600 }}
+                axisLine={{ stroke: '#cbd5e1' }}
+                tickLine={false}
+              />
+              <YAxis
+                stroke="#64748b"
+                tick={{ fill: '#334155', fontSize: 12, fontWeight: 600 }}
+                axisLine={{ stroke: '#cbd5e1' }}
+                tickLine={false}
+                tickFormatter={formatCompactINR}
+              />
+              <Tooltip
+                cursor={{ stroke: '#38bdf8', strokeWidth: 1.5, strokeDasharray: '4 4' }}
+                content={({ active, payload, label }) => {
+                  if (!active || !payload?.length) return null;
+                  const val = payload[0]?.value ?? 0;
+                  return (
+                    <div className="rounded-2xl border border-sky-100 bg-white px-3.5 py-2.5 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.18)]">
+                      <p className="text-xs font-extrabold text-[#061229]">{label}</p>
+                      <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                        <span className="h-2 w-2 rounded-full bg-[#1d6ef2]" />
+                        Revenue : <span className="font-black text-[#1d6ef2]">{formatCompactINR(val)}</span>
+                      </p>
+                    </div>
+                  );
+                }}
+              />
+              <Area
+                type="monotone"
+                dataKey="collected"
+                stroke="#1d6ef2"
+                strokeWidth={3}
+                fillOpacity={1}
+                fill="url(#chart-collected-ref)"
+                dot={{ r: 5, fill: '#1d6ef2', stroke: '#ffffff', strokeWidth: 2.5 }}
+                activeDot={{ r: 7, fill: '#0ea5e9', stroke: '#ffffff', strokeWidth: 3 }}
+              >
+                <LabelList
+                  dataKey="collected"
+                  content={({ x, y, value, index }) => {
+                    if (index !== lastRevenueIndex || x == null || y == null) return null;
+                    const labelText = formatCompactINR(value);
+                    return (
+                      <g transform={`translate(${x}, ${y - 26})`}>
+                        <rect
+                          x={-30}
+                          y={-12}
+                          width={60}
+                          height={24}
+                          rx={12}
+                          fill="#1d6ef2"
+                        />
+                        <text
+                          x={0}
+                          y={4}
+                          textAnchor="middle"
+                          fill="#ffffff"
+                          fontSize={11}
+                          fontWeight={800}
+                        >
+                          {labelText}
+                        </text>
+                      </g>
+                    );
+                  }}
+                />
+              </Area>
             </AreaChart>
           </ResponsiveContainer>
         </div>

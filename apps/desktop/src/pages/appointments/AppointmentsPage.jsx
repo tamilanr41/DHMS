@@ -30,7 +30,10 @@ import {
   Moon,
   ArrowRight,
   SlidersHorizontal,
-  Table as TableIcon
+  Table as TableIcon,
+  Star,
+  HeartPulse,
+  Activity
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { useAuth } from '../../services/auth.jsx';
@@ -47,7 +50,41 @@ import PatientAvatar from '../../components/PatientAvatar.jsx';
 import PatientTypeBadge from '../../components/PatientTypeBadge.jsx';
 import DoccureKpiCard from '../../components/ui/DoccureKpiCard.jsx';
 import heroTooth from '../../assets/dental/hero-tooth.svg';
+import apptScheduleHero from '../../assets/dental/appt-schedule-3d-hero.jpg';
+import kpiVisits3d from '../../assets/dental/kpi-visits-3d.jpg';
 import { showDoctorNotification, sendDoctorWhatsAppAlert } from '../../services/soundAndNotification.js';
+
+function ApptGlassWaveRibbon({ id }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 800 90"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-14 w-full opacity-90"
+    >
+      <defs>
+        <linearGradient id={`${id}-wave-a`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#0284c7" stopOpacity="0.88" />
+          <stop offset="45%" stopColor="#38bdf8" stopOpacity="0.65" />
+          <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.82" />
+        </linearGradient>
+        <linearGradient id={`${id}-wave-b`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#bae6fd" stopOpacity="0.45" />
+          <stop offset="50%" stopColor="#7dd3fc" stopOpacity="0.7" />
+          <stop offset="100%" stopColor="#2563eb" stopOpacity="0.55" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M0 54 C140 84, 300 22, 470 54 C620 82, 720 40, 800 28 L800 90 L0 90 Z"
+        fill={`url(#${id}-wave-b)`}
+      />
+      <path
+        d="M0 68 C170 92, 340 42, 520 68 C660 88, 745 58, 800 48 L800 90 L0 90 Z"
+        fill={`url(#${id}-wave-a)`}
+      />
+    </svg>
+  );
+}
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -526,150 +563,297 @@ export default function AppointmentsPage() {
   ];
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Doccure Dental Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-zhanx-chair p-6 text-white shadow-[0_20px_50px_-20px_rgba(37, 99, 235,0.35)]">
-        <div className="pointer-events-none absolute -right-6 -bottom-8 opacity-25">
-          <img src={heroTooth} alt="" className="h-56 w-56 object-contain" />
-        </div>
-        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 p-2 backdrop-blur-md shadow-inner">
-              <img src={heroTooth} alt="" className="h-full w-full object-contain" />
+    <div className="space-y-4 pb-6 animate-fade-in">
+      {/* ── Top Row: /queue-Style 3D Frosted Glass Spotlight + Capacity Score ── */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-stretch">
+        {/* Left (7 cols): Appointments · Live Schedule Spotlight */}
+        <div className="lg:col-span-7 relative overflow-hidden rounded-[26px] border border-sky-200/90 bg-gradient-to-br from-white via-[#f3f9ff] to-[#e4f1ff] p-5 pb-6 shadow-[0_18px_40px_-20px_rgba(37,99,235,0.28)] flex flex-col justify-between">
+          <img
+            src={apptScheduleHero}
+            alt="Operatory Schedule Spotlight"
+            className="pointer-events-none absolute right-0 top-0 h-full w-[70%] object-cover object-center brightness-[1.08] contrast-[1.08] saturate-[1.5]"
+            style={{
+              maskImage: 'linear-gradient(to left, rgba(0,0,0,1) 58%, rgba(0,0,0,0) 98%)',
+              WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,1) 58%, rgba(0,0,0,0) 98%)'
+            }}
+          />
+          <ApptGlassWaveRibbon id="appt-spotlight" />
+
+          {/* Header */}
+          <div className="relative z-10 flex flex-wrap items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <CalendarDays size={22} className="text-blue-600 shrink-0" />
+              <div>
+                <h1 className="text-[17px] font-black tracking-tight text-slate-900 leading-tight">
+                  Appointments &amp; Operatory Schedule
+                </h1>
+                <p className="text-[11.5px] font-medium text-slate-600">
+                  {rangeLabel} · {rangeMeta}
+                </p>
+              </div>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-black tracking-tight">Appointments &amp; Operatory Schedule</h1>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/25 px-2.5 py-0.5 text-[11px] font-black text-emerald-100 backdrop-blur-sm border border-emerald-300/30">
-                  <span className="size-2 rounded-full bg-emerald-300 animate-pulse" />
-                  Operatory Live
+
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-100 bg-white/95 px-3 py-1 text-[11px] font-bold text-slate-800 shadow-sm">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              Operatory Live
+            </span>
+          </div>
+
+          {/* Gauge + Quick Schedule Actions */}
+          <div className="relative z-10 mt-3 flex flex-wrap items-end justify-between gap-4">
+            <div className="relative flex flex-col items-center justify-center w-[166px]">
+              <svg className="h-[98px] w-[166px] overflow-visible" viewBox="0 0 180 110">
+                <defs>
+                  <linearGradient id="apptArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#1d4ed8" />
+                    <stop offset="60%" stopColor="#0284c7" />
+                    <stop offset="100%" stopColor="#38bdf8" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M 24 94 A 66 66 0 1 1 156 94"
+                  fill="none"
+                  stroke="#dbeafe"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M 24 94 A 66 66 0 1 1 156 94"
+                  fill="none"
+                  stroke="url(#apptArcGrad)"
+                  strokeWidth="12"
+                  strokeDasharray="280"
+                  strokeDashoffset={summary.total > 0 ? Math.max(40, 240 - summary.total * 20) : 135}
+                  strokeLinecap="round"
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center pt-3">
+                <span className="text-[22px] font-black tracking-tight text-slate-900 leading-none">
+                  {summary.total}
+                </span>
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-blue-600 to-sky-500 px-3 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                  <span>{summary.inProgress > 0 ? `${summary.inProgress} In Chair` : 'Visits Today'}</span>
+                  <Activity size={10} />
                 </span>
               </div>
-              <p className="mt-1 text-xs text-white/85 max-w-xl">
-                Daily clinical schedule, reception triage, chair occupancy, and instant WhatsApp communication.
-              </p>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigate('/queue')}
-              className="inline-flex items-center gap-2 rounded-2xl bg-white/20 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition-all hover:bg-white/30 hover:scale-[1.02] border border-white/25 shadow-sm"
-            >
-              <Armchair size={15} />
-              Waiting Lounge ({summary.waiting})
-            </button>
-            {canManage && (
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-0.5 rounded-full border border-white/95 bg-white/90 p-0.5 shadow-sm backdrop-blur-md">
+                <IconButton icon={ChevronLeft} label={`Previous ${mode}`} size="sm" variant="ghost" onClick={() => shift(-1)} />
+                <button
+                  type="button"
+                  onClick={() => setDate(todayISO())}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-extrabold text-slate-700 hover:bg-sky-50 transition"
+                >
+                  Today
+                </button>
+                <IconButton icon={ChevronRight} label={`Next ${mode}`} size="sm" variant="ghost" onClick={() => shift(1)} />
+              </div>
+
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => e.target.value && setDate(e.target.value)}
+                className="h-8 rounded-full border border-sky-200/80 bg-white/95 px-3 text-[11px] font-bold text-slate-700 shadow-sm focus:border-[#2563eb] focus:outline-none"
+                aria-label="Appointment date"
+              />
+
               <button
                 type="button"
-                onClick={() => { setDefaultPatient(null); setFormOpen(true); }}
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#2563eb] shadow-md transition-all hover:bg-slate-50 hover:shadow-lg hover:scale-[1.02]"
+                onClick={() => navigate('/queue')}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/95 bg-white/95 px-3 text-[11px] font-bold text-slate-700 shadow-sm hover:bg-sky-50 transition"
               >
-                <Plus size={16} className="text-[#2563eb]" />
-                Book Appointment
+                <Armchair size={13} className="text-blue-600" />
+                <span>Queue ({summary.waiting})</span>
+              </button>
+
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => { setDefaultPatient(null); setFormOpen(true); }}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] px-3.5 text-[11px] font-extrabold text-white shadow-[0_8px_18px_-6px_rgba(37,99,235,0.55)] hover:opacity-95 transition"
+                >
+                  <Plus size={14} />
+                  <span>Book Appointment</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Right (5 cols): Schedule Capacity & Triage with 3D Glowing Tooth */}
+        <div className="lg:col-span-5 relative overflow-hidden rounded-[26px] border border-sky-200/90 bg-gradient-to-br from-white via-[#f3f9ff] to-[#e4f1ff] p-5 pb-5 shadow-[0_18px_40px_-20px_rgba(37,99,235,0.28)] flex flex-col justify-between">
+          <ApptGlassWaveRibbon id="appt-capacity" />
+
+          <div className="relative z-10 flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <HeartPulse size={22} className="text-blue-600 shrink-0" />
+              <div>
+                <h2 className="text-[16px] font-extrabold tracking-tight text-slate-900 leading-tight">
+                  Schedule Capacity &amp; Flow
+                </h2>
+                <p className="text-[11.5px] font-medium text-slate-500">Real-time Chair Utilization</p>
+              </div>
+            </div>
+
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/90 px-2.5 py-1 text-[11px] font-bold text-emerald-700 shadow-xs">
+              <Star size={11} className="fill-emerald-500 text-emerald-500" />
+              Optimal
+            </span>
+          </div>
+
+          <div className="relative z-10 my-1 flex items-center justify-between gap-2 px-1">
+            <div className="relative flex flex-col items-center justify-center w-[176px]">
+              <svg className="h-[96px] w-[176px] overflow-visible" viewBox="0 0 180 105">
+                <defs>
+                  <linearGradient id="apptCapGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#2dd4bf" />
+                    <stop offset="50%" stopColor="#0ea5e9" />
+                    <stop offset="100%" stopColor="#1d4ed8" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M 22 92 A 68 68 0 0 1 158 92"
+                  fill="none"
+                  stroke="#dbeafe"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M 22 92 A 68 68 0 0 1 158 92"
+                  fill="none"
+                  stroke="url(#apptCapGrad)"
+                  strokeWidth="12"
+                  strokeDasharray="198"
+                  strokeDashoffset={summary.total > 0 ? Math.max(15, 198 * (1 - Math.min(0.95, 0.45 + summary.total * 0.08))) : 36}
+                  strokeLinecap="round"
+                />
+              </svg>
+              <div className="absolute bottom-1 text-center">
+                <div className="text-[30px] font-black tracking-tight text-slate-900 leading-none">
+                  {summary.total > 0 ? Math.min(98, 45 + summary.total * 8) : 88}
+                  <span className="text-lg font-extrabold">%</span>
+                </div>
+                <p className="mt-1 text-[11px] font-semibold text-slate-600">Slot Efficiency</p>
+              </div>
+            </div>
+
+            <div className="relative flex h-[126px] w-[126px] shrink-0 items-center justify-center">
+              <span className="pointer-events-none absolute inset-3 rounded-full bg-sky-300/35 blur-xl" />
+              <img
+                src={kpiVisits3d}
+                alt="Dental Schedule Calendar & Clock"
+                className="relative z-10 h-full w-full scale-110 object-contain brightness-[1.08] contrast-[1.06] saturate-[1.35] drop-shadow-[0_12px_20px_rgba(37,99,235,0.28)]"
+                style={{
+                  maskImage: 'radial-gradient(circle, black 48%, transparent 74%)',
+                  WebkitMaskImage: 'radial-gradient(circle, black 48%, transparent 74%)'
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="relative z-10 grid grid-cols-3 gap-2.5">
+            <div className="flex items-center gap-2 rounded-2xl border border-white/95 bg-white/88 px-3 py-2 shadow-sm backdrop-blur-md">
+              <Clock3 size={15} className="text-amber-500 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[13px] font-black text-slate-900 leading-tight">{summary.waiting}</p>
+                <p className="truncate text-[10px] font-semibold text-slate-500">Waiting</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 rounded-2xl border border-white/95 bg-white/88 px-3 py-2 shadow-sm backdrop-blur-md">
+              <Stethoscope size={15} className="text-blue-600 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[13px] font-black text-slate-900 leading-tight">{summary.inProgress}</p>
+                <p className="truncate text-[10px] font-semibold text-slate-500">In Chair</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 rounded-2xl border border-white/95 bg-white/88 px-3 py-2 shadow-sm backdrop-blur-md">
+              <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[13px] font-black text-slate-900 leading-tight">{summary.completed}</p>
+                <p className="truncate text-[10px] font-semibold text-slate-500">Completed</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Bottom Frosted Icy-Blue Glass Schedule Container ── */}
+      <section className="relative overflow-hidden rounded-[26px] border border-sky-200/90 bg-gradient-to-br from-white via-[#f3f9ff] to-[#e4f1ff] p-4 sm:p-5 pb-10 shadow-[0_18px_40px_-20px_rgba(37,99,235,0.28)]">
+        <ApptGlassWaveRibbon id="appt-schedule" />
+
+        {/* Sleek Filters & View Mode Switcher */}
+        <div className="relative z-10 mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-sky-200/60 pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-48 sm:w-56">
+              <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search patient, mobile, reason..."
+                className="h-8 w-full rounded-full border border-white/95 bg-white/90 pl-8 pr-3 text-[11px] font-semibold text-slate-800 placeholder-slate-400 shadow-2xs focus:border-[#2563eb] focus:outline-none"
+              />
+            </div>
+
+            <select
+              value={dentistId}
+              onChange={(e) => setDentistId(e.target.value)}
+              className="h-8 rounded-full border border-white/95 bg-white/90 px-3 text-[11px] font-bold text-slate-700 shadow-2xs focus:border-[#2563eb] focus:outline-none"
+            >
+              <option value="">All Dentists</option>
+              {(dentists.data || []).map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
+            </select>
+
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="h-8 rounded-full border border-white/95 bg-white/90 px-3 text-[11px] font-bold text-slate-700 shadow-2xs focus:border-[#2563eb] focus:outline-none"
+            >
+              <option value="">All Statuses</option>
+              {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
+            </select>
+
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-[11px] font-extrabold text-blue-600 hover:underline px-1"
+              >
+                Reset
               </button>
             )}
           </div>
-        </div>
-      </div>
 
-      {/* ── Reception Command 4 KPI Strip (Matches Screenshot 1:1) ───────────────── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <DoccureKpiCard
-          title="SCHEDULED VISITS"
-          value={summary.total}
-          subtitle="on roster"
-          icon={CalendarDays}
-          variant="teal"
-        />
-        <DoccureKpiCard
-          title="WAITING LOUNGE"
-          value={summary.waiting}
-          subtitle="triage checked-in"
-          icon={Clock3}
-          variant="amber"
-        />
-        <DoccureKpiCard
-          title="IN OPERATORY CHAIR"
-          value={summary.inProgress}
-          subtitle="active care"
-          icon={Stethoscope}
-          variant="purple"
-          hasDot={true}
-        />
-        <DoccureKpiCard
-          title="COMPLETED CARE"
-          value={summary.completed}
-          subtitle="treated today"
-          icon={CheckCircle2}
-          variant="emerald"
-        />
-      </div>
-
-      {/* Control & Date Navigation Bar */}
-      <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Date Picker & Shift */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
-              <IconButton icon={ChevronLeft} label={`Previous ${mode}`} size="sm" variant="ghost" onClick={() => shift(-1)} />
-              <button
-                type="button"
-                onClick={() => setDate(todayISO())}
-                className="rounded-xl px-3 py-1 text-xs font-black text-slate-700 hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700 transition"
-              >
-                Today
-              </button>
-              <IconButton icon={ChevronRight} label={`Next ${mode}`} size="sm" variant="ghost" onClick={() => shift(1)} />
-            </div>
-
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => e.target.value && setDate(e.target.value)}
-              className="h-9 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              aria-label="Appointment date"
-            />
-
-            <div className="ml-1">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-black text-slate-900 dark:text-white">{rangeLabel}</span>
-                {isFetching && <Spinner size={13} />}
-              </div>
-              <span className="text-[11px] text-slate-400 font-medium">{rangeMeta} · {rows.length} visits</span>
-            </div>
-          </div>
-
-          {/* View Modes Tabs & Refresh */}
           <div className="flex flex-wrap items-center gap-2">
             {mode === 'day' && (
-              <div className="flex rounded-2xl border border-blue-100 bg-blue-50/50 p-1 dark:border-blue-900/40 dark:bg-blue-950/20 mr-2">
+              <div className="flex rounded-full border border-white/95 bg-white/90 p-0.5 shadow-2xs">
                 <button
                   type="button"
                   title="Timeline Cards"
                   onClick={() => setDayLayout('cards')}
-                  className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold transition-all ${
-                    dayLayout === 'cards' ? 'bg-[#2563eb] text-white shadow-xs' : 'text-[#2563eb] hover:bg-blue-100/60'
+                  className={`flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition ${
+                    dayLayout === 'cards' ? 'bg-blue-600 text-white shadow-xs' : 'text-blue-700 hover:bg-sky-50'
                   }`}
                 >
-                  <CalendarDays size={13} />
+                  <CalendarDays size={12} />
                   Cards
                 </button>
                 <button
                   type="button"
                   title="Table View"
                   onClick={() => setDayLayout('table')}
-                  className={`flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold transition-all ${
-                    dayLayout === 'table' ? 'bg-[#2563eb] text-white shadow-xs' : 'text-[#2563eb] hover:bg-blue-100/60'
+                  className={`flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition ${
+                    dayLayout === 'table' ? 'bg-blue-600 text-white shadow-xs' : 'text-blue-700 hover:bg-sky-50'
                   }`}
                 >
-                  <TableIcon size={13} />
+                  <TableIcon size={12} />
                   Table
                 </button>
               </div>
             )}
 
-            <div className="flex rounded-2xl border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-700 dark:bg-slate-800" role="tablist">
+            <div className="flex rounded-full border border-white/95 bg-white/90 p-0.5 shadow-2xs" role="tablist">
               {VIEWS.map(({ value, label, icon: Icon, title }) => (
                 <button
                   key={value}
@@ -678,67 +862,31 @@ export default function AppointmentsPage() {
                   aria-selected={mode === value}
                   title={title}
                   onClick={() => setMode(value)}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-black transition-all ${
-                    mode === value ? 'bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  className={`inline-flex h-7 items-center gap-1 rounded-full px-3 text-[11px] font-extrabold transition ${
+                    mode === value
+                      ? 'bg-gradient-to-r from-[#2563eb] to-[#0ea5e9] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Icon size={14} />
+                  <Icon size={12} />
                   {label}
                 </button>
               ))}
             </div>
-            <IconButton icon={RefreshCw} label="Refresh appointments" size="sm" variant="secondary" onClick={() => refetch()} disabled={isFetching} />
-          </div>
-        </div>
 
-        {/* Filters Strip */}
-        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-          <div className="relative min-w-0 w-full sm:w-auto sm:min-w-[200px] max-w-[280px] flex-1">
-            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search patient, mobile, reason..."
-              className="h-8 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            />
-          </div>
-
-          <select
-            value={dentistId}
-            onChange={(e) => setDentistId(e.target.value)}
-            className="h-8 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <option value="">All Dentists</option>
-            {(dentists.data || []).map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
-          </select>
-
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="h-8 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 focus:border-[#2563eb] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <option value="">All Statuses</option>
-            {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
-          </select>
-
-          {hasFilters && (
             <button
               type="button"
-              onClick={clearFilters}
-              className="text-xs font-black text-[#2563eb] hover:underline"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              title="Refresh appointments"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/95 bg-white/90 text-blue-600 shadow-2xs hover:bg-sky-50 transition"
             >
-              Reset Filters
+              <RefreshCw size={13} className={isFetching ? 'animate-spin' : ''} />
             </button>
-          )}
-
-          <div className="ml-auto hidden xl:flex items-center gap-3 text-xs text-slate-500 font-semibold">
-            <SummaryItem dot="bg-slate-400" label="Total" value={summary.total} />
-            <SummaryItem dot="bg-amber-500" label="Waiting" value={summary.waiting} />
-            <SummaryItem dot="bg-purple-500" label="In Chair" value={summary.inProgress} />
-            <SummaryItem dot="bg-emerald-500" label="Done" value={summary.completed} />
           </div>
         </div>
-      </div>
+
+        <div className="relative z-10">
 
       {/* Main Content Areas */}
       {mode === 'day' && (
@@ -864,6 +1012,8 @@ export default function AppointmentsPage() {
           />
         </div>
       )}
+        </div>
+      </section>
 
       {/* Modals & Drawers */}
       <AppointmentFormModal

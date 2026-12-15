@@ -136,7 +136,7 @@ const REPORTS = {
       `WITH days AS (SELECT generate_series($1::date, $2::date, '1 day')::date AS d)
        SELECT to_char(days.d, 'YYYY-MM-DD') AS date,
               COALESCE((SELECT sum(amount) FROM payments WHERE status='completed' AND payment_date::date = days.d ${clinicWhere(user)}),0) AS collected,
-              COALESCE((SELECT sum(amount) FROM refunds WHERE refunded_at::date = days.d ${clinicWhere(user)}),0) AS refunded,
+              COALESCE((SELECT sum(r.amount) FROM refunds r JOIN invoices i ON i.id = r.invoice_id WHERE r.refunded_at::date = days.d ${clinicWhere(user, 'i.clinic_id')}),0) AS refunded,
               COALESCE((SELECT sum(amount) FROM payments WHERE status='completed' AND method='Cash' AND payment_date::date = days.d ${clinicWhere(user)}),0) AS cash,
               (SELECT count(*) FROM payments WHERE status='completed' AND payment_date::date = days.d ${clinicWhere(user)})::int AS transactions
        FROM days WHERE days.d <= CURRENT_DATE ORDER BY days.d DESC`,
@@ -227,11 +227,11 @@ const REPORTS = {
   refunds: {
     title: 'Refunds',
     permission: 'reports.financial',
-    run: ({ start, end }) => query(
+    run: ({ start, end, user }) => query(
       `SELECT r.refund_no, r.refunded_at::date AS date, i.invoice_no, p.patient_no, p.full_name AS patient,
               r.amount, r.method, r.reason
        FROM refunds r JOIN invoices i ON i.id = r.invoice_id JOIN patients p ON p.id = r.patient_id
-       WHERE r.refunded_at::date BETWEEN $1 AND $2 ORDER BY r.refunded_at DESC`,
+       WHERE r.refunded_at::date BETWEEN $1 AND $2 ${clinicWhere(user, 'i.clinic_id')} ORDER BY r.refunded_at DESC`,
       [start, end]
     ),
     columns: [

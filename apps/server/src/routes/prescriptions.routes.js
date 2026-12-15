@@ -7,6 +7,7 @@ import { authenticate, requirePermission } from '../middleware/auth.js';
 import { requireId } from '../middleware/error.js';
 import { logAudit } from '../services/audit.service.js';
 import { checkMedicationSafety } from '../services/medicationSafety.service.js';
+import { streamPrescription } from '../services/pdf.service.js';
 
 const router = Router();
 router.use(authenticate);
@@ -319,6 +320,7 @@ async function fetchPrescription(id, clinicId) {
 function mapPrescription(r) {
   return {
     id: r.id,
+    clinicId: r.clinic_id || null,
     prescriptionNo: r.prescription_no,
     patientId: r.patient_id,
     patientName: r.patient_name,

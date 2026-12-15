@@ -246,13 +246,15 @@ export default function ConsultationWorkspacePage() {
     onError: (err) => toast.error(err.message)
   });
 
-  const savePayload = {
-    ...form,
-    plannedVisits: form.plannedVisits ? Number(form.plannedVisits) : null,
-    estimatedAmount: form.estimatedAmount !== '' ? Number(form.estimatedAmount) : null,
-    examinationFindings: form.intraOralExam || form.examinationFindings || '',
-    followUpDate: form.followUpDate || null
-  };
+  const savePayload = form
+    ? {
+        ...form,
+        plannedVisits: form.plannedVisits ? Number(form.plannedVisits) : null,
+        estimatedAmount: form.estimatedAmount !== '' && form.estimatedAmount != null ? Number(form.estimatedAmount) : null,
+        examinationFindings: form.intraOralExam || form.examinationFindings || '',
+        followUpDate: form.followUpDate || null
+      }
+    : {};
 
   const completeMutation = useMutation({
     mutationFn: async () => {

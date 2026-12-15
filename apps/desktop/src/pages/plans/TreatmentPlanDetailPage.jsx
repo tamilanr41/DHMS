@@ -14,7 +14,7 @@ import Button from '../../components/ui/Button.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import { Card, StatCard } from '../../components/ui/Card.jsx';
 import { Modal, ConfirmDialog } from '../../components/ui/Modal.jsx';
-import { Input, Select } from '../../components/ui/Input.jsx';
+import { Input, Select, Textarea } from '../../components/ui/Input.jsx';
 import { PageLoader, ErrorState, EmptyState } from '../../components/ui/States.jsx';
 import PatientAvatar from '../../components/PatientAvatar.jsx';
 import DoccureKpiCard from '../../components/ui/DoccureKpiCard.jsx';

@@ -287,7 +287,7 @@ CREATE TABLE IF NOT EXISTS platform_settings (
 );
 
 -- Track applied migrations
-CREATE TABLE IF NOT EXISTS schema_migrations (
+CREATE TABLE IF NOT EXISTS saas_schema_migrations (
   filename TEXT PRIMARY KEY,
   applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -8,7 +8,7 @@ const migrationsDir = path.join(BACKEND_ROOT, 'database', 'migrations');
 
 export async function runMigrations() {
   await query(`
-    CREATE TABLE IF NOT EXISTS schema_migrations (
+    CREATE TABLE IF NOT EXISTS saas_schema_migrations (
       filename TEXT PRIMARY KEY,
       applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
@@ -19,7 +19,7 @@ export async function runMigrations() {
     .filter((f) => f.endsWith('.sql'))
     .sort();
 
-  const { rows: appliedRows } = await query('SELECT filename FROM schema_migrations');
+  const { rows: appliedRows } = await query('SELECT filename FROM saas_schema_migrations');
   const applied = new Set(appliedRows.map((r) => r.filename));
 
   let count = 0;
@@ -28,7 +28,7 @@ export async function runMigrations() {
     const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
     await withTransaction(async (client) => {
       await client.query(sql);
-      await client.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [file]);
+      await client.query('INSERT INTO saas_schema_migrations (filename) VALUES ($1)', [file]);
     });
     console.log(`[migrate] applied ${file}`);
     count += 1;

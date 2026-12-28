@@ -22,7 +22,7 @@ export const config = {
   env: process.env.NODE_ENV || 'development',
   isProd,
   port: num(process.env.PORT, 4000),
-  host: process.env.HOST || '127.0.0.1',
+  host: process.env.HOST || (isProd || process.env.RENDER ? '0.0.0.0' : '127.0.0.1'),
   db: {
     url: process.env.DATABASE_URL || '',
     host: process.env.DB_HOST || '127.0.0.1',

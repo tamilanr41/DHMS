@@ -1,0 +1,19 @@
+{
+  "name": "dentflow-zhanx-saas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ZhanX DentalCare SaaS — Clinic Dashboard + Super Admin + Express/PostgreSQL API",
+  "scripts": {
+    "postinstall": "npm --prefix backend install",
+    "build": "npm --prefix \"Dental Dashbaord\" install && npm --prefix \"Dental Dashbaord\" run build",
+    "start": "npm --prefix backend run migrate && npm --prefix backend start",
+    "start:server": "npm --prefix backend start",
+    "migrate": "npm --prefix backend run migrate",
+    "seed": "npm --prefix backend run seed",
+    "reset:clean": "npm --prefix backend run reset:clean"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,13 +1,22 @@
 [build]
-  base = "Dental Dashbaord"
-  command = "npm run build"
-  publish = "dist"
+  command = "node scripts/build-combined.mjs"
+  publish = "combined-dist"
 
 [[redirects]]
   from = "/api/*"
   to = "https://dhms-73i8.onrender.com/api/:splat"
   status = 200
   force = true
+
+[[redirects]]
+  from = "/ZNS"
+  to = "/ZNS/"
+  status = 301
+
+[[redirects]]
+  from = "/ZNS/*"
+  to = "/ZNS/index.html"
+  status = 200
 
 [[redirects]]
   from = "/*"

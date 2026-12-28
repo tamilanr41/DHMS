@@ -63,7 +63,7 @@ export function App() {
   const [showSplash, setShowSplash] = useState(true);
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/ZNS">
       <NotificationProvider>
         <AuthProvider>
           <AppDataProvider>

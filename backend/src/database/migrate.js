@@ -2,11 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BACKEND_ROOT } from '../config/env.js';
-import { query, withTransaction, closePool } from './db.js';
+import { query, withTransaction, closePool, DB_SCHEMA } from './db.js';
 
 const migrationsDir = path.join(BACKEND_ROOT, 'database', 'migrations');
 
 export async function runMigrations() {
+  if (DB_SCHEMA !== 'public') {
+    await query(`CREATE SCHEMA IF NOT EXISTS ${DB_SCHEMA}`);
+    await query(`SET search_path TO ${DB_SCHEMA}`);
+  }
   await query(`
     CREATE TABLE IF NOT EXISTS saas_schema_migrations (
       filename TEXT PRIMARY KEY,

@@ -37,6 +37,17 @@ pool.on('error', (err) => {
   console.error('[db] idle client error:', err.message);
 });
 
+const DB_SCHEMA = process.env.DB_SCHEMA || (isRemoteUrl ? 'dentaflow' : 'public');
+
+// Ensure dedicated schema exists & isolate tables cleanly on cloud DBs (never collides with legacy DHMS tables in public)
+if (DB_SCHEMA !== 'public') {
+  pool.on('connect', (client) => {
+    client.query(`SET search_path TO ${DB_SCHEMA}`).catch(() => {});
+  });
+}
+
+export { DB_SCHEMA };
+
 export function query(text, params) {
   return pool.query(text, params);
 }
@@ -45,6 +56,9 @@ export async function withTransaction(fn) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    if (DB_SCHEMA !== 'public') {
+      await client.query(`SET LOCAL search_path TO ${DB_SCHEMA}`);
+    }
     const result = await fn(client);
     await client.query('COMMIT');
     return result;

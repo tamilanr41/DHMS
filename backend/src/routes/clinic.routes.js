@@ -1,0 +1,531 @@
+import express from 'express';
+import { query, withTransaction } from '../database/db.js';
+import { requireClinicAuth, requireClinicPermission } from '../middleware/auth.js';
+import { hashPassword, generateId } from '../utils/password.js';
+import { badRequest, notFoundErr } from '../utils/errors.js';
+import { logAudit } from '../services/audit.service.js';
+
+const router = express.Router();
+
+// Every route here requires a valid Clinic JWT
+router.use(requireClinicAuth);
+
+function mapClinicRow(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    tagline: row.tagline,
+    ownerName: row.owner_name,
+    phone: row.phone,
+    email: row.email,
+    address: row.address,
+    city: row.city,
+    state: row.state,
+    gst: row.gst,
+    status: row.status,
+    planId: row.plan_id,
+    branches: row.branches || [],
+    ...(row.meta || {}),
+  };
+}
+
+function mapUserRow(row) {
+  return {
+    id: row.id,
+    staffId: row.staff_id,
+    clinicId: row.clinic_id,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    name: row.name,
+    role: row.role,
+    isClinicAdmin: row.is_clinic_admin,
+    email: row.email,
+    phone: row.phone,
+    qualification: row.qualification,
+    doctorType: row.doctor_type,
+    specialty: row.specialty,
+    assignedBranch: row.assigned_branch,
+    branchLocation: row.branch_location,
+    authorizedBranches: row.authorized_branches || [],
+    gender: row.gender || '',
+    joinedDate: row.joined_date || '',
+    status: row.status,
+    avatarColor: row.avatar_color,
+    customPermissions: row.custom_permissions || null,
+    notificationPrefs: row.notification_prefs || {},
+  };
+}
+
+// Bootstrap full clinic state in one fast authenticated request
+router.get('/bootstrap', async (req, res, next) => {
+  try {
+    const clinicId = req.clinicId;
+    const [
+      clinicRes,
+      staffRes,
+      regRes,
+      rolePermRes,
+      patientsRes,
+      apptsRes,
+      dentalRes,
+      rxRes,
+      invRes,
+      stockRes,
+      subRes,
+      notifRes,
+      auditRes,
+    ] = await Promise.all([
+      query('SELECT * FROM clinics WHERE id = $1', [clinicId]),
+      query('SELECT * FROM users WHERE clinic_id = $1 ORDER BY created_at ASC', [clinicId]),
+      query('SELECT * FROM registration_requests WHERE clinic_id = $1 ORDER BY created_at DESC', [clinicId]),
+      query('SELECT role, permissions FROM role_permissions WHERE clinic_id = $1', [clinicId]),
+      query('SELECT * FROM patients WHERE clinic_id = $1 ORDER BY created_at DESC', [clinicId]),
+      query('SELECT * FROM appointments WHERE clinic_id = $1 ORDER BY date DESC, time ASC', [clinicId]),
+      query('SELECT * FROM dental_records WHERE clinic_id = $1 ORDER BY updated_at DESC', [clinicId]),
+      query('SELECT * FROM prescriptions WHERE clinic_id = $1 ORDER BY created_at DESC', [clinicId]),
+      query('SELECT * FROM invoices WHERE clinic_id = $1 ORDER BY created_at DESC', [clinicId]),
+      query('SELECT * FROM inventory_items WHERE clinic_id = $1 ORDER BY created_at DESC', [clinicId]),
+      query('SELECT * FROM saas_subscriptions WHERE clinic_id = $1 ORDER BY updated_at DESC LIMIT 1', [clinicId]),
+      query('SELECT * FROM clinic_notifications WHERE clinic_id = $1 ORDER BY created_at DESC LIMIT 100', [clinicId]),
+      query(
+        `SELECT * FROM audit_logs WHERE scope = 'clinic' AND clinic_id = $1 ORDER BY created_at DESC LIMIT 100`,
+        [clinicId]
+      ),
+    ]);
+
+    const rolePermissions = {};
+    rolePermRes.rows.forEach((r) => {
+      rolePermissions[r.role] = r.permissions || {};
+    });
+
+    res.json({
+      ok: true,
+      data: {
+        clinics: clinicRes.rows.map(mapClinicRow),
+        staff: staffRes.rows.map(mapUserRow),
+        registrationRequests: regRes.rows.map((r) => ({ id: r.id, status: r.status, ...(r.data || {}) })),
+        rolePermissions,
+        patients: patientsRes.rows.map((r) => ({ id: r.id, name: r.name, phone: r.phone, email: r.email, status: r.status, ...(r.data || {}) })),
+        appointments: apptsRes.rows.map((r) => ({ id: r.id, patientId: r.patient_id, patientName: r.patient_name, doctorId: r.doctor_id, doctorName: r.doctor_name, date: r.date, time: r.time, status: r.status, type: r.type, ...(r.data || {}) })),
+        dentalRecords: dentalRes.rows.map((r) => ({ id: r.id, patientId: r.patient_id, ...(r.data || {}) })),
+        prescriptions: rxRes.rows.map((r) => ({ id: r.id, patientId: r.patient_id, doctorId: r.doctor_id, date: r.date, ...(r.data || {}) })),
+        invoices: invRes.rows.map((r) => ({ id: r.id, patientId: r.patient_id, total: r.total, paid: r.paid, balance: r.balance, status: r.status, date: r.date, ...(r.data || {}) })),
+        inventory: stockRes.rows.map((r) => ({ id: r.id, name: r.name, category: r.category, quantity: r.quantity, minStock: r.min_stock, expiryDate: r.expiry_date, ...(r.data || {}) })),
+        subscription: subRes.rows[0] ? { id: subRes.rows[0].id, status: subRes.rows[0].status, ...(subRes.rows[0].data || {}) } : null,
+        notifications: notifRes.rows.map((r) => ({ id: r.id, title: r.title, message: r.message, type: r.type, read: r.read, createdAt: r.created_at, ...(r.data || {}) })),
+        auditLogs: auditRes.rows.map((r) => ({
+          id: `AUD-${r.id}`,
+          actorId: r.actor_id,
+          actorName: r.actor_name,
+          module: r.module,
+          action: r.action,
+          details: r.details,
+          timestamp: r.created_at,
+        })),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- PATIENTS ----
+router.get('/patients', requireClinicPermission('patients', 'view'), async (req, res, next) => {
+  try {
+    const { rows } = await query('SELECT * FROM patients WHERE clinic_id = $1 ORDER BY created_at DESC', [req.clinicId]);
+    res.json({ ok: true, data: rows.map((r) => ({ id: r.id, name: r.name, phone: r.phone, email: r.email, status: r.status, ...(r.data || {}) })) });
+  } catch (err) { next(err); }
+});
+
+router.post('/patients', requireClinicPermission('patients', 'add'), async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const id = body.id || generateId('PAT');
+    const name = body.name || `${body.firstName || ''} ${body.lastName || ''}`.trim() || 'Unnamed Patient';
+    await query(
+      `INSERT INTO patients (id, clinic_id, name, phone, email, gender, age, blood_group, status, data)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [id, req.clinicId, name, body.phone || '', body.email || '', body.gender || '', Number(body.age) || null, body.bloodGroup || '', body.status || 'Active', { ...body, id, name }]
+    );
+    await logAudit({ scope: 'clinic', clinicId: req.clinicId, actorId: req.user.id, actorName: req.user.name, module: 'Patients', action: `Added patient ${name}`, details: { id } });
+    res.status(201).json({ ok: true, data: { ...body, id, name } });
+  } catch (err) { next(err); }
+});
+
+router.put('/patients/:id', requireClinicPermission('patients', 'edit'), async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const body = req.body || {};
+    const existing = await query('SELECT * FROM patients WHERE id = $1 AND clinic_id = $2', [id, req.clinicId]);
+    if (!existing.rows[0]) throw notFoundErr('Patient not found');
+    const merged = { ...(existing.rows[0].data || {}), ...body, id };
+    const name = merged.name || `${merged.firstName || ''} ${merged.lastName || ''}`.trim() || existing.rows[0].name;
+    merged.name = name;
+    await query(
+      `UPDATE patients SET name=$1, phone=$2, email=$3, gender=$4, age=$5, blood_group=$6, status=$7, data=$8, updated_at=NOW()
+       WHERE id=$9 AND clinic_id=$10`,
+      [name, merged.phone || '', merged.email || '', merged.gender || '', Number(merged.age) || null, merged.bloodGroup || '', merged.status || 'Active', merged, id, req.clinicId]
+    );
+    await logAudit({ scope: 'clinic', clinicId: req.clinicId, actorId: req.user.id, actorName: req.user.name, module: 'Patients', action: `Updated patient ${name}`, details: { id } });
+    res.json({ ok: true, data: merged });
+  } catch (err) { next(err); }
+});
+
+router.delete('/patients/:id', requireClinicPermission('patients', 'delete'), async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const r = await query('DELETE FROM patients WHERE id = $1 AND clinic_id = $2 RETURNING name', [id, req.clinicId]);
+    if (!r.rows[0]) throw notFoundErr('Patient not found');
+    await logAudit({ scope: 'clinic', clinicId: req.clinicId, actorId: req.user.id, actorName: req.user.name, module: 'Patients', action: `Deleted patient ${r.rows[0].name}`, details: { id } });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// ---- APPOINTMENTS ----
+router.get('/appointments', requireClinicPermission('appointments', 'view'), async (req, res, next) => {
+  try {
+    const { rows } = await query('SELECT * FROM appointments WHERE clinic_id = $1 ORDER BY date DESC, time ASC', [req.clinicId]);
+    res.json({ ok: true, data: rows.map((r) => ({ id: r.id, patientId: r.patient_id, patientName: r.patient_name, doctorId: r.doctor_id, doctorName: r.doctor_name, date: r.date, time: r.time, status: r.status, type: r.type, ...(r.data || {}) })) });
+  } catch (err) { next(err); }
+});
+
+router.post('/appointments', requireClinicPermission('appointments', 'add'), async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const id = body.id || generateId('APT');
+    await query(
+      `INSERT INTO appointments (id, clinic_id, patient_id, patient_name, doctor_id, doctor_name, date, time, status, type, data)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      [id, req.clinicId, body.patientId || null, body.patientName || '', body.doctorId || null, body.doctorName || '', body.date || '', body.time || '', body.status || 'Scheduled', body.type || body.treatment || '', { ...body, id }]
+    );
+    await logAudit({ scope: 'clinic', clinicId: req.clinicId, actorId: req.user.id, actorName: req.user.name, module: 'Appointments', action: `Booked appointment ${id}`, details: { id, patientName: body.patientName } });
+    res.status(201).json({ ok: true, data: { ...body, id } });
+  } catch (err) { next(err); }
+});
+
+router.put('/appointments/:id', requireClinicPermission('appointments', 'edit'), async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const existing = await query('SELECT * FROM appointments WHERE id = $1 AND clinic_id = $2', [id, req.clinicId]);
+    if (!existing.rows[0]) throw notFoundErr('Appointment not found');
+    const merged = { ...(existing.rows[0].data || {}), ...(req.body || {}), id };
+    await query(
+      `UPDATE appointments SET patient_id=$1, patient_name=$2, doctor_id=$3, doctor_name=$4, date=$5, time=$6, status=$7, type=$8, data=$9, updated_at=NOW()
+       WHERE id=$10 AND clinic_id=$11`,
+      [merged.patientId || null, merged.patientName || '', merged.doctorId || null, merged.doctorName || '', merged.date || '', merged.time || '', merged.status || 'Scheduled', merged.type || merged.treatment || '', merged, id, req.clinicId]
+    );
+    res.json({ ok: true, data: merged });
+  } catch (err) { next(err); }
+});
+
+router.delete('/appointments/:id', requireClinicPermission('appointments', 'delete'), async (req, res, next) => {
+  try {
+    const r = await query('DELETE FROM appointments WHERE id = $1 AND clinic_id = $2 RETURNING id', [req.params.id, req.clinicId]);
+    if (!r.rows[0]) throw notFoundErr('Appointment not found');
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// ---- DENTAL RECORDS / ODONTOGRAM ----
+router.get('/dental-records', requireClinicPermission('patients', 'view'), async (req, res, next) => {
+  try {
+    const { rows } = await query('SELECT * FROM dental_records WHERE clinic_id = $1 ORDER BY updated_at DESC', [req.clinicId]);
+    res.json({ ok: true, data: rows.map((r) => ({ id: r.id, patientId: r.patient_id, ...(r.data || {}) })) });
+  } catch (err) { next(err); }
+});
+
+router.post('/dental-records', requireClinicPermission('patients', 'edit'), async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    if (!body.patientId) throw badRequest('patientId is required');
+    const id = body.id || generateId('DREC');
+    await query(
+      `INSERT INTO dental_records (id, clinic_id, patient_id, data)
+       VALUES ($1,$2,$3,$4)
+       ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+      [id, req.clinicId, body.patientId, { ...body, id }]
+    );
+    res.status(201).json({ ok: true, data: { ...body, id } });
+  } catch (err) { next(err); }
+});
+
+// ---- PRESCRIPTIONS ----
+router.get('/prescriptions', requireClinicPermission('prescriptions', 'view'), async (req, res, next) => {
+  try {
+    const { rows } = await query('SELECT * FROM prescriptions WHERE clinic_id = $1 ORDER BY created_at DESC', [req.clinicId]);
+    res.json({ ok: true, data: rows.map((r) => ({ id: r.id, patientId: r.patient_id, doctorId: r.doctor_id, date: r.date, ...(r.data || {}) })) });
+  } catch (err) { next(err); }
+});
+
+router.post('/prescriptions', requireClinicPermission('prescriptions', 'add'), async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const id = body.id || generateId('RX');
+    await query(
+      `INSERT INTO prescriptions (id, clinic_id, patient_id, doctor_id, date, data) VALUES ($1,$2,$3,$4,$5,$6)`,
+      [id, req.clinicId, body.patientId || null, body.doctorId || req.user.id, body.date || '', { ...body, id }]
+    );
+    res.status(201).json({ ok: true, data: { ...body, id } });
+  } catch (err) { next(err); }
+});
+
+router.put('/prescriptions/:id', requireClinicPermission('prescriptions', 'edit'), async (req, res, next) => {
+  try {
+    const existing = await query('SELECT * FROM prescriptions WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+    if (!existing.rows[0]) throw notFoundErr('Prescription not found');
+    const merged = { ...(existing.rows[0].data || {}), ...(req.body || {}), id: req.params.id };
+    await query('UPDATE prescriptions SET data=$1, date=$2, updated_at=NOW() WHERE id=$3 AND clinic_id=$4', [merged, merged.date || '', req.params.id, req.clinicId]);
+    res.json({ ok: true, data: merged });
+  } catch (err) { next(err); }
+});
+
+router.delete('/prescriptions/:id', requireClinicPermission('prescriptions', 'edit'), async (req, res, next) => {
+  try {
+    await query('DELETE FROM prescriptions WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// ---- INVOICES & PAYMENTS ----
+router.get('/invoices', requireClinicPermission('billing', 'view'), async (req, res, next) => {
+  try {
+    const { rows } = await query('SELECT * FROM invoices WHERE clinic_id = $1 ORDER BY created_at DESC', [req.clinicId]);
+    res.json({ ok: true, data: rows.map((r) => ({ id: r.id, patientId: r.patient_id, total: r.total, paid: r.paid, balance: r.balance, status: r.status, date: r.date, ...(r.data || {}) })) });
+  } catch (err) { next(err); }
+});
+
+router.post('/invoices', requireClinicPermission('billing', 'add'), async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const id = body.id || generateId('INV');
+    const total = Number(body.total ?? body.grandTotal ?? 0);
+    const paid = Number(body.paid ?? body.amountPaid ?? 0);
+    const balance = Number(body.balance ?? Math.max(0, total - paid));
+    await query(
+      `INSERT INTO invoices (id, clinic_id, patient_id, total, paid, balance, status, date, data)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [id, req.clinicId, body.patientId || null, total, paid, balance, body.status || (balance === 0 && total > 0 ? 'Paid' : 'Pending'), body.date || '', { ...body, id, total, paid, balance }]
+    );
+    await logAudit({ scope: 'clinic', clinicId: req.clinicId, actorId: req.user.id, actorName: req.user.name, module: 'Billing', action: `Created invoice ${id}`, details: { total } });
+    res.status(201).json({ ok: true, data: { ...body, id, total, paid, balance } });
+  } catch (err) { next(err); }
+});
+
+router.put('/invoices/:id', requireClinicPermission('billing', 'edit'), async (req, res, next) => {
+  try {
+    const existing = await query('SELECT * FROM invoices WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+    if (!existing.rows[0]) throw notFoundErr('Invoice not found');
+    const merged = { ...(existing.rows[0].data || {}), ...(req.body || {}), id: req.params.id };
+    const total = Number(merged.total ?? merged.grandTotal ?? existing.rows[0].total ?? 0);
+    const paid = Number(merged.paid ?? merged.amountPaid ?? existing.rows[0].paid ?? 0);
+    const balance = Math.max(0, total - paid);
+    merged.total = total;
+    merged.paid = paid;
+    merged.balance = balance;
+    await query(
+      'UPDATE invoices SET total=$1, paid=$2, balance=$3, status=$4, data=$5, updated_at=NOW() WHERE id=$6 AND clinic_id=$7',
+      [total, paid, balance, merged.status || existing.rows[0].status, merged, req.params.id, req.clinicId]
+    );
+    res.json({ ok: true, data: merged });
+  } catch (err) { next(err); }
+});
+
+router.post('/invoices/:id/payments', requireClinicPermission('billing', 'edit'), async (req, res, next) => {
+  try {
+    const { amount, method = 'Cash', note = '', date } = req.body || {};
+    const amt = Number(amount || 0);
+    if (amt <= 0) throw badRequest('Payment amount must be greater than 0');
+
+    const updated = await withTransaction(async (client) => {
+      const { rows } = await client.query('SELECT * FROM invoices WHERE id = $1 AND clinic_id = $2 FOR UPDATE', [req.params.id, req.clinicId]);
+      const inv = rows[0];
+      if (!inv) throw notFoundErr('Invoice not found');
+      const data = inv.data || {};
+      const payments = Array.isArray(data.payments) ? [...data.payments] : [];
+      payments.push({ id: generateId('PAY'), amount: amt, method, note, date: date || new Date().toISOString().split('T')[0], recordedBy: req.user.name });
+      const newPaid = Number(inv.paid || 0) + amt;
+      const total = Number(inv.total || 0);
+      const balance = Math.max(0, total - newPaid);
+      const status = balance <= 0 ? 'Paid' : 'Partial';
+      const merged = { ...data, payments, paid: newPaid, amountPaid: newPaid, balance, status };
+      await client.query(
+        'UPDATE invoices SET paid=$1, balance=$2, status=$3, data=$4, updated_at=NOW() WHERE id=$5 AND clinic_id=$6',
+        [newPaid, balance, status, merged, inv.id, req.clinicId]
+      );
+      return merged;
+    });
+
+    await logAudit({ scope: 'clinic', clinicId: req.clinicId, actorId: req.user.id, actorName: req.user.name, module: 'Billing', action: `Recorded payment ₹${amt} on ${req.params.id}`, details: { method } });
+    res.json({ ok: true, data: updated });
+  } catch (err) { next(err); }
+});
+
+// ---- INVENTORY ----
+router.get('/inventory', requireClinicPermission('inventory', 'view'), async (req, res, next) => {
+  try {
+    const { rows } = await query('SELECT * FROM inventory_items WHERE clinic_id = $1 ORDER BY created_at DESC', [req.clinicId]);
+    res.json({ ok: true, data: rows.map((r) => ({ id: r.id, name: r.name, category: r.category, quantity: r.quantity, minStock: r.min_stock, expiryDate: r.expiry_date, ...(r.data || {}) })) });
+  } catch (err) { next(err); }
+});
+
+router.post('/inventory', requireClinicPermission('inventory', 'add'), async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const id = body.id || generateId('PRD');
+    await query(
+      `INSERT INTO inventory_items (id, clinic_id, name, category, quantity, min_stock, expiry_date, data)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [id, req.clinicId, body.name || 'Unnamed Item', body.category || '', Number(body.quantity ?? body.stock ?? 0), Number(body.minStock ?? body.reorderLevel ?? 0), body.expiryDate || null, { ...body, id }]
+    );
+    res.status(201).json({ ok: true, data: { ...body, id } });
+  } catch (err) { next(err); }
+});
+
+router.put('/inventory/:id', requireClinicPermission('inventory', 'edit'), async (req, res, next) => {
+  try {
+    const existing = await query('SELECT * FROM inventory_items WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+    if (!existing.rows[0]) throw notFoundErr('Inventory item not found');
+    const merged = { ...(existing.rows[0].data || {}), ...(req.body || {}), id: req.params.id };
+    await query(
+      `UPDATE inventory_items SET name=$1, category=$2, quantity=$3, min_stock=$4, expiry_date=$5, data=$6, updated_at=NOW()
+       WHERE id=$7 AND clinic_id=$8`,
+      [merged.name || '', merged.category || '', Number(merged.quantity ?? merged.stock ?? 0), Number(merged.minStock ?? merged.reorderLevel ?? 0), merged.expiryDate || null, merged, req.params.id, req.clinicId]
+    );
+    res.json({ ok: true, data: merged });
+  } catch (err) { next(err); }
+});
+
+router.delete('/inventory/:id', requireClinicPermission('inventory', 'delete'), async (req, res, next) => {
+  try {
+    await query('DELETE FROM inventory_items WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// ---- STAFF & ROLES / PERMISSIONS ----
+router.get('/staff', requireClinicPermission('doctors', 'view'), async (req, res, next) => {
+  try {
+    const { rows } = await query('SELECT * FROM users WHERE clinic_id = $1 ORDER BY created_at ASC', [req.clinicId]);
+    res.json({ ok: true, data: rows.map(mapUserRow) });
+  } catch (err) { next(err); }
+});
+
+router.put('/staff/:id', requireClinicPermission('doctors', 'edit'), async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const { rows } = await query('SELECT * FROM users WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+    const user = rows[0];
+    if (!user) throw notFoundErr('Staff member not found');
+    await query(
+      `UPDATE users SET name=$1, phone=$2, specialty=$3, qualification=$4, assigned_branch=$5, status=$6,
+              custom_permissions=$7, notification_prefs=$8, updated_at=NOW()
+       WHERE id=$9 AND clinic_id=$10`,
+      [
+        body.name ?? user.name,
+        body.phone ?? user.phone,
+        body.specialty ?? user.specialty,
+        body.qualification ?? user.qualification,
+        body.assignedBranch ?? user.assigned_branch,
+        body.status ?? user.status,
+        body.customPermissions === undefined ? user.custom_permissions : body.customPermissions,
+        body.notificationPrefs ?? user.notification_prefs,
+        req.params.id,
+        req.clinicId,
+      ]
+    );
+    const updated = await query('SELECT * FROM users WHERE id = $1', [req.params.id]);
+    res.json({ ok: true, data: mapUserRow(updated.rows[0]) });
+  } catch (err) { next(err); }
+});
+
+router.put('/roles/:role/permissions', requireClinicPermission('roles', 'manage'), async (req, res, next) => {
+  try {
+    const { role } = req.params;
+    const permissions = req.body?.permissions || {};
+    await query(
+      `INSERT INTO role_permissions (clinic_id, role, permissions, updated_at)
+       VALUES ($1,$2,$3,NOW())
+       ON CONFLICT (clinic_id, role) DO UPDATE SET permissions = EXCLUDED.permissions, updated_at = NOW()`,
+      [req.clinicId, role, permissions]
+    );
+    await logAudit({ scope: 'clinic', clinicId: req.clinicId, actorId: req.user.id, actorName: req.user.name, module: 'Roles', action: `Updated default permissions for ${role}` });
+    res.json({ ok: true, data: { role, permissions } });
+  } catch (err) { next(err); }
+});
+
+// ---- REGISTRATION REQUESTS ----
+router.post('/registrations/:id/approve', requireClinicPermission('doctors', 'add'), async (req, res, next) => {
+  try {
+    const updated = await withTransaction(async (client) => {
+      const { rows } = await client.query('SELECT * FROM registration_requests WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+      const rr = rows[0];
+      if (!rr) throw notFoundErr('Registration request not found');
+      const d = rr.data || {};
+      const newUserId = generateId('USR');
+      const passwordHash = d.passwordHash || (await hashPassword('Password@123'));
+      await client.query(
+        `INSERT INTO users (id, staff_id, clinic_id, first_name, last_name, name, role, email, password_hash, phone, status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'Active')`,
+        [newUserId, generateId('DOC'), req.clinicId, d.firstName || '', d.lastName || '', d.name || `${d.firstName || ''} ${d.lastName || ''}`.trim() || d.email, d.role || 'doctor', d.email, passwordHash, d.phone || '']
+      );
+      await client.query("UPDATE registration_requests SET status='Approved', updated_at=NOW() WHERE id=$1", [rr.id]);
+      return { requestId: rr.id, userId: newUserId };
+    });
+    res.json({ ok: true, data: updated });
+  } catch (err) { next(err); }
+});
+
+router.post('/registrations/:id/reject', requireClinicPermission('doctors', 'add'), async (req, res, next) => {
+  try {
+    await query("UPDATE registration_requests SET status='Rejected', updated_at=NOW() WHERE id=$1 AND clinic_id=$2", [req.params.id, req.clinicId]);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// ---- SUPPORT TICKETS (Shared directly with Super Admin!) ----
+router.get('/support-tickets', async (req, res, next) => {
+  try {
+    const { rows } = await query('SELECT * FROM support_tickets WHERE clinic_id = $1 ORDER BY updated_at DESC', [req.clinicId]);
+    res.json({ ok: true, data: rows.map((r) => ({ id: r.id, clinicId: r.clinic_id, clinicName: r.clinic_name, subject: r.subject, priority: r.priority, status: r.status, ...(r.data || {}) })) });
+  } catch (err) { next(err); }
+});
+
+router.post('/support-tickets', async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const id = body.id || generateId('TKT');
+    const clinicRes = await query('SELECT name FROM clinics WHERE id = $1', [req.clinicId]);
+    const clinicName = clinicRes.rows[0]?.name || 'Clinic';
+    const data = { ...body, id, clinicId: req.clinicId, clinicName, raisedBy: req.user.name, messages: body.messages || [] };
+    await query(
+      `INSERT INTO support_tickets (id, clinic_id, clinic_name, subject, priority, status, data)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [id, req.clinicId, clinicName, body.subject || 'Support Request', body.priority || 'Medium', 'Open', data]
+    );
+    res.status(201).json({ ok: true, data });
+  } catch (err) { next(err); }
+});
+
+// ---- NOTIFICATIONS & AUDIT ----
+router.put('/notifications/:id/read', async (req, res, next) => {
+  try {
+    await query('UPDATE clinic_notifications SET read = TRUE WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+router.put('/notifications/read-all', async (req, res, next) => {
+  try {
+    await query('UPDATE clinic_notifications SET read = TRUE WHERE clinic_id = $1', [req.clinicId]);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+router.get('/audit-logs', requireClinicPermission('roles', 'view'), async (req, res, next) => {
+  try {
+    const { rows } = await query("SELECT * FROM audit_logs WHERE scope = 'clinic' AND clinic_id = $1 ORDER BY created_at DESC LIMIT 200", [req.clinicId]);
+    res.json({ ok: true, data: rows });
+  } catch (err) { next(err); }
+});
+
+export default router;

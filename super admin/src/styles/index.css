@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --color-navy-primary: #0f172a;
+  --color-navy-dark: #07142b;
+  --color-sky-accent: #2563eb;
+  --color-sky-light: #eff6ff;
+  --color-bg-main: #eef4ff;
+  --color-surface: #FFFFFF;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #64748b;
+  --color-border-subtle: #e1ebfc;
+  --color-success: #24A47F;
+  --color-warning: #F2B84B;
+  --color-error: #E56B70;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #eef4ff;
+    color: #0f172a;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-variant-numeric: tabular-nums;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    color: #0f172a;
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background: rgba(37, 99, 235, 0.18);
+    color: #0f172a;
+  }
+
+  /* Accessible focus ring */
+  :focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c7d6f3;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #93b4f0;
+}
+
+/* Hide scrollbars cleanly while keeping scroll working (used in Sidebar) */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Global DHMS High-Contrast Typography & Sapphire Glass Polish across ALL Super Admin screens */
+.text-\[\#8492A6\],
+.text-\[\#94A3B8\] {
+  color: #475569 !important;
+}
+.text-\[\#0B1930\],
+.text-\[\#172B4D\] {
+  color: #061229 !important;
+}
+.border-\[\#E7ECF2\] {
+  border-color: #dbeafe !important;
+}
+.bg-white.border {
+  box-shadow: 0 10px 28px -16px rgba(37, 99, 235, 0.16), 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+table thead tr {
+  background-color: rgba(239, 246, 255, 0.85);
+}
+table thead th {
+  color: #1e293b !important;
+  font-weight: 700 !important;
+}

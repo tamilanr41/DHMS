@@ -1,0 +1,829 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Stethoscope,
+  Check,
+  ArrowLeft,
+  ArrowRight,
+  ShieldCheck,
+  CheckCircle2,
+  Building2,
+  Upload,
+  FileText,
+  X,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { Button, Input, Select, Badge } from '../../components/ui';
+import { formatDate, todayISO } from '../../utils/formatters';
+
+export function SignUpPage() {
+  const { currentClinic, submitRegistration, pushToast } = useApp();
+  const [step, setStep] = useState(1);
+  const [errors, setErrors] = useState({});
+  const [submittedReq, setSubmittedReq] = useState(null);
+
+  const [form, setForm] = useState({
+    // Step 1: Role Selection
+    role: 'owner', // 'owner' | 'doctor' | 'receptionist'
+
+    // Step 2: Personal Info
+    firstName: '',
+    lastName: '',
+    clinicId: currentClinic.id,
+    phone: '',
+    email: '',
+    gender: 'Female',
+    password: '',
+    confirmPassword: '',
+
+    // Step 3 (Owner): Clinic Details
+    clinicName: '',
+    clinicType: 'General Dental Clinic',
+    clinicPhone: '',
+    clinicAddress: '',
+    clinicEmail: '',
+    numberOfBranches: '1',
+    establishmentCert: null,
+    achievementCert: null,
+
+    // Step 3 (Doctor / Receptionist): Role Details
+    qualification: '',
+    hospitalName: currentClinic.name,
+    doctorType: 'Consulting Doctor',
+    assignedBranch: currentClinic.branches[0].name,
+    branchLocation: currentClinic.branches[0].location,
+    parentClinicId: currentClinic.id,
+    joinedDate: todayISO(),
+  });
+
+  const isOwner = form.role === 'owner';
+
+  // Dynamic stepper based on selected role
+  const STEPS = isOwner
+    ? [
+        { num: 1, label: 'Choose Role' },
+        { num: 2, label: 'Personal Info' },
+        { num: 3, label: 'Clinic Details' },
+        { num: 4, label: 'Permissions' },
+        { num: 5, label: 'Confirmation' },
+      ]
+    : [
+        { num: 1, label: 'Choose Role' },
+        { num: 2, label: 'Personal Info' },
+        { num: 3, label: 'Role Details' },
+        { num: 4, label: 'Permissions' },
+        { num: 5, label: 'Confirmation' },
+      ];
+
+  const update = (key, val) => {
+    setForm((prev) => ({ ...prev, [key]: val }));
+    if (errors[key]) setErrors((prev) => ({ ...prev, [key]: '' }));
+  };
+
+  const handleFileChange = (key, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    update(key, file);
+  };
+
+  const validateStep2 = () => {
+    const errs = {};
+    if (!form.firstName.trim()) errs.firstName = 'First name is required';
+    if (!form.lastName.trim()) errs.lastName = 'Last name is required';
+    if (!isOwner && !form.clinicId.trim()) errs.clinicId = 'Clinic ID is required';
+    if (!/^\+?[\d\s-]{8,15}$/.test(form.phone.trim())) errs.phone = 'Enter a valid contact number';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = 'Enter a valid email ID';
+    if (form.password.length < 6) errs.password = 'Password must be at least 6 characters';
+    if (form.password !== form.confirmPassword) errs.confirmPassword = 'Passwords do not match';
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const validateStep3 = () => {
+    const errs = {};
+    if (isOwner) {
+      if (!form.clinicName.trim()) errs.clinicName = 'Clinic name is required';
+      if (!form.clinicType.trim()) errs.clinicType = 'Clinic type is required';
+      if (!/^\+?[\d\s-]{8,15}$/.test(form.clinicPhone.trim())) errs.clinicPhone = 'Enter a valid contact number';
+      if (!form.clinicAddress.trim()) errs.clinicAddress = 'Clinic address is required';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.clinicEmail.trim())) errs.clinicEmail = 'Enter a valid email address';
+      if (!form.numberOfBranches || Number(form.numberOfBranches) < 1) {
+        errs.numberOfBranches = 'Enter a valid number of branches';
+      }
+      if (!form.establishmentCert) {
+        errs.establishmentCert = 'Clinical Establishment Registration Certificate is required';
+      }
+      if (!form.achievementCert) {
+        errs.achievementCert = 'Government Approved Doctor Achievement Certificate is required';
+      }
+    } else {
+      // Both Doctor and Receptionist validations
+      if (!form.qualification.trim()) {
+        errs.qualification =
+          form.role === 'doctor'
+            ? 'Qualification is required (e.g., BDS, MDS)'
+            : 'Qualification is required (e.g., B.Sc, BBA, Diploma)';
+      }
+      if (!form.hospitalName.trim()) errs.hospitalName = 'Hospital / Clinic name is required';
+      if (form.role === 'doctor' && form.doctorType === 'Branch Doctor' && !form.assignedBranch.trim()) {
+        errs.assignedBranch = 'Assigned branch is required';
+      }
+      if (!form.joinedDate) errs.joinedDate = 'Joined date is required';
+    }
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const handleNext = () => {
+    if (step === 2 && !validateStep2()) return;
+    if (step === 3 && !validateStep3()) return;
+    setStep((s) => Math.min(4, s + 1));
+  };
+
+  const handleSubmit = () => {
+    const req = submitRegistration(form);
+    setSubmittedReq(req);
+    setStep(5);
+    pushToast(`Registration request ${req.id} submitted!`, 'success');
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F7F9FC] px-4 py-8 sm:px-6 lg:py-12">
+      <div className="mx-auto max-w-3xl">
+        {/* Header */}
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#142B4A]">
+              <svg viewBox="0 0 32 32" className="h-5 w-5" fill="none">
+                <path
+                  d="M16 4C11.2 4 8 7.1 8 11.7c0 3.5 1.3 6.2 2 9.9.6 3 1.2 6.4 3 6.4 1.3 0 1.6-3.7 3-3.7s1.7 3.7 3 3.7c1.8 0 2.4-3.4 3-6.4.7-3.7 2-6.4 2-9.9C24 7.1 20.8 4 16 4Z"
+                  fill="#65B9E8"
+                />
+              </svg>
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-[#0B1930]">DentaFlow Registration</h1>
+              <p className="text-xs text-[#8492A6]">Request clinic or staff account approval</p>
+            </div>
+          </div>
+          <Link to="/login" className="text-xs font-semibold text-[#142B4A] hover:text-[#65B9E8]">
+            Already approved? Sign in →
+          </Link>
+        </div>
+
+        {/* Stepper */}
+        <div className="mb-6 card-surface px-4 py-4 sm:px-6">
+          <div className="flex items-center justify-between gap-2 overflow-x-auto">
+            {STEPS.map((s, idx) => {
+              const done = step > s.num;
+              const active = step === s.num;
+              return (
+                <div key={s.num} className="flex flex-1 items-center gap-2 min-w-fit">
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${
+                      done
+                        ? 'bg-[#24A47F] text-white'
+                        : active
+                        ? 'bg-[#142B4A] text-white ring-4 ring-[#EAF6FC]'
+                        : 'bg-[#EEF2F7] text-[#8492A6]'
+                    }`}
+                  >
+                    {done ? <Check className="h-4 w-4" /> : s.num}
+                  </div>
+                  <span
+                    className={`hidden text-xs font-medium sm:inline ${
+                      active ? 'text-[#0B1930]' : done ? 'text-[#24A47F]' : 'text-[#8492A6]'
+                    }`}
+                  >
+                    {s.label}
+                  </span>
+                  {idx < STEPS.length - 1 && (
+                    <div
+                      className={`hidden h-[2px] flex-1 rounded-full sm:block ${
+                        done ? 'bg-[#24A47F]' : 'bg-[#E7ECF2]'
+                      }`}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Step Content */}
+        <div className="card-surface p-6 sm:p-8">
+          {/* STEP 1 — CHOOSE ROLE */}
+          {step === 1 && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-lg font-bold text-[#0B1930]">Step 1 — Choose Your Role</h2>
+                <p className="text-xs text-[#8492A6]">
+                  Select whether you are registering a new dental clinic or joining as clinic staff.
+                </p>
+              </div>
+
+              {/* 1. Separate Top Option: Dental Clinic Owner */}
+              <button
+                type="button"
+                onClick={() => update('role', 'owner')}
+                className={`relative flex w-full flex-col items-start rounded-[16px] border-2 p-6 text-left btn-transition ${
+                  form.role === 'owner'
+                    ? 'border-[#65B9E8] bg-[#EAF6FC]/70 shadow-sm'
+                    : 'border-[#E7ECF2] bg-white hover:border-[#BFDDF0] hover:bg-[#F7F9FC]'
+                }`}
+              >
+                <span
+                  className={`absolute right-4 top-4 flex h-6 w-6 items-center justify-center rounded-full border ${
+                    form.role === 'owner' ? 'border-[#142B4A] bg-[#142B4A] text-white' : 'border-[#CBD5E1] bg-white'
+                  }`}
+                >
+                  {form.role === 'owner' && <Check className="h-3.5 w-3.5" />}
+                </span>
+                <div
+                  className={`mb-4 flex h-12 w-12 items-center justify-center rounded-[13px] ${
+                    form.role === 'owner' ? 'bg-[#142B4A] text-[#65B9E8]' : 'bg-[#F1F5F9] text-[#5B6B82]'
+                  }`}
+                >
+                  <Building2 className="h-6 w-6" />
+                </div>
+                <h3 className="text-base font-bold text-[#0B1930]">Dental Clinic Owner</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#5B6B82]">
+                  Register your dental clinic, add branches, upload registration & doctor achievement certificates, and manage staff accounts.
+                </p>
+              </button>
+
+              {/* 2. Combined Card: Doctor & Receptionist */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (form.role === 'owner') update('role', 'doctor');
+                }}
+                className={`relative flex w-full flex-col items-start rounded-[16px] border-2 p-6 text-left btn-transition ${
+                  !isOwner
+                    ? 'border-[#65B9E8] bg-[#EAF6FC]/70 shadow-sm'
+                    : 'border-[#E7ECF2] bg-white hover:border-[#BFDDF0] hover:bg-[#F7F9FC]'
+                }`}
+              >
+                <span
+                  className={`absolute right-4 top-4 flex h-6 w-6 items-center justify-center rounded-full border ${
+                    !isOwner ? 'border-[#142B4A] bg-[#142B4A] text-white' : 'border-[#CBD5E1] bg-white'
+                  }`}
+                >
+                  {!isOwner && <Check className="h-3.5 w-3.5" />}
+                </span>
+                <div
+                  className={`mb-4 flex h-12 w-12 items-center justify-center rounded-[13px] ${
+                    !isOwner ? 'bg-[#142B4A] text-[#65B9E8]' : 'bg-[#F1F5F9] text-[#5B6B82]'
+                  }`}
+                >
+                  <Stethoscope className="h-6 w-6" />
+                </div>
+                <h3 className="text-base font-bold text-[#0B1930]">Doctor / Receptionist</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#5B6B82]">
+                  Register as clinic staff. You can select either Doctor or Receptionist from the dropdown in the Role Details step.
+                </p>
+              </button>
+            </div>
+          )}
+
+          {/* STEP 2 — PERSONAL INFO */}
+          {step === 2 && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-lg font-bold text-[#0B1930]">Step 2 — Personal Information</h2>
+                <p className="text-xs text-[#8492A6]">
+                  Provide your personal contact details to set up your account.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="First Name"
+                  required
+                  value={form.firstName}
+                  onChange={(e) => update('firstName', e.target.value)}
+                  error={errors.firstName}
+                  placeholder="e.g., Arjun"
+                />
+                <Input
+                  label="Last Name"
+                  required
+                  value={form.lastName}
+                  onChange={(e) => update('lastName', e.target.value)}
+                  error={errors.lastName}
+                  placeholder="e.g., Nair"
+                />
+                {!isOwner && (
+                  <Input
+                    label="Clinic ID"
+                    required
+                    value={form.clinicId}
+                    onChange={(e) => update('clinicId', e.target.value)}
+                    error={errors.clinicId}
+                    helper="Default clinic: CLN-001"
+                  />
+                )}
+                <Input
+                  label="Contact Number"
+                  required
+                  value={form.phone}
+                  onChange={(e) => update('phone', e.target.value)}
+                  error={errors.phone}
+                  placeholder="+91 98450 00000"
+                />
+                <Input
+                  label="Email ID"
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) => update('email', e.target.value)}
+                  error={errors.email}
+                  placeholder="you@clinic.com"
+                />
+                <Select
+                  label="Gender"
+                  required
+                  value={form.gender}
+                  onChange={(e) => update('gender', e.target.value)}
+                  options={['Male', 'Female', 'Other']}
+                />
+                <Input
+                  label="Password"
+                  type="password"
+                  required
+                  value={form.password}
+                  onChange={(e) => update('password', e.target.value)}
+                  error={errors.password}
+                  placeholder="Min 6 characters"
+                />
+                <Input
+                  label="Confirm Password"
+                  type="password"
+                  required
+                  value={form.confirmPassword}
+                  onChange={(e) => update('confirmPassword', e.target.value)}
+                  error={errors.confirmPassword}
+                  placeholder="Re-enter password"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3 — CLINIC DETAILS (Only for Dental Clinic Owner) */}
+          {step === 3 && isOwner && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-lg font-bold text-[#0B1930]">Step 3 — Clinic Details</h2>
+                <p className="text-xs text-[#8492A6]">
+                  Enter your clinic details and upload the required verification certificates.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="Clinic Name"
+                  required
+                  value={form.clinicName}
+                  onChange={(e) => update('clinicName', e.target.value)}
+                  error={errors.clinicName}
+                  placeholder="e.g., Idudah Dental Care"
+                />
+                <Select
+                  label="Clinic Type"
+                  required
+                  value={form.clinicType}
+                  onChange={(e) => update('clinicType', e.target.value)}
+                  error={errors.clinicType}
+                  options={[
+                    'General Dental Clinic',
+                    'Multi-Specialty Dental Hospital',
+                    'Orthodontic & Cosmetic Clinic',
+                    'Pediatric Dental Clinic',
+                    'Implant & Surgical Center',
+                  ]}
+                />
+                <Input
+                  label="Contact Number"
+                  required
+                  value={form.clinicPhone}
+                  onChange={(e) => update('clinicPhone', e.target.value)}
+                  error={errors.clinicPhone}
+                  placeholder="+91 98450 00000"
+                />
+                <Input
+                  label="Email Address"
+                  type="email"
+                  required
+                  value={form.clinicEmail}
+                  onChange={(e) => update('clinicEmail', e.target.value)}
+                  error={errors.clinicEmail}
+                  placeholder="contact@clinic.com"
+                />
+                <div className="sm:col-span-2">
+                  <Input
+                    label="Clinic Address"
+                    required
+                    value={form.clinicAddress}
+                    onChange={(e) => update('clinicAddress', e.target.value)}
+                    error={errors.clinicAddress}
+                    placeholder="Street, Area, City, State, PIN Code"
+                  />
+                </div>
+                <Input
+                  label="Number of Branches"
+                  type="number"
+                  min="1"
+                  required
+                  value={form.numberOfBranches}
+                  onChange={(e) => update('numberOfBranches', e.target.value)}
+                  error={errors.numberOfBranches}
+                  placeholder="e.g., 1"
+                />
+              </div>
+
+              {/* Certificate Uploads */}
+              <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#172B4D]">
+                    Clinical Establishment Registration Certificate <span className="text-red-500">*</span>
+                  </label>
+                  <div
+                    className={`flex flex-col items-center justify-center rounded-[12px] border-2 border-dashed p-4 text-center transition-colors ${
+                      errors.establishmentCert
+                        ? 'border-red-300 bg-red-50/40'
+                        : 'border-[#CBD5E1] bg-[#F7F9FC] hover:border-[#65B9E8]'
+                    }`}
+                  >
+                    {form.establishmentCert ? (
+                      <div className="flex w-full items-center justify-between gap-2 rounded-lg bg-white p-2.5 text-left shadow-sm">
+                        <div className="flex items-center gap-2 overflow-hidden">
+                          <FileText className="h-4 w-4 shrink-0 text-[#24A47F]" />
+                          <span className="truncate text-xs font-medium text-[#172B4D]">
+                            {form.establishmentCert.name}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => update('establishmentCert', null)}
+                          className="text-[#8492A6] hover:text-red-500"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex w-full cursor-pointer flex-col items-center">
+                        <Upload className="mb-2 h-6 w-6 text-[#65B9E8]" />
+                        <span className="text-xs font-semibold text-[#142B4A]">Click to upload certificate</span>
+                        <span className="mt-0.5 text-[11px] text-[#8492A6]">PDF, JPG, or PNG (Max 5MB)</span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          onChange={(e) => handleFileChange('establishmentCert', e)}
+                        />
+                      </label>
+                    )}
+                  </div>
+                  {errors.establishmentCert && (
+                    <p className="mt-1 text-xs text-red-500">{errors.establishmentCert}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#172B4D]">
+                    Doctor Achievement Certificate (Govt. Approved) <span className="text-red-500">*</span>
+                  </label>
+                  <div
+                    className={`flex flex-col items-center justify-center rounded-[12px] border-2 border-dashed p-4 text-center transition-colors ${
+                      errors.achievementCert
+                        ? 'border-red-300 bg-red-50/40'
+                        : 'border-[#CBD5E1] bg-[#F7F9FC] hover:border-[#65B9E8]'
+                    }`}
+                  >
+                    {form.achievementCert ? (
+                      <div className="flex w-full items-center justify-between gap-2 rounded-lg bg-white p-2.5 text-left shadow-sm">
+                        <div className="flex items-center gap-2 overflow-hidden">
+                          <FileText className="h-4 w-4 shrink-0 text-[#24A47F]" />
+                          <span className="truncate text-xs font-medium text-[#172B4D]">
+                            {form.achievementCert.name}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => update('achievementCert', null)}
+                          className="text-[#8492A6] hover:text-red-500"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex w-full cursor-pointer flex-col items-center">
+                        <Upload className="mb-2 h-6 w-6 text-[#65B9E8]" />
+                        <span className="text-xs font-semibold text-[#142B4A]">Click to upload certificate</span>
+                        <span className="mt-0.5 text-[11px] text-[#8492A6]">PDF, JPG, or PNG (Max 5MB)</span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          onChange={(e) => handleFileChange('achievementCert', e)}
+                        />
+                      </label>
+                    )}
+                  </div>
+                  {errors.achievementCert && (
+                    <p className="mt-1 text-xs text-red-500">{errors.achievementCert}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3 — ROLE DETAILS (Doctor / Receptionist with Dropdown Switch) */}
+          {step === 3 && !isOwner && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-lg font-bold text-[#0B1930]">Step 3 — Role & Staff Details</h2>
+                <p className="text-xs text-[#8492A6]">
+                  Choose your role from the dropdown and complete your assignment details.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* Role Switch Dropdown */}
+                <Select
+                  label="Select Role"
+                  required
+                  value={form.role === 'doctor' ? 'Doctor' : 'Receptionist'}
+                  onChange={(e) =>
+                    update('role', e.target.value === 'Doctor' ? 'doctor' : 'receptionist')
+                  }
+                  options={['Doctor', 'Receptionist']}
+                />
+
+                <Input
+                  label={form.role === 'doctor' ? 'Doctor ID' : 'Staff ID'}
+                  value="Auto-generated after approval"
+                  disabled
+                  className="bg-[#F7F9FC] text-[#8492A6]"
+                />
+
+                <Input
+                  label="Hospital / Clinic Name"
+                  required
+                  value={form.hospitalName}
+                  onChange={(e) => update('hospitalName', e.target.value)}
+                  error={errors.hospitalName}
+                />
+
+                {/* Qualification field now shown for BOTH Doctor and Receptionist */}
+                <Input
+                  label="Qualification"
+                  required
+                  value={form.qualification}
+                  onChange={(e) => update('qualification', e.target.value)}
+                  error={errors.qualification}
+                  placeholder={
+                    form.role === 'doctor'
+                      ? 'e.g., BDS, MDS (Endodontics)'
+                      : 'e.g., B.Sc, BBA, Diploma'
+                  }
+                />
+
+                {form.role === 'doctor' && (
+                  <Select
+                    label="Doctor Type"
+                    required
+                    value={form.doctorType}
+                    onChange={(e) => update('doctorType', e.target.value)}
+                    options={['Consulting Doctor', 'Branch Doctor']}
+                  />
+                )}
+
+                {form.role === 'doctor' && form.doctorType === 'Consulting Doctor' && (
+                  <div className="sm:col-span-2 rounded-[12px] border border-[#CAE6F6] bg-[#EAF6FC]/60 p-3.5 text-xs text-[#145880]">
+                    <span className="flex items-center gap-1.5 font-semibold text-[#142B4A]">
+                      <Building2 className="h-4 w-4" /> Consulting Doctor Access
+                    </span>
+                    <p className="mt-1">
+                      Upon approval, you can be assigned to authorized clinic locations (
+                      {currentClinic.branches.map((b) => b.name).join(', ')}).
+                    </p>
+                  </div>
+                )}
+
+                {((form.role === 'doctor' && form.doctorType === 'Branch Doctor') ||
+                  form.role === 'receptionist') && (
+                  <Select
+                    label="Assigned Branch"
+                    required={form.role === 'doctor' && form.doctorType === 'Branch Doctor'}
+                    value={form.assignedBranch}
+                    onChange={(e) => {
+                      const b = currentClinic.branches.find((br) => br.name === e.target.value);
+                      update('assignedBranch', e.target.value);
+                      if (b) update('branchLocation', b.location);
+                    }}
+                    options={currentClinic.branches.map((b) => b.name)}
+                    error={errors.assignedBranch}
+                  />
+                )}
+
+                {form.role === 'doctor' && form.doctorType === 'Branch Doctor' && (
+                  <>
+                    <Input
+                      label="Branch Location"
+                      value={form.branchLocation}
+                      onChange={(e) => update('branchLocation', e.target.value)}
+                    />
+                    <Input
+                      label="Parent Clinic ID"
+                      value={form.parentClinicId}
+                      onChange={(e) => update('parentClinicId', e.target.value)}
+                    />
+                  </>
+                )}
+
+                <Input
+                  label="Joined Date"
+                  type="date"
+                  required
+                  value={form.joinedDate}
+                  onChange={(e) => update('joinedDate', e.target.value)}
+                  error={errors.joinedDate}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* STEP 4 — PERMISSIONS & SUMMARY */}
+          {step === 4 && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-lg font-bold text-[#0B1930]">Step 4 — Permissions Information</h2>
+                <p className="text-xs text-[#8492A6]">Review access rules before submitting your request.</p>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-[14px] border border-[#CAE6F6] bg-[#EAF6FC] p-5">
+                <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-[#142B4A]" />
+                <div>
+                  <h4 className="text-sm font-bold text-[#0B1930]">
+                    {isOwner
+                      ? 'Full Clinic Owner Access Upon Verification'
+                      : form.role === 'receptionist'
+                      ? 'Receptionist Permissions Controlled by Admin'
+                      : 'Default Doctor Permissions Applied on Approval'}
+                  </h4>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#145880]">
+                    {isOwner
+                      ? 'Once your Clinical Establishment Certificate and Doctor Achievement Certificate are verified by administration, you will receive full administrative control over your clinic and branches.'
+                      : form.role === 'receptionist'
+                      ? 'Your clinic administrator will assign your access permissions after reviewing your registration.'
+                      : 'After your clinic administrator approves your request, default clinical permissions (Dashboard, Appointments, Patients view, Prescriptions, Billing & Revenue view, Doctors view, Settings) will be applied automatically.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-[14px] border border-[#E7ECF2] bg-[#F7F9FC] p-4">
+                <h5 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#8492A6]">
+                  Registration Summary
+                </h5>
+                <dl className="grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs text-[#8492A6]">Applicant</dt>
+                    <dd className="font-semibold text-[#172B4D]">
+                      {form.role === 'doctor' ? 'Dr. ' : ''}
+                      {form.firstName} {form.lastName}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[#8492A6]">Requested Role</dt>
+                    <dd className="font-semibold text-[#172B4D] capitalize">
+                      {isOwner
+                        ? 'Dental Clinic Owner'
+                        : `${form.role} ${form.role === 'doctor' ? `(${form.doctorType})` : ''}`}
+                    </dd>
+                  </div>
+                  {isOwner ? (
+                    <>
+                      <div>
+                        <dt className="text-xs text-[#8492A6]">Clinic Name & Type</dt>
+                        <dd className="font-semibold text-[#172B4D]">
+                          {form.clinicName} · {form.clinicType}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-[#8492A6]">Branches & Contact</dt>
+                        <dd className="font-semibold text-[#172B4D]">
+                          {form.numberOfBranches} branch(es) · {form.clinicPhone}
+                        </dd>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <dt className="text-xs text-[#8492A6]">Clinic / Branch</dt>
+                        <dd className="font-semibold text-[#172B4D]">
+                          {form.clinicId} · {form.assignedBranch}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-[#8492A6]">Qualification</dt>
+                        <dd className="font-semibold text-[#172B4D]">{form.qualification}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-[#8492A6]">Contact</dt>
+                        <dd className="font-semibold text-[#172B4D]">
+                          {form.phone} · {form.email}
+                        </dd>
+                      </div>
+                    </>
+                  )}
+                </dl>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 5 — CONFIRMATION */}
+          {step === 5 && submittedReq && (
+            <div className="py-4 text-center">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#E9F8F3] text-[#24A47F]">
+                <CheckCircle2 className="h-9 w-9" />
+              </div>
+              <h2 className="text-2xl font-bold text-[#0B1930]">Registration Request Submitted!</h2>
+              <p className="mt-1.5 text-sm text-[#8492A6]">
+                {isOwner
+                  ? 'Your clinic details and certificates are awaiting verification.'
+                  : 'Your account is currently awaiting approval from your clinic administrator.'}
+              </p>
+
+              <div className="mx-auto mt-6 max-w-md rounded-[16px] border border-[#E7ECF2] bg-[#F7F9FC] p-5 text-left">
+                <dl className="space-y-2.5 text-sm">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-[#8492A6]">Applicant Name</dt>
+                    <dd className="font-semibold text-[#0B1930]">{submittedReq.name}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-[#8492A6]">{isOwner ? 'Clinic Name' : 'Clinic ID'}</dt>
+                    <dd className="font-semibold text-[#0B1930]">
+                      {isOwner ? form.clinicName : submittedReq.clinicId}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-[#8492A6]">Requested Role</dt>
+                    <dd className="font-semibold text-[#0B1930] capitalize">
+                      {isOwner ? 'Dental Clinic Owner' : submittedReq.role}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-[#8492A6]">Request ID</dt>
+                    <dd className="font-mono font-bold text-[#142B4A]">{submittedReq.id}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-[#8492A6]">Registration Date</dt>
+                    <dd className="font-semibold text-[#0B1930]">
+                      {formatDate(submittedReq.registrationDate)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 pt-1">
+                    <dt className="text-[#8492A6]">Request Status</dt>
+                    <dd>
+                      <Badge variant="warning" dot>
+                        {submittedReq.status}
+                      </Badge>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="mt-7 flex justify-center gap-3">
+                <Link to="/login">
+                  <Button variant="primary">Back to Login</Button>
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Footer Controls */}
+          {step < 5 && (
+            <div className="mt-8 flex items-center justify-between border-t border-[#E7ECF2] pt-5">
+              <Button
+                variant="secondary"
+                disabled={step === 1}
+                onClick={() => setStep((s) => Math.max(1, s - 1))}
+              >
+                <ArrowLeft className="h-4 w-4" /> Previous
+              </Button>
+              {step < 4 ? (
+                <Button variant="primary" onClick={handleNext}>
+                  Continue <ArrowRight className="h-4 w-4" />
+                </Button>
+              ) : (
+                <Button variant="success" onClick={handleSubmit}>
+                  <CheckCircle2 className="h-4 w-4" /> Send Request
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

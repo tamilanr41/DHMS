@@ -16,7 +16,21 @@ import {
   Receipt,
   MoreVertical,
   Pill,
+  AlertTriangle,
+  Sparkles,
+  ShieldCheck,
+  Pencil,
 } from 'lucide-react';
+import { ReportExportMenu } from '../../components/ui/ReportExportMenu';
+import { DoctorPrescriptionPadModal } from '../../components/modals/DoctorPrescriptionPadModal';
+import {
+  DENTAL_MEDICINES_CATALOG,
+  DOSAGE_OPTIONS,
+  FREQUENCY_OPTIONS,
+  DURATION_OPTIONS,
+  QUICK_RX_TEMPLATES,
+  checkMedicationSafety,
+} from '../../utils/medicationSafety';
 import { useApp } from '../../context/AppContext';
 import {
   PageHeader,
@@ -295,6 +309,21 @@ function PrescriptionWatermark() {
         alt=""
         className="h-72 w-72 object-contain opacity-[0.07] grayscale contrast-125"
       />
+      <DoctorPrescriptionPadModal
+        isOpen={stylusPadOpen}
+        onClose={() => setStylusPadOpen(false)}
+        patient={patients.find((p) => p.id === form.patientId) || null}
+        dentistName={currentUser?.name || 'Dr. Aarav Sharma'}
+        initialNotes={form.notes || ''}
+        onSavePrescription={({ notes, handwritingData }) => {
+          setForm((prev) => ({
+            ...prev,
+            notes: notes || prev.notes,
+            stylusImage: handwritingData || prev.stylusImage,
+          }));
+          pushToast?.('Stylus handwriting & Rx notes attached!', 'success');
+        }}
+      />
     </div>
   );
 }
@@ -530,6 +559,7 @@ export function PrescriptionsPage() {
   const handledNavStateKeyRef = useRef('');
 
   const [formOpen, setFormOpen] = useState(false);
+  const [stylusPadOpen, setStylusPadOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [previewRx, setPreviewRx] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -1324,38 +1354,63 @@ export function PrescriptionsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Prescriptions"
-        subtitle="Create, review, export, and share digital dental prescriptions"
+        subtitle="DHMS Digital Rx Pad with Quick Templates, AI Drug Safety checks, Print & WhatsApp sharing."
         actions={
-          can('prescriptions', 'add') && (
-            <Button variant="primary" onClick={openCreate}>
-              <Plus className="h-4 w-4" /> Create Prescription
-            </Button>
-          )
+          <div className="flex items-center gap-2">
+            <ReportExportMenu
+              title="Prescriptions Report"
+              filename="prescriptions-report"
+              columns={[
+                { key: 'id', label: 'Rx ID' },
+                { key: 'patientName', label: 'Patient' },
+                { key: 'doctorName', label: 'Doctor' },
+                { key: 'date', label: 'Date' },
+                { key: 'treatment', label: 'Treatment' },
+                { key: 'status', label: 'Status' },
+              ]}
+              rows={prescriptions}
+              label="Export"
+            />
+            {can('prescriptions', 'add') && (
+              <>
+                <Button variant="secondary" onClick={() => setStylusPadOpen(true)}>
+                  <Pencil className="h-4 w-4 text-blue-600" /> Stylus Rx Pad
+                </Button>
+                <Button variant="primary" onClick={openCreate}>
+                  <Plus className="h-4 w-4" /> Create Prescription
+                </Button>
+              </>
+            )}
+          </div>
         }
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="card-surface flex items-center justify-between p-4">
+        <div className="card-surface card-surface-hover flex items-center justify-between p-5">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8492A6]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
               Total Prescriptions
             </p>
-            <p className="mt-1 text-2xl font-bold text-[#0B1930]">{kpis.total}</p>
+            <p className="mt-1 text-3xl font-extrabold text-[#061229]">{kpis.total}</p>
           </div>
-          <FileText className="h-5 w-5 text-[#142B4A]" />
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#0f172a] to-[#1e3a8a] text-white shadow-[0_6px_16px_-4px_rgba(30,58,138,0.45)]">
+            <FileText className="h-5 w-5" />
+          </span>
         </div>
-        <div className="card-surface flex items-center justify-between p-4">
+        <div className="card-surface card-surface-hover flex items-center justify-between p-5">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8492A6]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
               Issued This Month
             </p>
-            <p className="mt-1 text-2xl font-bold text-[#0B1930]">{kpis.thisMonth}</p>
+            <p className="mt-1 text-3xl font-extrabold text-[#061229]">{kpis.thisMonth}</p>
           </div>
-          <CalendarCheck className="h-5 w-5 text-emerald-600" />
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#10b981] to-[#059669] text-white shadow-[0_6px_16px_-4px_rgba(5,150,105,0.45)]">
+            <CalendarCheck className="h-5 w-5" />
+          </span>
         </div>
-        <div className="card-surface flex items-center justify-between p-4">
+        <div className="card-surface card-surface-hover flex items-center justify-between p-5">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8492A6]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
               Pending Prescriptions
             </p>
             <p className="mt-1 text-2xl font-bold text-[#0B1930]">{kpis.pending}</p>
@@ -1711,66 +1766,155 @@ export function PrescriptionsPage() {
               </Button>
             </div>
 
+            {/* DHMS Quick Rx Templates (1-Click Fill) */}
+            <div className="mb-3 rounded-xl border border-blue-200 bg-blue-50/55 p-3">
+              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-900">
+                <Sparkles className="h-3.5 w-3.5 text-blue-600" /> Quick Rx Templates (1-Click)
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_RX_TEMPLATES.map((tpl) => (
+                  <button
+                    key={tpl.key}
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        medicines: tpl.medicines.map((m) => ({ ...m })),
+                      }))
+                    }
+                    className="rounded-full border border-blue-200 bg-white px-3 py-1 text-[11px] font-bold text-blue-800 shadow-xs transition hover:border-blue-500 hover:bg-blue-600 hover:text-white cursor-pointer"
+                  >
+                    + {tpl.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Live DHMS AI Drug Safety & Allergy Check Banner */}
+            {(() => {
+              const matched = patients.find((p) => p.id === form.patientId);
+              const safetyFlags = checkMedicationSafety(form.medicines, matched?.allergies || '');
+              if (safetyFlags.length === 0) {
+                return form.medicines.some((m) => m.name?.trim()) ? (
+                  <div className="mb-2 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                    AI Drug Safety Check: No allergy or interaction conflicts detected.
+                  </div>
+                ) : null;
+              }
+              return (
+                <div className="mb-2 space-y-1.5">
+                  {safetyFlags.map((flag, i) => (
+                    <div
+                      key={i}
+                      className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+                        flag.severity === 'major'
+                          ? 'border-rose-300 bg-rose-50 text-rose-900'
+                          : 'border-amber-300 bg-amber-50 text-amber-900'
+                      }`}
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <div>
+                        <p className="font-bold">{flag.title}</p>
+                        <p className="text-[11px] opacity-90">{flag.detail}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+
             {form.medicines.map((med, idx) => {
-              const suggestions = getMedicineSuggestions(med.name);
+              const catalogOptions = Array.from(
+                new Set([
+                  ...DENTAL_MEDICINES_CATALOG,
+                  ...inventory.map((it) => getInventoryItemName(it)).filter(Boolean),
+                ])
+              );
+              const q = String(med.name || '').trim().toLowerCase();
+              const filteredOptions = q
+                ? catalogOptions.filter((name) => name.toLowerCase().includes(q))
+                : catalogOptions;
               return (
                 <div
                   key={idx}
                   ref={(el) => {
                     medRowRefs.current[idx] = el;
                   }}
-                  className="relative grid grid-cols-1 gap-2 rounded-lg border border-[#E7ECF2] bg-white p-2.5 sm:grid-cols-12"
+                  className="relative grid grid-cols-1 gap-2 rounded-xl border border-blue-200 bg-white p-2.5 shadow-xs sm:grid-cols-12"
                 >
                   <div className="relative sm:col-span-5">
                     <Input
-                      placeholder="Medicine name..."
-                      value={med.name}
-                      onChange={(e) => updateMedicineField(idx, 'name', e.target.value)}
+                      placeholder="Type to filter tablet (e.g. Amox, Zerodol)..."
+                      value={med.name || ''}
+                      onChange={(e) => {
+                        updateMedicineField(idx, 'name', e.target.value);
+                        setActiveMedIndex(idx);
+                      }}
                       onFocus={() => setActiveMedIndex(idx)}
-                      onKeyDown={(e) => handleMedicineKeyDown(idx, e, suggestions)}
+                      onBlur={() => setTimeout(() => setActiveMedIndex((cur) => (cur === idx ? null : cur)), 160)}
                     />
-                    {activeMedIndex === idx && suggestions.length > 0 && (
-                      <div className="absolute z-30 mt-1 max-h-44 w-full overflow-y-auto rounded-xl border border-[#E7ECF2] bg-white shadow-lg">
-                        {suggestions.map((item, sIdx) => (
+                    {activeMedIndex === idx && filteredOptions.length > 0 && (
+                      <div className="absolute z-40 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-blue-200 bg-white shadow-xl">
+                        {filteredOptions.slice(0, 14).map((name) => (
                           <button
-                            key={item.id || sIdx}
+                            key={name}
                             type="button"
-                            onClick={() => handleSelectMedicineSuggestion(idx, item)}
-                            className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs ${
-                              sIdx === activeMedHighlight ? 'bg-slate-100' : 'hover:bg-slate-50'
-                            }`}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              updateMedicineField(idx, 'name', name);
+                              setActiveMedIndex(null);
+                            }}
+                            className="flex w-full items-center justify-between px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-800 cursor-pointer"
                           >
-                            <span className="font-medium text-[#0B1930]">
-                              {getInventoryItemName(item)}
-                            </span>
-                            <span className="text-[#8492A6]">
-                              Stock: {item.stock ?? item.quantity ?? 0}
-                            </span>
+                            <span className="truncate">{name}</span>
+                            <span className="ml-2 shrink-0 text-[10px] font-bold text-blue-600">Select</span>
                           </button>
                         ))}
                       </div>
                     )}
                   </div>
                   <div className="sm:col-span-2">
-                    <Input
-                      placeholder="1 tab"
-                      value={med.dosage}
+                    <Select
+                      value={med.dosage || '1 tab'}
                       onChange={(e) => updateMedicineField(idx, 'dosage', e.target.value)}
-                    />
+                    >
+                      {Array.from(new Set([...DOSAGE_OPTIONS, ...(med.dosage ? [med.dosage] : [])])).map(
+                        (d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        )
+                      )}
+                    </Select>
                   </div>
                   <div className="sm:col-span-3">
-                    <Input
-                      placeholder="Twice daily after food"
-                      value={med.frequency}
+                    <Select
+                      value={med.frequency || '1-0-1 (After food)'}
                       onChange={(e) => updateMedicineField(idx, 'frequency', e.target.value)}
-                    />
+                    >
+                      {Array.from(
+                        new Set([...FREQUENCY_OPTIONS, ...(med.frequency ? [med.frequency] : [])])
+                      ).map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </Select>
                   </div>
                   <div className="flex items-center gap-1 sm:col-span-2">
-                    <Input
-                      placeholder="5 days"
-                      value={med.duration}
+                    <Select
+                      value={med.duration || '5 days'}
                       onChange={(e) => updateMedicineField(idx, 'duration', e.target.value)}
-                    />
+                    >
+                      {Array.from(
+                        new Set([...DURATION_OPTIONS, ...(med.duration ? [med.duration] : [])])
+                      ).map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </Select>
                     {form.medicines.length > 1 && (
                       <button
                         type="button"
@@ -1780,7 +1924,7 @@ export function PrescriptionsPage() {
                             medicines: p.medicines.filter((_, i) => i !== idx),
                           }))
                         }
-                        className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                        className="shrink-0 rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -1789,6 +1933,18 @@ export function PrescriptionsPage() {
                 </div>
               );
             })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/60 px-4 py-3">
+            <div>
+              <p className="text-xs font-bold text-blue-900">Need DHMS Full-Screen Stylus Rx Pad?</p>
+              <p className="text-[11px] font-medium text-slate-600">
+                Authentic letterhead, 4 ink colors, undo, eraser &amp; tablet pen handwriting.
+              </p>
+            </div>
+            <Button type="button" size="sm" variant="primary" onClick={() => setStylusPadOpen(true)}>
+              <Pencil className="h-3.5 w-3.5" /> Open Stylus Pad
+            </Button>
           </div>
 
           <Textarea
@@ -1990,6 +2146,21 @@ export function PrescriptionsPage() {
         confirmLabel="Delete Prescription"
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
+      />
+      <DoctorPrescriptionPadModal
+        isOpen={stylusPadOpen}
+        onClose={() => setStylusPadOpen(false)}
+        patient={patients.find((p) => p.id === form.patientId) || null}
+        dentistName={currentUser?.name || 'Dr. Aarav Sharma'}
+        initialNotes={form.notes || ''}
+        onSavePrescription={({ notes, handwritingData }) => {
+          setForm((prev) => ({
+            ...prev,
+            notes: notes || prev.notes,
+            stylusImage: handwritingData || prev.stylusImage,
+          }));
+          pushToast?.('Stylus handwriting & Rx notes attached!', 'success');
+        }}
       />
     </div>
   );

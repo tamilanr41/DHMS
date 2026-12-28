@@ -20,6 +20,9 @@ import {
   Save,
   CheckCircle2,
   Trash2,
+  Upload,
+  Image as ImageIcon,
+  Ban,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -233,17 +236,110 @@ function normalizeYesNo(val, fallback = 'No') {
   return fallback;
 }
 
-function ToothSvg({ color = '#CBD5E1', filled = false, flip = false }) {
+function getToothKind(index, total) {
+  if (!total) return 'molar';
+  const center = (total - 1) / 2;
+  const dist = Math.abs(index - center);
+  if (dist <= 1.5) return 'incisor';
+  if (dist <= 2.6) return 'canine';
+  if (dist <= 4.6) return 'premolar';
+  return 'molar';
+}
+
+function ToothSvg({ color = '#94A3B8', filled = false, flip = false, kind = 'molar', condition = '' }) {
+  const isMissing = condition === 'Missing';
+  const isRCT = condition === 'Root Canal';
+  const isCrown = condition === 'Crown';
+  const isCaries = condition === 'Caries';
+  const isFractured = condition === 'Fractured';
+  const gradId = `enamel-${kind}-${filled ? 'f' : 'n'}-${flip ? 'l' : 'u'}`;
+
+  // Crown + Root anatomical paths (oriented as Upper tooth; lower arch flips vertically)
+  const paths = {
+    molar:
+      'M8 3 C4 3 2.5 6.8 2.8 11.8 C3.1 16.2 5.2 19.2 6 23.5 C6.7 27.6 6.2 38.5 9.2 39 C11.4 39.3 12.2 31.2 13.8 28.4 C14.6 27 15.2 37.5 16.2 37.5 C17.2 37.5 17.8 27 18.6 28.4 C20.2 31.2 21 39.3 23.2 39 C26.2 38.5 25.7 27.6 26.4 23.5 C27.2 19.2 29.3 16.2 29.6 11.8 C29.9 6.8 28.4 3 24.4 3 C21.2 3 19.2 5.8 16.2 5.8 C13.2 5.8 11.2 3 8 3 Z',
+    premolar:
+      'M9.5 3.5 C5.8 3.5 4.2 7.2 4.6 12.2 C5 16.6 7.4 19.5 8.6 23.8 C10 28.8 10.6 38.8 13.3 38.8 C15 38.8 15.6 32.5 16.2 32.5 C16.8 32.5 17.4 38.8 19.1 38.8 C21.8 38.8 22.4 28.8 23.8 23.8 C25 19.5 27.4 16.6 27.8 12.2 C28.2 7.2 26.6 3.5 22.9 3.5 C19.8 3.5 18.4 6 16.2 6 C14 6 12.6 3.5 9.5 3.5 Z',
+    canine:
+      'M16.2 2.2 C11.8 3.2 7.8 7.5 7.6 13.2 C7.4 17.4 9.5 20.6 10.8 25.2 C12.3 30.8 13.6 39.5 16.2 39.5 C18.8 39.5 20.1 30.8 21.6 25.2 C22.9 20.6 25 17.4 24.8 13.2 C24.6 7.5 20.6 3.2 16.2 2.2 Z',
+    incisor:
+      'M9.8 4 C7.2 4 6.2 6.8 6.4 11.8 C6.6 16.8 8.4 20.2 9.8 25.2 C11.4 30.8 13 38.8 16.2 38.8 C19.4 38.8 21 30.8 22.6 25.2 C24 20.2 25.8 16.8 26 11.8 C26.2 6.8 25.2 4 22.6 4 C19.6 4 18 4.8 16.2 4.8 C14.4 4.8 12.8 4 9.8 4 Z',
+  };
+
+  const shape = paths[kind] || paths.molar;
+  const stroke = filled ? color : '#64748b';
+
   return (
     <svg
       viewBox="0 0 32 42"
-      className={`h-9 w-7 transition-transform duration-150 ${flip ? 'rotate-180' : ''}`}
-      fill={filled ? `${color}30` : '#FFFFFF'}
-      stroke={color}
-      strokeWidth="2.1"
-      strokeLinejoin="round"
+      className={`h-11 w-8 sm:h-12 sm:w-9 drop-shadow-[0_2px_3px_rgba(15,23,42,0.14)] transition-transform duration-150 group-hover:scale-110 ${
+        flip ? 'rotate-180' : ''
+      } ${isMissing ? 'opacity-40' : ''}`}
+      fill="none"
     >
-      <path d="M8 4C5.2 4 3.5 6.8 3.5 11.2C3.5 15.8 5.8 18.8 7.3 23.2C8.9 27.9 9.2 38 11.8 38C14.1 38 14.8 29.2 16 29.2C17.2 29.2 17.9 38 20.2 38C22.8 38 23.1 27.9 24.7 23.2C26.2 18.8 28.5 15.8 28.5 11.2C28.5 6.8 26.8 4 24 4C20.5 4 18.6 6.7 16 6.7C13.4 6.7 11.5 4 8 4Z" />
+      <defs>
+        <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={filled ? `${color}45` : '#ffffff'} />
+          <stop offset="55%" stopColor={filled ? `${color}28` : '#f8fafc'} />
+          <stop offset="100%" stopColor={filled ? `${color}55` : '#e2e8f0'} />
+        </linearGradient>
+      </defs>
+
+      {/* Main anatomical tooth */}
+      <path
+        d={shape}
+        fill={`url(#${gradId})`}
+        stroke={stroke}
+        strokeWidth={filled ? '1.9' : '1.35'}
+        strokeLinejoin="round"
+        strokeDasharray={isMissing ? '2.5 2' : undefined}
+      />
+
+      {/* Enamel glossy specular highlight on crown */}
+      {!isMissing && (
+        <ellipse cx="12.2" cy="9.5" rx="2.4" ry="3.4" fill="#ffffff" fillOpacity={filled ? '0.45' : '0.85'} />
+      )}
+
+      {/* Condition-specific clinical overlays */}
+      {isCaries && !isMissing && (
+        <circle cx="16.2" cy="10.2" r="3.2" fill="#dc2626" fillOpacity="0.85" />
+      )}
+
+      {isRCT && !isMissing && (
+        <g stroke="#f59e0b" strokeWidth="1.7" strokeLinecap="round">
+          <path d="M16.2 12 L16.2 21" />
+          <path d="M13 20 L10.5 34" />
+          <path d="M19.4 20 L21.9 34" />
+        </g>
+      )}
+
+      {isCrown && !isMissing && (
+        <path
+          d="M5.5 14 Q16.2 17.2 27 14"
+          stroke="#d97706"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          fill="none"
+        />
+      )}
+
+      {isFractured && !isMissing && (
+        <path
+          d="M11 4 L15 11 L13 14 L18 19"
+          stroke="#be185d"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      )}
+
+      {isMissing && (
+        <g stroke="#dc2626" strokeWidth="2.4" strokeLinecap="round">
+          <line x1="7" y1="7" x2="25" y2="33" />
+          <line x1="25" y1="7" x2="7" y2="33" />
+        </g>
+      )}
     </svg>
   );
 }
@@ -339,6 +435,7 @@ export function AppointmentsPage() {
     hasXray: 'No',
     xrayType: XRAY_TYPES[0],
     customXrayType: '',
+    xrayFiles: [],
     extraOral: {
       facialSymmetry: 'Normal',
       tmj: 'Normal',
@@ -488,6 +585,18 @@ export function AppointmentsPage() {
     return map;
   }, [appointments, editingApt, form.date, form.doctorId]);
 
+  const [xrayPreview, setXrayPreview] = useState(null);
+
+  const isPastTimeSlot = useCallback((dateVal, slotHHMM) => {
+    const todayStr = todayISO();
+    if (!dateVal) return false;
+    if (dateVal < todayStr) return true;
+    if (dateVal > todayStr) return false;
+    const [h, m] = String(slotHHMM || '00:00').split(':').map(Number);
+    const now = new Date();
+    return h * 60 + (m || 0) <= now.getHours() * 60 + now.getMinutes();
+  }, []);
+
   const pickFirstAvailableSlot = useCallback(
     (dateVal, doctorVal, preferred = '11:30') => {
       const taken = new Set(
@@ -500,10 +609,14 @@ export function AppointmentsPage() {
           )
           .map((a) => a.time)
       );
-      if (!taken.has(preferred)) return preferred;
-      return TIME_SLOTS.find((s) => !taken.has(s)) || preferred;
+      if (!taken.has(preferred) && !isPastTimeSlot(dateVal, preferred)) return preferred;
+      return (
+        TIME_SLOTS.find((s) => !taken.has(s) && !isPastTimeSlot(dateVal, s)) ||
+        TIME_SLOTS.find((s) => !taken.has(s)) ||
+        preferred
+      );
     },
-    [appointments]
+    [appointments, isPastTimeSlot]
   );
 
   const openNewModal = useCallback(
@@ -590,6 +703,7 @@ export function AppointmentsPage() {
         hasXray: normalizeYesNo(apt.hasXray, 'No'),
         xrayType: isStandardXray ? storedXrayType : 'Other',
         customXrayType: isStandardXray ? '' : storedXrayType,
+        xrayFiles: Array.isArray(apt.xrayFiles) ? apt.xrayFiles : [],
         extraOral: {
           facialSymmetry: apt.extraOral?.facialSymmetry || 'Normal',
           tmj: apt.extraOral?.tmj || 'Normal',
@@ -768,7 +882,18 @@ export function AppointmentsPage() {
     }
 
     if (bookedSlotsMap.has(form.time)) {
-      setFormError(`${formatAmPm(form.time)} is already booked. Please choose another slot.`);
+      const bookedApt = bookedSlotsMap.get(form.time);
+      const bookedBy = resolveRowPatientName(bookedApt);
+      setFormError(
+        `${formatAmPm(form.time)} is already booked for ${bookedBy}. Please choose another slot.`
+      );
+      return;
+    }
+
+    if (!editingApt && isPastTimeSlot(form.date, form.time)) {
+      setFormError(
+        `${formatAmPm(form.time)} is in the past. Please choose an upcoming time slot after current time.`
+      );
       return;
     }
 
@@ -955,6 +1080,7 @@ export function AppointmentsPage() {
       treatmentPlans: consultState.treatmentPlans,
       hasXray: consultState.hasXray,
       xrayType: resolvedXrayType,
+      xrayFiles: consultState.xrayFiles || [],
       extraOral: consultState.extraOral,
       intraOral: consultState.intraOral,
       medicalHistory: medPayload,
@@ -1014,6 +1140,7 @@ export function AppointmentsPage() {
       toothConditions: consultState.toothMap,
       hasXray: consultState.hasXray,
       xrayType: resolvedXrayType,
+      xrayFiles: consultState.xrayFiles || [],
       extraOral: consultState.extraOral,
       intraOral: consultState.intraOral,
     });
@@ -1408,30 +1535,46 @@ export function AppointmentsPage() {
     setOpenToothPopover(null);
   };
 
-  const renderToothButton = (num, isUpper) => {
+  const renderToothButton = (num, isUpper, idx = 0, total = 16) => {
     const info = consultState.toothMap[String(num)];
     const condObj = TOOTH_CONDITIONS.find((c) => c.key === info?.condition);
     const isPopOpen = openToothPopover === num;
-    const strokeColor = condObj ? condObj.color : '#CBD5E1';
+    const strokeColor = condObj ? condObj.color : '#64748b';
+    const kind = getToothKind(idx, total);
 
     return (
       <div key={num} className="relative flex flex-col items-center">
         <button
           type="button"
           onClick={() => setOpenToothPopover(isPopOpen ? null : num)}
-          className={`group flex flex-col items-center rounded-lg px-1 py-1 transition ${
-            isPopOpen ? 'bg-slate-100 ring-2 ring-[#142B4A]' : 'hover:bg-slate-50'
+          className={`group flex flex-col items-center rounded-xl px-1 py-1.5 transition cursor-pointer ${
+            isPopOpen
+              ? 'bg-blue-100/80 ring-2 ring-blue-600 shadow-sm'
+              : condObj
+              ? 'bg-white/90 shadow-xs ring-1 ring-slate-200/80 hover:bg-white'
+              : 'hover:bg-white/80'
           }`}
+          title={condObj ? `Tooth #${num} — ${condObj.label}` : `Tooth #${num} (Click to mark)`}
         >
           {isUpper && (
-            <span className="mb-0.5 text-[10px] font-semibold text-slate-600">{num}</span>
+            <span className="mb-1 rounded-md bg-slate-900/5 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-800">
+              {num}
+            </span>
           )}
-          <ToothSvg color={strokeColor} filled={Boolean(condObj)} flip={!isUpper} />
+          <ToothSvg
+            color={strokeColor}
+            filled={Boolean(condObj)}
+            flip={!isUpper}
+            kind={kind}
+            condition={info?.condition || ''}
+          />
           {!isUpper && (
-            <span className="mt-0.5 text-[10px] font-semibold text-slate-600">{num}</span>
+            <span className="mt-1 rounded-md bg-slate-900/5 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-800">
+              {num}
+            </span>
           )}
           <span
-            className="mt-0.5 h-1.5 w-1.5 rounded-full"
+            className="mt-0.5 h-1.5 w-3.5 rounded-full"
             style={{ backgroundColor: condObj ? condObj.color : 'transparent' }}
           />
         </button>
@@ -1500,76 +1643,146 @@ export function AppointmentsPage() {
 
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7ECF2] bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => setConsultAptId(null)}>
-              <ArrowLeft className="h-4 w-4" /> Back
-            </Button>
-            <Avatar name={consultName} color="#142B4A" size="md" />
-            <div>
+        {/* DHMS Sapphire Hero Patient Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#07142b] via-[#0b1c3d] to-[#1e3a8a] p-5 text-white shadow-[0_18px_40px_-16px_rgba(7,20,43,0.55)]">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setConsultAptId(null)}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 transition cursor-pointer"
+              title="Back to Appointments"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <Avatar name={consultName} color="#0ea5e9" size="md" />
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-bold text-[#0B1930]">{consultName}</h1>
-                <Badge variant="info">{consultIdLabel}</Badge>
+                <h1 className="text-xl font-extrabold tracking-tight text-white">{consultName}</h1>
+                <span className="rounded-full border border-sky-300/40 bg-sky-400/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-sky-100">
+                  {consultIdLabel}
+                </span>
                 <Badge dot variant={consultApt.status === 'Completed' ? 'success' : 'warning'}>
                   {consultApt.status}
                 </Badge>
               </div>
-              <p className="text-xs text-[#8492A6]">
-                Age: {consultAge} · Blood: {consultBlood} · Phone: {consultPhone} · Doctor:{' '}
-                {consultApt.doctorName}
-              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sky-100">
+                  Age: <strong className="text-white">{consultAge}</strong>
+                </span>
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sky-100">
+                  Blood: <strong className="text-white">{consultBlood}</strong>
+                </span>
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sky-100">
+                  Phone: <strong className="text-white">{consultPhone}</strong>
+                </span>
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sky-100">
+                  Dr: <strong className="text-white">{consultApt.doctorName}</strong>
+                </span>
+                <span className="rounded-full bg-sky-400/25 px-2.5 py-0.5 text-white">
+                  {formatDate(consultApt.date)} · {formatAmPm(consultApt.time)}
+                </span>
+              </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={handleSaveConsultation}>
+            <button
+              type="button"
+              onClick={handleSaveConsultation}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm hover:bg-white/20 transition cursor-pointer"
+            >
               <Save className="h-4 w-4" /> Save Consultation
-            </Button>
-            <Button variant="primary" size="sm" onClick={handleCompleteAppointment}>
+            </button>
+            <button
+              type="button"
+              onClick={handleCompleteAppointment}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#10b981] to-[#059669] px-4 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-950/30 hover:from-[#059669] hover:to-[#047857] transition cursor-pointer"
+            >
               <CheckCircle2 className="h-4 w-4" /> Complete Appointment
-            </Button>
+            </button>
           </div>
         </div>
 
         {/* 1. Patient Examine Details Container */}
         <div className="card-surface space-y-6 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h2 className="text-base font-bold text-[#0B1930]">Patient Examine Details</h2>
-              <p className="text-xs text-[#8492A6]">
-                Read-only medical record from booking, manual clinical examination, and oral checks.
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 pb-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0ea5e9] to-[#2563eb] text-white shadow-[0_6px_14px_-4px_rgba(37,99,235,0.45)]">
+                <Stethoscope className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-[17px] font-bold text-[#061229]">Patient Examine Details</h2>
+                <p className="text-xs font-medium text-slate-600">
+                  Booking medical alerts, chief complaint, X-ray attachments, and clinical notes.
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* Read-only Medical Record (above Clinical Examination) */}
-          <div className="space-y-2.5 rounded-xl border border-[#E7ECF2] bg-[#FAFBFD] p-4">
+          {/* Highlighted Read-Only Medical Record (warns immediately on YES!) */}
+          <div className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/45 p-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#142B4A]">
-                Medical Record
+              <p className="text-xs font-bold uppercase tracking-wider text-blue-900">
+                Medical History Alerts
               </p>
-              <Badge variant="neutral">Read-Only</Badge>
+              <Badge variant="info">From Booking</Badge>
             </div>
             <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
-              <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <span className="text-[#8492A6]">Previous Dental Visit: </span>
-                <strong className="text-[#0B1930]">{med.previousDentalVisit || 'No'}</strong>
+              <div
+                className={`rounded-xl border px-3.5 py-2.5 ${
+                  med.previousDentalVisit === 'Yes'
+                    ? 'border-blue-300 bg-white'
+                    : 'border-slate-200 bg-white'
+                }`}
+              >
+                <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                  Previous Dental Visit
+                </span>
+                <strong className="mt-0.5 block text-sm font-extrabold text-[#061229]">
+                  {med.previousDentalVisit || 'No'}
+                </strong>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <span className="text-[#8492A6]">Taking Medications: </span>
-                <strong className="text-[#0B1930]">{med.takingMedications || 'No'}</strong>
+              <div
+                className={`rounded-xl border px-3.5 py-2.5 ${
+                  med.takingMedications === 'Yes'
+                    ? 'border-amber-300 bg-amber-50'
+                    : 'border-slate-200 bg-white'
+                }`}
+              >
+                <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                  Taking Medications
+                </span>
+                <strong
+                  className={`mt-0.5 block text-sm font-extrabold ${
+                    med.takingMedications === 'Yes' ? 'text-amber-800' : 'text-[#061229]'
+                  }`}
+                >
+                  {med.takingMedications || 'No'}
+                </strong>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <span className="text-[#8492A6]">Major Surgery: </span>
-                <strong className="text-[#0B1930]">
+              <div
+                className={`rounded-xl border px-3.5 py-2.5 ${
+                  med.majorSurgery === 'Yes'
+                    ? 'border-rose-300 bg-rose-50'
+                    : 'border-slate-200 bg-white'
+                }`}
+              >
+                <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                  Major Surgery
+                </span>
+                <strong
+                  className={`mt-0.5 block text-sm font-extrabold ${
+                    med.majorSurgery === 'Yes' ? 'text-rose-800' : 'text-[#061229]'
+                  }`}
+                >
                   {med.majorSurgery || 'No'}
                   {med.surgeries?.length ? ` (${med.surgeries.join(', ')})` : ''}
                 </strong>
               </div>
             </div>
             {med.complaintDetails && (
-              <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
-                <strong className="text-[#0B1930]">Booking Complaint Details: </strong>
+              <div className="rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800">
+                <strong className="text-blue-900">Booking Complaint Details: </strong>
                 {med.complaintDetails}
               </div>
             )}
@@ -1655,6 +1868,127 @@ export function AppointmentsPage() {
               />
             )}
           </div>
+
+          {consultState.hasXray === 'Yes' && (
+            <div className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4 text-blue-700" />
+                  <p className="text-xs font-bold uppercase tracking-wide text-blue-900">
+                    X-Ray Attachments (IOPA / OPG / CBCT / PDF)
+                  </p>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:from-[#0284c7] hover:to-[#1d4ed8] transition">
+                  <Upload className="h-3.5 w-3.5" /> Attach X-Ray Files
+                  <input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
+                      files.forEach((file) => {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          setConsultState((prev) => ({
+                            ...prev,
+                            xrayFiles: [
+                              ...(prev.xrayFiles || []),
+                              {
+                                id: `XRAY-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                                name: file.name,
+                                type: file.type,
+                                size: file.size,
+                                dataUrl: reader.result,
+                                uploadedAt: new Date().toLocaleString(),
+                              },
+                            ],
+                          }));
+                        };
+                        reader.readAsDataURL(file);
+                      });
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+
+              {(consultState.xrayFiles || []).length > 0 ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                  {(consultState.xrayFiles || []).map((xf) => (
+                    <div
+                      key={xf.id}
+                      className="group relative overflow-hidden rounded-xl border border-blue-200 bg-white p-2 shadow-sm"
+                    >
+                      {String(xf.type || '').startsWith('image/') ? (
+                        <img
+                          src={xf.dataUrl}
+                          alt={xf.name}
+                          onClick={() => setXrayPreview(xf)}
+                          className="h-28 w-full cursor-pointer rounded-lg object-cover bg-slate-900"
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setXrayPreview(xf)}
+                          className="flex h-28 w-full flex-col items-center justify-center rounded-lg bg-slate-100 text-slate-700 hover:bg-blue-50 cursor-pointer"
+                        >
+                          <FileText className="h-8 w-8 text-blue-600" />
+                          <span className="mt-1 text-[10px] font-bold uppercase">PDF</span>
+                        </button>
+                      )}
+                      <div className="mt-1.5 flex items-center justify-between gap-1">
+                        <p className="truncate text-[11px] font-semibold text-slate-800" title={xf.name}>
+                          {xf.name}
+                        </p>
+                        <button
+                          type="button"
+                          title="Remove X-Ray"
+                          onClick={() =>
+                            setConsultState((prev) => ({
+                              ...prev,
+                              xrayFiles: (prev.xrayFiles || []).filter((item) => item.id !== xf.id),
+                            }))
+                          }
+                          className="rounded p-1 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-xl border border-dashed border-blue-200 bg-white/70 py-4 text-center text-xs font-medium text-slate-600">
+                  No X-Ray images or PDFs attached yet. Click &ldquo;Attach X-Ray Files&rdquo; to upload.
+                </p>
+              )}
+            </div>
+          )}
+
+          <Modal
+            open={Boolean(xrayPreview)}
+            onClose={() => setXrayPreview(null)}
+            title={xrayPreview?.name || 'X-Ray Preview'}
+            size="lg"
+          >
+            {xrayPreview &&
+              (String(xrayPreview.type || '').startsWith('image/') ? (
+                <div className="overflow-hidden rounded-xl bg-slate-950 p-2">
+                  <img
+                    src={xrayPreview.dataUrl}
+                    alt={xrayPreview.name}
+                    className="mx-auto max-h-[70vh] w-auto rounded-lg object-contain"
+                  />
+                </div>
+              ) : (
+                <iframe
+                  title={xrayPreview.name}
+                  src={xrayPreview.dataUrl}
+                  className="h-[70vh] w-full rounded-xl border border-slate-200"
+                />
+              ))}
+          </Modal>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <Textarea
@@ -2016,13 +2350,43 @@ export function AppointmentsPage() {
             ))}
           </div>
 
-          <div className="space-y-4 rounded-xl border border-[#E7ECF2] bg-[#FAFBFD] p-4">
-            <div className="flex flex-wrap items-center justify-center gap-1">
-              {upperTeeth.map((num) => renderToothButton(num, true))}
+          <div className="space-y-5 rounded-2xl border border-blue-200 bg-gradient-to-b from-rose-50/55 via-white to-rose-50/55 p-4 sm:p-5 shadow-inner">
+            {/* Upper Arch (Maxillary) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-1">
+                <span className="rounded-full bg-rose-100/90 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-800">
+                  Upper Arch · Maxillary
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Right ⇄ Left
+                </span>
+              </div>
+              <div className="flex flex-wrap items-end justify-center gap-1 rounded-2xl border border-rose-200/70 bg-gradient-to-b from-rose-100/65 to-white px-2 py-3">
+                {upperTeeth.map((num, idx) => renderToothButton(num, true, idx, upperTeeth.length))}
+              </div>
             </div>
-            <div className="border-t border-dashed border-slate-200" />
-            <div className="flex flex-wrap items-center justify-center gap-1">
-              {lowerTeeth.map((num) => renderToothButton(num, false))}
+
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 border-t border-dashed border-slate-300" />
+              <span className="rounded-full border border-slate-200 bg-white px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-600">
+                Occlusal Plane
+              </span>
+              <div className="h-px flex-1 border-t border-dashed border-slate-300" />
+            </div>
+
+            {/* Lower Arch (Mandibular) */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-start justify-center gap-1 rounded-2xl border border-rose-200/70 bg-gradient-to-t from-rose-100/65 to-white px-2 py-3">
+                {lowerTeeth.map((num, idx) => renderToothButton(num, false, idx, lowerTeeth.length))}
+              </div>
+              <div className="flex items-center justify-between px-1">
+                <span className="rounded-full bg-rose-100/90 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-800">
+                  Lower Arch · Mandibular
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Click any tooth to mark condition
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -2460,22 +2824,25 @@ export function AppointmentsPage() {
                     <tr
                       key={apt.id}
                       onClick={() => openConsultationView(apt)}
-                      className="cursor-pointer transition-colors hover:bg-blue-50/70"
+                      className="cursor-pointer transition-colors hover:bg-blue-50/75"
                     >
-                      <td className="px-5 py-3.5">
+                      <td className="px-5 py-3.5 bg-blue-50/30">
                         <div className="flex items-center gap-2.5">
                           <Avatar name={pName} color="#2563eb" size="sm" />
                           <div>
-                            <p className="font-bold text-[#061229]">{pName}</p>
-                            <p className="text-xs font-medium text-slate-600">{apt.contact || '—'}</p>
+                            <p className="font-extrabold text-[#061229]">{pName}</p>
+                            <p className="text-xs font-semibold text-slate-600">{apt.contact || '—'}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-xs font-semibold text-slate-800">{apt.doctorName}</td>
-                      <td className="px-4 py-3.5 text-xs font-bold text-[#061229]">
-                        {formatDate(apt.date)} · {formatAmPm(apt.time)}
+                      <td className="px-4 py-3.5 text-xs font-bold text-slate-800">{apt.doctorName}</td>
+                      <td className="px-4 py-3.5">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-extrabold text-blue-900">
+                          <Clock className="h-3 w-3 text-blue-600" />
+                          {formatDate(apt.date)} · {formatAmPm(apt.time)}
+                        </span>
                       </td>
-                      <td className="px-4 py-3.5 text-xs font-medium text-slate-700">{apt.type}</td>
+                      <td className="px-4 py-3.5 text-xs font-semibold text-slate-800">{apt.type}</td>
                       <td className="px-4 py-3.5">
                         <Badge
                           dot
@@ -2759,25 +3126,22 @@ export function AppointmentsPage() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input
                 type="date"
                 label="Date *"
+                min={editingApt ? undefined : todayISO()}
                 value={form.date}
-                onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))}
+                onChange={(e) => {
+                  const newDate = e.target.value;
+                  setForm((p) => ({
+                    ...p,
+                    date: newDate,
+                    time: pickFirstAvailableSlot(newDate, p.doctorId, p.time),
+                  }));
+                }}
                 required
               />
-              <Select
-                label="Time Slot *"
-                value={form.time}
-                onChange={(e) => setForm((p) => ({ ...p, time: e.target.value }))}
-              >
-                {TIME_SLOTS.map((s) => (
-                  <option key={s} value={s} disabled={bookedSlotsMap.has(s)}>
-                    {formatAmPm(s)} {bookedSlotsMap.has(s) ? '(Booked)' : ''}
-                  </option>
-                ))}
-              </Select>
               <Select
                 label="Duration"
                 value={String(form.duration)}
@@ -2789,6 +3153,89 @@ export function AppointmentsPage() {
                   </option>
                 ))}
               </Select>
+            </div>
+
+            {/* Visual Time Slot Picker with Booked Patient Name + Past-Time Block */}
+            <div className="space-y-2.5 rounded-xl border border-blue-200 bg-white p-3.5 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[#061229]">
+                  Select Time Slot *{' '}
+                  <span className="font-medium text-slate-600">
+                    ({form.date ? formatDate(form.date) : 'Pick date'})
+                  </span>
+                </p>
+                <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-2 py-0.5 text-slate-700">
+                    <span className="h-2 w-2 rounded-full bg-blue-500" /> Available
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-50 px-2 py-0.5 text-rose-800">
+                    <span className="h-2 w-2 rounded-full bg-rose-500" /> Booked
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-slate-500">
+                    <span className="h-2 w-2 rounded-full bg-slate-400" /> Past
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {TIME_SLOTS.map((s) => {
+                  const bookedApt = bookedSlotsMap.get(s);
+                  const isBooked = Boolean(bookedApt);
+                  const isPast = !editingApt && isPastTimeSlot(form.date, s);
+                  const isSelected = form.time === s && !isBooked && !isPast;
+                  const bookedPatientName = isBooked ? resolveRowPatientName(bookedApt) : '';
+
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      disabled={isBooked || isPast}
+                      onClick={() => {
+                        setFormError('');
+                        setForm((p) => ({ ...p, time: s }));
+                      }}
+                      title={
+                        isBooked
+                          ? `Booked for ${bookedPatientName}`
+                          : isPast
+                          ? 'Past time slot cannot be selected'
+                          : `Select ${formatAmPm(s)}`
+                      }
+                      className={`flex flex-col items-start justify-center rounded-xl border px-2.5 py-2 text-left transition ${
+                        isBooked
+                          ? 'cursor-not-allowed border-rose-300 bg-rose-50 text-rose-900'
+                          : isPast
+                          ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-75'
+                          : isSelected
+                          ? 'cursor-pointer border-blue-600 bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] text-white shadow-md shadow-blue-500/25'
+                          : 'cursor-pointer border-blue-100 bg-white text-slate-800 hover:border-blue-400 hover:bg-blue-50'
+                      }`}
+                    >
+                      <span className={`text-xs font-bold ${isPast ? 'line-through' : ''}`}>
+                        {formatAmPm(s)}
+                      </span>
+                      {isBooked ? (
+                        <span className="mt-0.5 flex w-full items-center gap-1 truncate text-[10px] font-bold text-rose-700">
+                          <Ban className="h-2.5 w-2.5 shrink-0" />
+                          <span className="truncate">{bookedPatientName}</span>
+                        </span>
+                      ) : isPast ? (
+                        <span className="mt-0.5 text-[10px] font-semibold text-slate-400">
+                          Past time
+                        </span>
+                      ) : isSelected ? (
+                        <span className="mt-0.5 text-[10px] font-semibold text-sky-100">
+                          Selected ✓
+                        </span>
+                      ) : (
+                        <span className="mt-0.5 text-[10px] font-medium text-emerald-700">
+                          Open
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 

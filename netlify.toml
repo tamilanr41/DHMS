@@ -2,6 +2,9 @@
   command = "node scripts/build-combined.mjs"
   publish = "combined-dist"
 
+[build.environment]
+  NODE_VERSION = "22"
+
 [[redirects]]
   from = "/api/*"
   to = "https://dhms-73i8.onrender.com/api/:splat"

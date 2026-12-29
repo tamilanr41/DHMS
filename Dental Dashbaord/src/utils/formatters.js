@@ -51,17 +51,24 @@ export function getInitials(name = '') {
 }
 
 export function generateId(prefix, existingList = [], key = 'id') {
-  const year = new Date().getFullYear().toString().slice(-2);
-  let maxNum = 100;
+  const safePrefix = String(prefix || 'ID').toUpperCase();
+  const escaped = safePrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const seqRegex = new RegExp(`^${escaped}-(\\d{1,5})$`, 'i');
+
+  let maxNum = 0;
   existingList.forEach((item) => {
-    const val = String(item[key] || '');
-    const match = val.match(/(\d+)$/);
+    const val = String(item?.[key] || '').trim();
+    const match = val.match(seqRegex);
     if (match) {
       const n = parseInt(match[1], 10);
-      if (n > maxNum) maxNum = n;
+      // Ignore legacy year-repeated corrupted IDs like PAT-262626104
+      if (Number.isFinite(n) && n < 20000 && n > maxNum) {
+        maxNum = n;
+      }
     }
   });
-  return `${prefix}-${year}${String(maxNum + 1).padStart(3, '0')}`;
+
+  return `${safePrefix}-${String(maxNum + 1).padStart(3, '0')}`;
 }
 
 export function todayISO() {

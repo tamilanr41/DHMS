@@ -170,6 +170,119 @@ export function DoctorPrescriptionPadModal({
     saveState();
   };
 
+  const handlePrintRxSheet = () => {
+    const canvas = canvasRef.current;
+    const handwritingPng = canvas ? canvas.toDataURL('image/png') : '';
+    const esc = (v) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    const allergyHtml =
+      patient?.allergies && String(patient.allergies).toLowerCase() !== 'none'
+        ? `<div style="padding:4px 10px;border-radius:6px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:11px;font-weight:700;">Allergy: ${esc(patient.allergies)}</div>`
+        : '';
+
+    const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Prescription-${esc(patient?.name || 'Patient')}</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 20px; font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; color: #0f172a; background: #f1f5f9; }
+    .toolbar { max-width: 780px; margin: 0 auto 12px; display: flex; justify-content: flex-end; gap: 8px; }
+    .btn { border: 0; border-radius: 9px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: linear-gradient(90deg,#0ea5e9,#2563eb); color: #fff; }
+    .btn-close { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+    .sheet { max-width: 780px; min-height: 980px; margin: 0 auto; background: #fff; border: 1px solid #dbeafe; border-radius: 14px; padding: 32px 36px; display: flex; flex-direction: column; justify-content: space-between; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none !important; }
+      .sheet { border: 0; border-radius: 0; padding: 0; max-width: 100%; min-height: 94vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="btn btn-close" onclick="window.close()">Close</button>
+    <button class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+  </div>
+  <div class="sheet">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #0b1c3d;padding-bottom:14px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#1d4ed8,#3730a3);color:#fff;font-weight:900;font-size:19px;display:flex;align-items:center;justify-content:center;">ZX</div>
+          <div>
+            <h1 style="margin:0;font-size:19px;font-weight:900;color:#07142b;text-transform:uppercase;">ZhanX Dental Care &amp; Speciality Clinic</h1>
+            <p style="margin:2px 0 0;font-size:11px;font-weight:600;color:#475569;">Center for Advanced Oral Surgery, Implantology &amp; Aesthetic Dentistry</p>
+            <p style="margin:2px 0 0;font-size:10px;font-family:monospace;color:#64748b;">Reg. No: <strong style="color:#0f172a;">${esc(dentistRegNo)}</strong> · NABH Accredited Practice</p>
+          </div>
+        </div>
+        <div style="text-align:right;font-size:11px;line-height:1.4;color:#475569;">
+          <p style="margin:0;font-weight:800;color:#07142b;">${esc(dentistName)}</p>
+          <p style="margin:0;font-size:10px;">${esc(dentistDegree)}</p>
+          <p style="margin:4px 0 0;font-family:monospace;font-size:10px;">+91 98400 12345 / 044-28114400</p>
+          <p style="margin:0;font-size:9.5px;color:#64748b;">124, Cathedral Road, Chennai - 600086</p>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;">
+        <div style="display:flex;gap:22px;flex-wrap:wrap;">
+          <div><div style="font-size:9.5px;font-weight:700;text-transform:uppercase;color:#64748b;">Patient Name</div><div style="font-weight:800;color:#0f172a;font-size:14px;">${esc(patient?.name || 'Walk-in Consultation')}</div></div>
+          <div><div style="font-size:9.5px;font-weight:700;text-transform:uppercase;color:#64748b;">UHID / File</div><div style="font-family:monospace;font-weight:700;color:#334155;">${esc(patient?.id || 'P-NEW')}</div></div>
+          <div><div style="font-size:9.5px;font-weight:700;text-transform:uppercase;color:#64748b;">Age / Gender</div><div style="font-weight:600;color:#334155;">${patient?.age ? `${esc(patient.age)} yrs` : '—'} · ${esc(patient?.gender || '—')}</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          ${allergyHtml}
+          <div style="text-align:right;"><div style="font-size:9.5px;font-weight:700;text-transform:uppercase;color:#64748b;">Date</div><div style="font-family:monospace;font-weight:700;color:#0f172a;">${esc(formatDate(printedDate))}</div></div>
+        </div>
+      </div>
+
+      <div style="position:relative;margin-top:20px;min-height:540px;padding:18px;border:1px dashed #cbd5e1;border-radius:12px;">
+        <div style="font-family:Georgia,serif;font-size:64px;font-weight:900;color:#cbd5e1;line-height:1;margin-bottom:8px;">℞</div>
+        ${rxNotes ? `<div style="font-family:monospace;font-size:12.5px;line-height:1.7;white-space:pre-wrap;color:#0f172a;margin-bottom:12px;">${esc(rxNotes)}</div>` : ''}
+        ${handwritingPng ? `<img src="${handwritingPng}" alt="Doctor Handwriting" style="width:100%;max-height:480px;object-fit:contain;display:block;" />` : ''}
+      </div>
+    </div>
+
+    <div style="border-top:2px solid #e2e8f0;padding-top:12px;font-size:10.5px;color:#64748b;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+        <div style="line-height:1.55;">
+          <p style="margin:0;font-weight:700;color:#334155;">Clinical Advice &amp; Warnings:</p>
+          <p style="margin:2px 0 0;">• Take full course of antibiotics as prescribed. Do not stop midway.</p>
+          <p style="margin:0;">• Avoid hard, crunchy or very hot food for 24 hours following procedure.</p>
+          <p style="margin:0;">• In case of severe pain, bleeding, or rash, contact clinic emergency immediately.</p>
+          <p style="margin:4px 0 0;font-family:monospace;color:#64748b;">Next Review: Within ${esc(followUpDays)} days</p>
+        </div>
+        <div style="text-align:center;min-width:160px;">
+          <div style="height:30px;font-family:Georgia,serif;font-style:italic;font-weight:700;color:#0f172a;font-size:15px;">${esc(dentistName.split(' ')[1] || dentistName)}</div>
+          <div style="border-top:1px solid #94a3b8;padding-top:4px;">
+            <p style="margin:0;font-weight:800;color:#07142b;font-size:12px;">${esc(dentistName)}</p>
+            <p style="margin:0;font-size:9.5px;">Authorized Signature &amp; Stamp</p>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding-top:6px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;font-family:monospace;font-size:9px;color:#94a3b8;">
+        <span>ZHANX-RX-DIGITAL-SIGN · AUTHENTIC ELECTRONIC DENTAL RECORD</span>
+        <span>VALID FOR PHARMACY DISPENSING</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank', 'width=900,height=780');
+    if (!win) {
+      window.print();
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+  };
+
   const handleSave = () => {
     const canvas = canvasRef.current;
     const handwritingPng = canvas ? canvas.toDataURL('image/png') : null;
@@ -282,7 +395,7 @@ export function DoctorPrescriptionPadModal({
 
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={handlePrintRxSheet}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700 cursor-pointer"
             >
               <Printer size={13} /> Print

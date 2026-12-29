@@ -349,12 +349,14 @@ export function AppointmentsPage() {
     appointments = [],
     patients = [],
     staff = [],
+    invoices = [],
     currentClinic,
     globalSearch = '',
     addAppointment,
     updateAppointment,
     addPatient,
     updatePatient,
+    addInvoice,
     pushToast,
     can,
   } = useApp();
@@ -1104,6 +1106,47 @@ export function AppointmentsPage() {
     );
     const finalStatus = hasScheduledPlan ? 'Follow-Up' : 'Completed';
     persistConsult(finalStatus);
+
+    // Auto-create a Billing Invoice with Doctor Consultation Fee + Treatment Plans (editable in Billing!)
+    const alreadyInvoiced = invoices.some(
+      (inv) =>
+        inv.status !== 'Cancelled' &&
+        (inv.appointmentId === consultApt?.id ||
+          (inv.patientId === consultApt?.patientId && inv.date === todayISO()))
+    );
+    if (!alreadyInvoiced && addInvoice && consultApt) {
+      const autoItems = [
+        {
+          id: `ITM-CON-${Date.now()}`,
+          description: `Doctor Consultation Fee (${consultApt.doctorName || 'Dentist'})`,
+          category: 'Consultation',
+          qty: 1,
+          unitPrice: 300,
+        },
+        ...consultState.treatmentPlans.map((tp, idx) => ({
+          id: `ITM-TP-${Date.now()}-${idx}`,
+          description: `${tp.treatmentName || tp.treatment || 'Dental Treatment'}${tp.tooth ? ` (Tooth #${tp.tooth})` : ''}`,
+          category: 'Treatment',
+          qty: 1,
+          unitPrice: Number(tp.estCost || tp.cost || 0),
+        })),
+      ];
+      addInvoice({
+        patientId: consultApt.patientId,
+        patientName: resolveRowPatientName(consultApt),
+        contact: consultApt.contact || '',
+        doctorId: consultApt.doctorId,
+        doctorName: consultApt.doctorName,
+        appointmentId: consultApt.id,
+        date: todayISO(),
+        items: autoItems,
+        discount: 0,
+        paidAmount: 0,
+        paymentMethod: 'Cash',
+        notes: 'Auto-generated from Consultation (Consultation fee, treatments & medicines editable in Billing).',
+      });
+    }
+
     if (finalStatus === 'Follow-Up') {
       const targetPlan = consultState.treatmentPlans.find(
         (p) => p.status === 'Follow-Up' || p.status === 'Scheduled'
@@ -1116,7 +1159,7 @@ export function AppointmentsPage() {
         },
       });
     } else {
-      showSnackbar('Appointment marked as Completed');
+      showSnackbar('Appointment completed & Consultation Fee invoice added to Billing!');
       setConsultAptId(null);
     }
   };

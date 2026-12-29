@@ -14,6 +14,7 @@ import adminAuthRoutes from './routes/adminAuth.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import whatsappRoutes from './routes/whatsapp.routes.js';
 import backupsRoutes from './routes/backups.routes.js';
+import publicRoutes from './routes/public.routes.js';
 
 export const logger = pino({
   level: config.env === 'test' ? 'silent' : process.env.LOG_LEVEL || 'info',
@@ -74,6 +75,9 @@ export function createApp() {
       });
     }
   });
+
+  // Public onboarding & plans (rate-limited, no auth required)
+  app.use('/api/v1/public', publicRoutes);
 
   // Clinic Dashboard Auth & API
   app.use('/api/v1/auth', authRoutes);

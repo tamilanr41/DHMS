@@ -31,7 +31,7 @@ export function Header({
   showDateFilter = false,
 }) {
   const navigate = useNavigate();
-  const { user, switchDemoAccount } = useAuth();
+  const { user } = useAuth();
   const notif = useContext(NotificationContext);
   const data = useContext(AppDataContext);
 
@@ -305,45 +305,6 @@ export function Header({
                 <div className="px-4 py-2.5 border-b border-[#E7ECF2]">
                   <p className="text-sm font-semibold text-[#0B1930] truncate">{user?.name}</p>
                   <p className="text-xs text-[#8492A6] truncate">{user?.email}</p>
-                </div>
-
-                {/* Quick RBAC preview switcher */}
-                <div className="px-4 py-2 border-b border-[#E7ECF2]">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8492A6] mb-1.5">
-                    Demo Role Preview
-                  </p>
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchDemoAccount('MEM-001');
-                        setProfileOpen(false);
-                        notif?.showToast('Switched to Super Admin (MEM-001)', 'info');
-                      }}
-                      className={`flex-1 px-2 py-1 text-[11px] font-medium rounded-[7px] border cursor-pointer ${
-                        user?.id === 'MEM-001'
-                          ? 'bg-[#142B4A] text-white border-[#142B4A]'
-                          : 'bg-white text-[#172B4D] border-[#E7ECF2] hover:bg-[#EAF6FC]'
-                      }`}
-                    >
-                      Super Admin
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchDemoAccount('MEM-002');
-                        setProfileOpen(false);
-                        notif?.showToast('Switched to Admin (Meera Iyer) — RBAC applied live', 'info');
-                      }}
-                      className={`flex-1 px-2 py-1 text-[11px] font-medium rounded-[7px] border cursor-pointer ${
-                        user?.id === 'MEM-002'
-                          ? 'bg-[#142B4A] text-white border-[#142B4A]'
-                          : 'bg-white text-[#172B4D] border-[#E7ECF2] hover:bg-[#EAF6FC]'
-                      }`}
-                    >
-                      Admin
-                    </button>
-                  </div>
                 </div>
 
                 <button

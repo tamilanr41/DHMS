@@ -37,26 +37,51 @@ import { usePermissions } from '../../hooks/usePermissions';
 import {
   computeRevenueKPIs,
   buildMonthlyRevenueSeries,
+  buildQuarterlyRevenueSeries,
 } from '../../services/revenueService';
 import { getExpiringTrials } from '../../services/subscriptionService';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { formatDate } from '../../utils/dateUtils';
 
-const MONTHLY_REQUEST_DATA = [
-  { period: 'Jul', registrations: 6, approvals: 4, rejections: 1, activeClinics: 8 },
-  { period: 'Aug', registrations: 9, approvals: 7, rejections: 1, activeClinics: 10 },
-  { period: 'Sep', registrations: 8, approvals: 6, rejections: 2, activeClinics: 11 },
-  { period: 'Oct', registrations: 12, approvals: 9, rejections: 1, activeClinics: 12 },
-  { period: 'Nov', registrations: 14, approvals: 11, rejections: 2, activeClinics: 13 },
-  { period: 'Dec', registrations: 13, approvals: 10, rejections: 1, activeClinics: 14 },
-];
+function buildLiveClinicRequestSeries(requests = [], clinics = [], granularity = 'monthly') {
+  const now = new Date();
+  if (granularity === 'yearly') {
+    const currentYear = now.getFullYear();
+    const years = [currentYear - 3, currentYear - 2, currentYear - 1, currentYear];
+    return years.map((y) => {
+      const prefix = String(y);
+      const yReqs = requests.filter((r) => String(r.submittedDate || r.createdAt || '').startsWith(prefix));
+      const yClinics = clinics.filter((c) => String(c.registrationDate || '').startsWith(prefix));
+      return {
+        period: prefix,
+        registrations: yReqs.length,
+        approvals: yReqs.filter((r) => r.requestStatus === 'Approved').length,
+        rejections: yReqs.filter((r) => r.requestStatus === 'Rejected').length,
+        activeClinics: yClinics.filter((c) => c.status === 'Active' || c.status === 'Free Trial').length,
+      };
+    });
+  }
 
-const YEARLY_REQUEST_DATA = [
-  { period: '2023', registrations: 28, approvals: 22, rejections: 4, activeClinics: 5 },
-  { period: '2024', registrations: 54, approvals: 43, rejections: 6, activeClinics: 9 },
-  { period: '2025', registrations: 86, approvals: 71, rejections: 8, activeClinics: 12 },
-  { period: '2026', registrations: 62, approvals: 47, rejections: 7, activeClinics: 14 },
-];
+  const months = [];
+  for (let i = 5; i >= 0; i -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({
+      key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+      label: d.toLocaleDateString('en-IN', { month: 'short' }),
+    });
+  }
+  return months.map((m) => {
+    const mReqs = requests.filter((r) => String(r.submittedDate || r.createdAt || '').startsWith(m.key));
+    const mClinics = clinics.filter((c) => String(c.registrationDate || '').startsWith(m.key));
+    return {
+      period: m.label,
+      registrations: mReqs.length,
+      approvals: mReqs.filter((r) => r.requestStatus === 'Approved').length,
+      rejections: mReqs.filter((r) => r.requestStatus === 'Rejected').length,
+      activeClinics: mClinics.filter((c) => c.status === 'Active' || c.status === 'Free Trial').length,
+    };
+  });
+}
 
 function escapeXml(value) {
   return String(value ?? '')
@@ -184,9 +209,6 @@ function RevenueOverviewSection({ data = [], period, onPeriodChange }) {
           <p className="text-xs text-[#8492A6] mt-0.5">Subscription payments collected over time</p>
           <div className="flex items-center gap-2.5 mt-2">
             <span className="text-2xl font-bold text-[#0B1930]">{formatCurrency(total)}</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#E9F7F2] text-[#24A47F] text-xs font-semibold">
-              +18% vs prev.
-            </span>
           </div>
         </div>
 
@@ -265,14 +287,6 @@ function RevenueOverviewSection({ data = [], period, onPeriodChange }) {
             />
             <Area
               type="monotone"
-              dataKey="previousRevenue"
-              name="Previous"
-              stroke="#94A3B8"
-              strokeDasharray="4 4"
-              fill="none"
-            />
-            <Area
-              type="monotone"
               dataKey="revenue"
               name="Revenue"
               stroke="#142B4A"
@@ -286,9 +300,12 @@ function RevenueOverviewSection({ data = [], period, onPeriodChange }) {
   );
 }
 
-function ClinicRequestAnalyticsSection({ onNavigateRequests }) {
+function ClinicRequestAnalyticsSection({ requests = [], clinics = [], onNavigateRequests }) {
   const [granularity, setGranularity] = useState('monthly');
-  const chartData = granularity === 'yearly' ? YEARLY_REQUEST_DATA : MONTHLY_REQUEST_DATA;
+  const chartData = useMemo(
+    () => buildLiveClinicRequestSeries(requests, clinics, granularity),
+    [requests, clinics, granularity]
+  );
 
   const handleGranularityClick = (next) => {
     setGranularity(next);
@@ -338,7 +355,7 @@ function ClinicRequestAnalyticsSection({ onNavigateRequests }) {
         <div>
           <h3 className="text-[16px] font-semibold text-[#0B1930]">Clinic Request Analytics</h3>
           <p className="text-xs text-[#8492A6] mt-0.5">
-            Registrations, approvals, rejections &amp; active clinics (sample trend)
+            Live registrations, approvals, rejections &amp; active clinics from database
           </p>
         </div>
 
@@ -436,6 +453,7 @@ export function DashboardOverview() {
     subscriptions = [],
     transactions = [],
     tickets = [],
+    platformSummary = {},
     approveClinicRequest,
   } = data || {};
 
@@ -444,16 +462,7 @@ export function DashboardOverview() {
     const base = buildMonthlyRevenueSeries(transactions);
     if (period === 'Month') return base.slice(-2);
     if (period === 'Year') {
-      return [
-        { name: 'Q1', revenue: 52000, previousRevenue: 41000 },
-        { name: 'Q2', revenue: 68500, previousRevenue: 54000 },
-        { name: 'Q3', revenue: 84000, previousRevenue: 65000 },
-        {
-          name: 'Q4',
-          revenue: base.slice(-3).reduce((s, x) => s + x.revenue, 0),
-          previousRevenue: 71000,
-        },
-      ];
+      return buildQuarterlyRevenueSeries(transactions);
     }
     return base;
   }, [transactions, period]);
@@ -463,7 +472,12 @@ export function DashboardOverview() {
   const activeClinicsCount = clinics.filter((c) => c.status === 'Active').length;
   const trialClinicsCount = clinics.filter((c) => c.status === 'Free Trial').length;
   const expiredClinicsCount = clinics.filter((c) => c.status === 'Expired').length;
-  const totalClinicMembers = clinics.reduce((sum, c) => sum + Number(c.membersCount || 0), 0);
+  const totalClinicMembers =
+    Number(platformSummary.totalMembers || 0) ||
+    clinics.reduce((sum, c) => sum + Number(c.membersCount || 0), 0);
+  const totalPatientsAcrossNetwork = Number(platformSummary.totalPatients || 0);
+  const totalAppointmentsAcrossNetwork = Number(platformSummary.totalAppointments || 0);
+  const totalClinicRevenueAcrossNetwork = Number(platformSummary.totalClinicRevenue || 0);
   const pendingRequests = requests.filter(
     (r) =>
       r.requestStatus === 'Pending' ||
@@ -519,8 +533,7 @@ export function DashboardOverview() {
         <KPICard
           title="Total Clinics"
           value={clinics.length}
-          trend="+14%"
-          subtitle="vs last month"
+          subtitle={`${activeClinicsCount} active • ${trialClinicsCount} trial`}
           icon={Building2}
           tone="navy"
           onClick={() => navigate('/clinics')}
@@ -552,16 +565,15 @@ export function DashboardOverview() {
         <KPICard
           title="Total Members"
           value={totalClinicMembers}
-          subtitle="Doctors & clinic staff"
+          subtitle={`${totalPatientsAcrossNetwork} patients • ${totalAppointmentsAcrossNetwork} appts`}
           icon={Users}
           tone="navy"
           onClick={() => navigate('/members')}
         />
         <KPICard
-          title="Total Revenue"
+          title="Platform Revenue"
           value={formatCurrency(revKPIs.totalRevenue)}
-          trend="+18%"
-          subtitle="from paid TXNs"
+          subtitle={`Clinic collections: ${formatCurrency(totalClinicRevenueAcrossNetwork)}`}
           icon={IndianRupee}
           tone="success"
           onClick={() => navigate('/revenue')}
@@ -591,6 +603,8 @@ export function DashboardOverview() {
       />
 
       <ClinicRequestAnalyticsSection
+        requests={requests}
+        clinics={clinics}
         onNavigateRequests={(url) => navigate(url)}
       />
 

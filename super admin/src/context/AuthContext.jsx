@@ -1,149 +1,106 @@
 import { createContext, useCallback, useMemo, useState, useEffect } from 'react';
-import { useLocalStorage } from '../hooks/useLocalStorage';
+import { DEFAULT_SUPER_ADMIN_PERMISSIONS } from '../data/mockMembers';
 import {
-  initialMembers,
-  DEFAULT_SUPER_ADMIN_PERMISSIONS,
-} from '../data/mockMembers';
-import { adminAuthApi, setAdminTokens, clearAdminTokens, getAdminTokens } from '../services/api';
+  adminApi,
+  adminAuthApi,
+  setAdminTokens,
+  clearAdminTokens,
+  getAdminTokens,
+} from '../services/api';
 
 export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useLocalStorage('dentflow_session_v1', {
-    isAuthenticated: false,
-    memberId: null,
-    rememberMe: true,
-    lastLogin: null,
-  });
-
-  const [profileOverrides, setProfileOverrides] = useLocalStorage(
-    'dentflow_profile_overrides_v1',
-    {}
-  );
-
   const [apiMember, setApiMember] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
 
-  // Restore real JWT session on mount if token exists
+  // Restore real JWT session on mount strictly from backend
   useEffect(() => {
     const { accessToken } = getAdminTokens();
-    if (!accessToken) return;
+    if (!accessToken) {
+      setAuthReady(true);
+      return;
+    }
     adminAuthApi
       .me()
       .then((res) => {
         if (res?.member) {
           setApiMember(res.member);
-          setSession((prev) => ({
-            ...prev,
-            isAuthenticated: true,
-            memberId: res.member.id,
-          }));
+        } else {
+          clearAdminTokens();
+          setApiMember(null);
         }
       })
       .catch(() => {
         clearAdminTokens();
         setApiMember(null);
+      })
+      .finally(() => {
+        setAuthReady(true);
       });
-  }, [setSession]);
+  }, []);
 
-  const login = useCallback(
-    async ({ email, password, rememberMe = false }) => {
-      try {
-        const res = await adminAuthApi.login(email.trim().toLowerCase(), password);
-        if (res?.accessToken && res?.member) {
-          setAdminTokens(res);
-          setApiMember(res.member);
-          const now = new Date();
-          const lastLogin = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
-            2,
-            '0'
-          )}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(
-            2,
-            '0'
-          )}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-          setSession({
-            isAuthenticated: true,
-            memberId: res.member.id,
-            rememberMe,
-            lastLogin,
-          });
-          return { ok: true, member: res.member };
-        }
-        return { ok: false, error: 'Login failed.' };
-      } catch (err) {
-        return {
-          ok: false,
-          error: err.message || 'Unable to reach backend API. Ensure server is running on port 4000.',
-        };
+  const login = useCallback(async ({ email, password }) => {
+    try {
+      const res = await adminAuthApi.login(email.trim().toLowerCase(), password);
+      if (res?.accessToken && res?.member) {
+        setAdminTokens(res);
+        setApiMember(res.member);
+        return { ok: true, member: res.member };
       }
-    },
-    [setSession]
-  );
+      return { ok: false, error: 'Login failed.' };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err.message || 'Unable to reach backend API.',
+      };
+    }
+  }, []);
 
   const logout = useCallback(() => {
     adminAuthApi.logout();
     setApiMember(null);
-    setSession({
-      isAuthenticated: false,
-      memberId: null,
-      rememberMe: false,
-      lastLogin: null,
-    });
-  }, [setSession]);
+  }, []);
 
-  const switchDemoAccount = useCallback(
-    (memberId) => {
-      setSession((prev) => ({
-        ...prev,
-        isAuthenticated: true,
-        memberId,
-      }));
-    },
-    [setSession]
-  );
-
-  const updateCurrentProfile = useCallback(
-    (memberId, patch) => {
-      setProfileOverrides((prev) => ({
-        ...prev,
-        [memberId]: { ...(prev[memberId] || {}), ...patch },
-      }));
-    },
-    [setProfileOverrides]
-  );
+  const updateCurrentProfile = useCallback(async (_memberId, patch) => {
+    const res = await adminApi.updateProfile(patch);
+    if (res?.data) {
+      setApiMember(res.data);
+    }
+    return res;
+  }, []);
 
   const getCurrentUser = useCallback(
-    (membersList = initialMembers) => {
-      if (!session?.isAuthenticated || !session?.memberId) return null;
-      const base =
-        (apiMember && apiMember.id === session.memberId ? apiMember : null) ||
-        membersList.find((m) => m.id === session.memberId) ||
-        membersList[0];
-      if (!base) return null;
-      const override = profileOverrides[base.id] || {};
+    (membersList = []) => {
+      if (!apiMember) return null;
+      const fromList = membersList.find((m) => m.id === apiMember.id);
+      const base = fromList ? { ...fromList, ...apiMember } : apiMember;
       return {
         ...base,
-        ...override,
         permissions:
           base.role === 'Super Admin'
             ? { ...DEFAULT_SUPER_ADMIN_PERMISSIONS }
             : base.permissions || {},
       };
     },
-    [session, profileOverrides, apiMember]
+    [apiMember]
   );
 
   const value = useMemo(
     () => ({
-      session,
-      isAuthenticated: Boolean(session?.isAuthenticated),
+      session: {
+        isAuthenticated: Boolean(apiMember),
+        memberId: apiMember?.id || null,
+        lastLogin: apiMember?.lastActive || null,
+      },
+      authReady,
+      isAuthenticated: Boolean(apiMember),
       login,
       logout,
-      switchDemoAccount,
       updateCurrentProfile,
       getCurrentUser,
     }),
-    [session, login, logout, switchDemoAccount, updateCurrentProfile, getCurrentUser]
+    [apiMember, authReady, login, logout, updateCurrentProfile, getCurrentUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

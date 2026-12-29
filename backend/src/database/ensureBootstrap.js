@@ -102,6 +102,74 @@ export async function ensureBootstrapAccounts() {
       );
       console.log('[bootstrap] Created default Super Admin: superadmin@dentflow.in');
     }
+
+    // 5. Default SaaS subscription plans (idempotent — never overwrites customized plans)
+    const today = new Date().toISOString().split('T')[0];
+    const defaultPlans = [
+      {
+        id: 'PLAN-TRIAL',
+        name: 'Free Trial',
+        price: 0,
+        billingCycle: 'Trial',
+        durationMonths: 1,
+        status: 'Active',
+        description: '30-day complimentary access to explore all core clinic workflows.',
+        features: ['Up to 3 Doctors', 'Appointments & Dental Chart', 'Basic Billing & Rx', 'WhatsApp Reminders'],
+        maxDoctors: 3,
+        maxBranches: 1,
+      },
+      {
+        id: 'PLAN-MONTHLY',
+        name: 'Monthly',
+        price: 2999,
+        billingCycle: 'Monthly',
+        durationMonths: 1,
+        status: 'Active',
+        description: 'Flexible monthly subscription for single or growing dental clinics.',
+        features: ['Up to 10 Doctors', 'Multi-Branch Ready', 'Stylus Rx Pad & AI Safety', 'Daily DB Backups', 'WhatsApp Automation'],
+        maxDoctors: 10,
+        maxBranches: 2,
+      },
+      {
+        id: 'PLAN-HALF-YEARLY',
+        name: 'Half-Yearly',
+        price: 14999,
+        billingCycle: 'Half-Yearly',
+        durationMonths: 6,
+        status: 'Active',
+        description: '6-month savings plan for established multi-chair practices.',
+        features: ['Up to 25 Doctors', 'Up to 5 Branches', 'Full Analytics & Exports', 'Priority Support', 'Daily DB Backups'],
+        maxDoctors: 25,
+        maxBranches: 5,
+      },
+      {
+        id: 'PLAN-YEARLY',
+        name: 'Yearly',
+        price: 24999,
+        billingCycle: 'Yearly',
+        durationMonths: 12,
+        status: 'Active',
+        description: 'Best-value annual plan for multi-specialty dental groups.',
+        features: ['Unlimited Doctors', 'Unlimited Branches', 'Full SaaS Analytics & Audit', 'Dedicated Support', 'Automated Backups'],
+        maxDoctors: 100,
+        maxBranches: 20,
+      },
+    ];
+    for (const plan of defaultPlans) {
+      await query(
+        `INSERT INTO saas_plans (id, name, price, billing_cycle, status, data)
+         VALUES ($1,$2,$3,$4,$5,$6)
+         ON CONFLICT (id) DO NOTHING`,
+        [
+          plan.id,
+          plan.name,
+          plan.price,
+          plan.billingCycle,
+          plan.status,
+          JSON.stringify({ ...plan, createdAt: today, updatedAt: today }),
+        ]
+      );
+    }
   } catch (err) {
     console.error('[bootstrap] warning:', err.message);
   }

@@ -1,71 +1,328 @@
 import express from 'express';
+import { z } from 'zod';
 import { query, withTransaction } from '../database/db.js';
 import { requireAdminAuth, requireAdminPermission } from '../middleware/auth.js';
-import { hashPassword, generateId } from '../utils/password.js';
-import { notFoundErr } from '../utils/errors.js';
+import { hashPassword, verifyPassword, generateId } from '../utils/password.js';
+import { badRequest, forbidden, notFoundErr } from '../utils/errors.js';
 import { logAudit } from '../services/audit.service.js';
 
 const router = express.Router();
 
 router.use(requireAdminAuth);
 
+function todayISO() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function addDaysISO(dateStr, days) {
+  const base = dateStr ? new Date(dateStr) : new Date();
+  if (Number.isNaN(base.getTime())) return todayISO();
+  base.setDate(base.getDate() + Number(days || 0));
+  return base.toISOString().split('T')[0];
+}
+
+function addMonthsISO(dateStr, months) {
+  const base = dateStr ? new Date(dateStr) : new Date();
+  if (Number.isNaN(base.getTime())) return todayISO();
+  base.setMonth(base.getMonth() + Number(months || 1));
+  return base.toISOString().split('T')[0];
+}
+
 function mapMember(row) {
+  const meta = row.meta || {};
   return {
+    ...meta,
     id: row.id,
     name: row.name,
     email: row.email,
     role: row.role,
-    department: row.department,
-    phone: row.phone,
+    department: row.department || 'Operations',
+    phone: row.phone || meta.contact || '',
+    contact: row.phone || meta.contact || '',
     status: row.status,
     permissions: row.permissions || {},
     lastActive: row.last_active || '',
-    ...(row.meta || {}),
+    joinedDate: meta.joinedDate || (row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : ''),
   };
 }
 
-// Bootstrap entire Super Admin dashboard from PostgreSQL
+function mapRequest(row) {
+  const d = row.data || {};
+  return {
+    ...d,
+    id: row.id,
+    clinicName: row.clinic_name || d.clinicName || '',
+    status: row.status || d.requestStatus || 'Pending',
+    requestStatus: row.status || d.requestStatus || 'Pending',
+    documents: Array.isArray(d.documents) ? d.documents : [],
+    documentsStatus: d.documentsStatus || 'Pending',
+    history: Array.isArray(d.history) ? d.history : [],
+    submittedDate: d.submittedDate || (row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : ''),
+  };
+}
+
+function mapPlan(row) {
+  const d = row.data || {};
+  return {
+    ...d,
+    id: row.id,
+    name: row.name,
+    price: Number(row.price || 0),
+    billingCycle: row.billing_cycle || d.billingCycle || 'Monthly',
+    durationMonths: Number(d.durationMonths || (row.billing_cycle === 'Yearly' ? 12 : row.billing_cycle === 'Half-Yearly' ? 6 : 1)),
+    status: row.status || 'Active',
+    features: Array.isArray(d.features) ? d.features : [],
+  };
+}
+
+function mapSubscription(row, clinicNameMap = {}, planNameMap = {}) {
+  const d = row.data || {};
+  return {
+    ...d,
+    id: row.id,
+    clinicId: row.clinic_id || d.clinicId || '',
+    clinicName: d.clinicName || clinicNameMap[row.clinic_id] || 'Unknown Clinic',
+    planId: row.plan_id || d.planId || '',
+    planName: d.planName || planNameMap[row.plan_id] || 'Standard',
+    billingAmount: Number(d.billingAmount ?? d.amount ?? 0),
+    startDate: row.start_date || d.startDate || '',
+    endDate: row.end_date || d.expiryDate || '',
+    expiryDate: row.end_date || d.expiryDate || '',
+    paymentStatus: d.paymentStatus || (row.status === 'Free Trial' ? 'Free' : 'Paid'),
+    status: row.status || 'Active',
+  };
+}
+
+function mapTransaction(row, clinicNameMap = {}) {
+  const d = row.data || {};
+  return {
+    ...d,
+    id: row.id,
+    clinicId: row.clinic_id || d.clinicId || '',
+    clinicName: d.clinicName || clinicNameMap[row.clinic_id] || 'Unknown Clinic',
+    amount: Number(row.amount || 0),
+    status: row.status || 'Successful',
+    date: row.date || d.paymentDate || '',
+    paymentDate: row.date || d.paymentDate || '',
+    paymentMethod: d.paymentMethod || 'UPI',
+    planId: d.planId || '',
+    planName: d.planName || 'Subscription',
+    invoiceNo: d.invoiceNo || `INV-${row.id}`,
+    gstAmount: Number(d.gstAmount || 0),
+  };
+}
+
+function mapClinic(row, liveStats = {}, subByClinic = {}, planNameMap = {}) {
+  const meta = row.meta || {};
+  const branchList = Array.isArray(row.branches) ? row.branches : [];
+  const stats = liveStats[row.id] || {};
+  const sub = subByClinic[row.id];
+  const resolvedPlanId = row.plan_id || sub?.planId || meta.subscriptionPlanId || 'PLAN-TRIAL';
+  const resolvedPlanName =
+    sub?.planName || meta.subscriptionPlanName || planNameMap[resolvedPlanId] || (resolvedPlanId === 'PLAN-TRIAL' ? 'Free Trial' : 'Standard');
+
+  return {
+    ...meta,
+    id: row.id,
+    name: row.name,
+    clinicName: row.name,
+    ownerName: row.owner_name || meta.ownerName || '',
+    phone: row.phone || meta.contact || '',
+    contact: row.phone || meta.contact || '',
+    email: row.email || meta.email || '',
+    address: row.address || meta.address || '',
+    city: row.city || meta.location || '',
+    location: row.city || meta.location || row.address || '',
+    state: row.state || meta.state || '',
+    gst: row.gst || meta.gst || '',
+    status: row.status || 'Active',
+    planId: resolvedPlanId,
+    subscriptionPlanId: resolvedPlanId,
+    subscriptionPlanName: resolvedPlanName,
+    subscriptionStartDate: sub?.startDate || meta.subscriptionStartDate || (row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : ''),
+    subscriptionExpiryDate: sub?.expiryDate || meta.subscriptionExpiryDate || '',
+    registrationDate: meta.registrationDate || (row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : ''),
+    branches: branchList.length || (typeof meta.branches === 'number' ? meta.branches : 1),
+    branchList,
+    doctorsCount: stats.doctorsCount ?? Number(meta.doctorsCount || 0),
+    membersCount: stats.membersCount ?? Number(meta.membersCount || 0),
+    patientsCount: stats.patientsCount ?? 0,
+    appointmentsCount: stats.appointmentsCount ?? 0,
+    clinicRevenue: Number(stats.clinicRevenue || 0),
+    doctors: Array.isArray(stats.doctors) && stats.doctors.length ? stats.doctors : Array.isArray(meta.doctors) ? meta.doctors : [],
+    documents: Array.isArray(meta.documents) ? meta.documents : [],
+    activityHistory: Array.isArray(meta.activityHistory) ? meta.activityHistory : [],
+  };
+}
+
+function mapTicket(row, clinicNameMap = {}) {
+  const d = row.data || {};
+  return {
+    ...d,
+    id: row.id,
+    clinicId: row.clinic_id || d.clinicId || '',
+    clinicName: row.clinic_name || d.clinicName || clinicNameMap[row.clinic_id] || '',
+    subject: row.subject || d.subject || '',
+    priority: row.priority || d.priority || 'Medium',
+    status: row.status || d.status || 'Open',
+    messages: Array.isArray(d.messages) ? d.messages : [],
+    createdAt: d.createdAt || (row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : ''),
+  };
+}
+
+function computeOverallDocStatus(documents = []) {
+  if (!documents.length) return 'Pending';
+  if (documents.some((d) => d.status === 'Rejected')) return 'Rejected';
+  if (documents.every((d) => d.status === 'Verified')) return 'Verified';
+  return 'Pending';
+}
+
+const createMemberSchema = z.object({
+  name: z.string().min(2).max(120),
+  email: z.string().email(),
+  password: z.string().min(6).max(128).optional(),
+  role: z.enum(['Super Admin', 'Admin']).optional(),
+  department: z.string().max(120).optional(),
+  phone: z.string().max(40).optional(),
+  contact: z.string().max(40).optional(),
+  status: z.enum(['Active', 'Inactive']).optional(),
+  permissions: z.record(z.boolean()).optional(),
+});
+
+const createPlanSchema = z.object({
+  id: z.string().max(80).optional(),
+  name: z.string().min(2).max(100),
+  price: z.coerce.number().min(0),
+  billingCycle: z.string().max(40).optional(),
+  durationMonths: z.coerce.number().min(1).max(60).optional(),
+  status: z.enum(['Active', 'Inactive']).optional(),
+  description: z.string().max(500).optional(),
+  features: z.array(z.string()).optional(),
+  maxDoctors: z.coerce.number().optional(),
+  maxBranches: z.coerce.number().optional(),
+});
+
+// ---- BOOTSTRAP ENTIRE SUPER ADMIN WITH LIVE CROSS-CLINIC DB MAPPING ----
 router.get('/bootstrap', async (req, res, next) => {
   try {
-    const [reqRes, clinicsRes, plansRes, subsRes, txRes, memRes, tktRes, logRes, ieRes, setRes] =
-      await Promise.all([
-        query('SELECT * FROM saas_clinic_requests ORDER BY created_at DESC'),
-        query('SELECT * FROM clinics ORDER BY created_at DESC'),
-        query('SELECT * FROM saas_plans ORDER BY price ASC'),
-        query('SELECT * FROM saas_subscriptions ORDER BY created_at DESC'),
-        query('SELECT * FROM saas_transactions ORDER BY created_at DESC'),
-        query('SELECT * FROM admin_members ORDER BY created_at ASC'),
-        query('SELECT * FROM support_tickets ORDER BY updated_at DESC'),
-        query("SELECT * FROM audit_logs WHERE scope='admin' ORDER BY created_at DESC LIMIT 100"),
-        query('SELECT * FROM import_export_logs ORDER BY created_at DESC LIMIT 100'),
-        query("SELECT value FROM platform_settings WHERE key='global'"),
-      ]);
+    const [
+      reqRes,
+      clinicsRes,
+      plansRes,
+      subsRes,
+      txRes,
+      memRes,
+      tktRes,
+      logRes,
+      ieRes,
+      setRes,
+      usersAggRes,
+      patientsAggRes,
+      apptsAggRes,
+      invoicesAggRes,
+      doctorsListRes,
+    ] = await Promise.all([
+      query('SELECT * FROM saas_clinic_requests ORDER BY created_at DESC'),
+      query('SELECT * FROM clinics ORDER BY created_at DESC'),
+      query('SELECT * FROM saas_plans ORDER BY price ASC'),
+      query('SELECT * FROM saas_subscriptions ORDER BY created_at DESC'),
+      query('SELECT * FROM saas_transactions ORDER BY created_at DESC'),
+      query('SELECT * FROM admin_members ORDER BY created_at ASC'),
+      query('SELECT * FROM support_tickets ORDER BY updated_at DESC'),
+      query("SELECT * FROM audit_logs WHERE scope='admin' ORDER BY created_at DESC LIMIT 150"),
+      query('SELECT * FROM import_export_logs ORDER BY created_at DESC LIMIT 100'),
+      query("SELECT value FROM platform_settings WHERE key='global'"),
+      query(`
+        SELECT clinic_id,
+               COUNT(*)::int AS members_count,
+               COUNT(*) FILTER (WHERE LOWER(role) = 'doctor')::int AS doctors_count
+        FROM users
+        GROUP BY clinic_id
+      `),
+      query('SELECT clinic_id, COUNT(*)::int AS patients_count FROM patients GROUP BY clinic_id'),
+      query('SELECT clinic_id, COUNT(*)::int AS appointments_count FROM appointments GROUP BY clinic_id'),
+      query('SELECT clinic_id, COALESCE(SUM(paid), 0)::numeric AS paid_total FROM invoices GROUP BY clinic_id'),
+      query(`
+        SELECT id, clinic_id, name, specialty, qualification, doctor_type, status
+        FROM users
+        WHERE LOWER(role) = 'doctor'
+        ORDER BY name ASC
+      `),
+    ]);
+
+    const clinicNameMap = {};
+    clinicsRes.rows.forEach((c) => { clinicNameMap[c.id] = c.name; });
+
+    const planNameMap = {};
+    plansRes.rows.forEach((p) => { planNameMap[p.id] = p.name; });
+
+    const liveStats = {};
+    usersAggRes.rows.forEach((r) => {
+      liveStats[r.clinic_id] = {
+        ...(liveStats[r.clinic_id] || {}),
+        membersCount: r.members_count,
+        doctorsCount: r.doctors_count,
+      };
+    });
+    patientsAggRes.rows.forEach((r) => {
+      liveStats[r.clinic_id] = {
+        ...(liveStats[r.clinic_id] || {}),
+        patientsCount: r.patients_count,
+      };
+    });
+    apptsAggRes.rows.forEach((r) => {
+      liveStats[r.clinic_id] = {
+        ...(liveStats[r.clinic_id] || {}),
+        appointmentsCount: r.appointments_count,
+      };
+    });
+    invoicesAggRes.rows.forEach((r) => {
+      liveStats[r.clinic_id] = {
+        ...(liveStats[r.clinic_id] || {}),
+        clinicRevenue: Number(r.paid_total || 0),
+      };
+    });
+    doctorsListRes.rows.forEach((d) => {
+      if (!liveStats[d.clinic_id]) liveStats[d.clinic_id] = {};
+      if (!liveStats[d.clinic_id].doctors) liveStats[d.clinic_id].doctors = [];
+      liveStats[d.clinic_id].doctors.push({
+        id: d.id,
+        name: d.name,
+        specialization: d.specialty || d.doctor_type || 'General Dentistry',
+        regNo: d.qualification || 'Verified',
+        status: d.status || 'Active',
+      });
+    });
+
+    const mappedSubscriptions = subsRes.rows.map((r) => mapSubscription(r, clinicNameMap, planNameMap));
+    const subByClinic = {};
+    mappedSubscriptions.forEach((s) => {
+      if (s.clinicId && !subByClinic[s.clinicId]) {
+        subByClinic[s.clinicId] = s;
+      }
+    });
+
+    const mappedClinics = clinicsRes.rows.map((r) => mapClinic(r, liveStats, subByClinic, planNameMap));
+
+    const platformSummary = {
+      totalClinics: mappedClinics.length,
+      totalPatients: mappedClinics.reduce((sum, c) => sum + Number(c.patientsCount || 0), 0),
+      totalAppointments: mappedClinics.reduce((sum, c) => sum + Number(c.appointmentsCount || 0), 0),
+      totalDoctors: mappedClinics.reduce((sum, c) => sum + Number(c.doctorsCount || 0), 0),
+      totalMembers: mappedClinics.reduce((sum, c) => sum + Number(c.membersCount || 0), 0),
+      totalClinicRevenue: mappedClinics.reduce((sum, c) => sum + Number(c.clinicRevenue || 0), 0),
+    };
 
     res.json({
       ok: true,
       data: {
-        requests: reqRes.rows.map((r) => ({ id: r.id, clinicName: r.clinic_name, status: r.status, ...(r.data || {}) })),
-        clinics: clinicsRes.rows.map((r) => ({
-          id: r.id,
-          name: r.name,
-          clinicName: r.name,
-          ownerName: r.owner_name,
-          phone: r.phone,
-          email: r.email,
-          address: r.address,
-          city: r.city,
-          state: r.state,
-          gst: r.gst,
-          status: r.status,
-          planId: r.plan_id,
-          branches: r.branches || [],
-          ...(r.meta || {}),
-        })),
-        plans: plansRes.rows.map((r) => ({ id: r.id, name: r.name, price: r.price, billingCycle: r.billing_cycle, status: r.status, ...(r.data || {}) })),
-        subscriptions: subsRes.rows.map((r) => ({ id: r.id, clinicId: r.clinic_id, planId: r.plan_id, status: r.status, startDate: r.start_date, endDate: r.end_date, ...(r.data || {}) })),
-        transactions: txRes.rows.map((r) => ({ id: r.id, clinicId: r.clinic_id, amount: r.amount, status: r.status, date: r.date, ...(r.data || {}) })),
+        requests: reqRes.rows.map(mapRequest),
+        clinics: mappedClinics,
+        plans: plansRes.rows.map(mapPlan),
+        subscriptions: mappedSubscriptions,
+        transactions: txRes.rows.map((r) => mapTransaction(r, clinicNameMap)),
         members: memRes.rows.map(mapMember),
-        tickets: tktRes.rows.map((r) => ({ id: r.id, clinicId: r.clinic_id, clinicName: r.clinic_name, subject: r.subject, priority: r.priority, status: r.status, ...(r.data || {}) })),
+        tickets: tktRes.rows.map((r) => mapTicket(r, clinicNameMap)),
         activityLogs: logRes.rows.map((r) => ({
           id: `ACT-${r.id}`,
           date: r.created_at,
@@ -73,8 +330,15 @@ router.get('/bootstrap', async (req, res, next) => {
           module: r.module,
           action: r.action,
         })),
-        importExportLogs: ieRes.rows.map((r) => ({ id: r.id, type: r.type, format: r.format, reportType: r.report_type, ...(r.data || {}) })),
+        importExportLogs: ieRes.rows.map((r) => ({
+          id: r.id,
+          type: r.type,
+          format: r.format,
+          reportType: r.report_type,
+          ...(r.data || {}),
+        })),
         platformSettings: setRes.rows[0]?.value || {},
+        platformSummary,
       },
     });
   } catch (err) {
@@ -82,86 +346,551 @@ router.get('/bootstrap', async (req, res, next) => {
   }
 });
 
-// ---- CLINICS & REQUESTS ----
+// ---- CLINIC REQUESTS & DOCUMENT VERIFICATION ----
 router.post('/requests/:id/approve', requireAdminPermission('clinics.approve'), async (req, res, next) => {
   try {
     const result = await withTransaction(async (client) => {
-      const { rows } = await client.query('SELECT * FROM saas_clinic_requests WHERE id = $1', [req.params.id]);
+      const { rows } = await client.query('SELECT * FROM saas_clinic_requests WHERE id = $1 FOR UPDATE', [req.params.id]);
       const reqRow = rows[0];
       if (!reqRow) throw notFoundErr('Clinic request not found');
+      if (reqRow.status === 'Approved') throw badRequest('Clinic request is already approved');
+
       const d = reqRow.data || {};
-      const clinicId = generateId('CLN');
+      const settingsRes = await client.query("SELECT value FROM platform_settings WHERE key='global'");
+      const trialDays = Number(settingsRes.rows[0]?.value?.defaultTrialDays || 30);
+
+      const allClinicsRes = await client.query('SELECT id FROM clinics');
+      const maxNum = allClinicsRes.rows.reduce((max, c) => {
+        const m = String(c.id).match(/CLN-(\d+)/);
+        return m ? Math.max(max, Number(m[1])) : max;
+      }, 1000);
+      const clinicId = `CLN-${maxNum + 1}`;
+      const startDate = todayISO();
+      const expiryDate = addDaysISO(startDate, trialDays);
+      const verifiedDocs = (Array.isArray(d.documents) ? d.documents : []).map((doc) => ({ ...doc, status: 'Verified' }));
+
+      const clinicMeta = {
+        ...d,
+        id: clinicId,
+        status: 'Free Trial',
+        registrationDate: startDate,
+        subscriptionPlanId: 'PLAN-TRIAL',
+        subscriptionPlanName: 'Free Trial',
+        subscriptionStartDate: startDate,
+        subscriptionExpiryDate: expiryDate,
+        documents: verifiedDocs,
+        activityHistory: [
+          { date: new Date().toISOString(), action: `Clinic approved (${clinicId}) and ${trialDays}-day free trial activated`, actor: req.admin.name },
+        ],
+      };
+
+      const branchesJson = JSON.stringify([
+        { id: 'BR-01', name: 'Main Branch', location: d.city || 'Primary', phone: d.contact || d.phone || '' },
+      ]);
+
       await client.query(
-        `INSERT INTO clinics (id, name, owner_name, phone, email, address, city, state, gst, status, meta)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Active',$10)`,
-        [clinicId, reqRow.clinic_name, d.ownerName || '', d.phone || '', d.email || '', d.address || '', d.city || '', d.state || '', d.gst || '', { ...d, id: clinicId, status: 'Active' }]
+        `INSERT INTO clinics (id, name, owner_name, phone, email, address, city, state, gst, status, plan_id, branches, meta)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Free Trial','PLAN-TRIAL',$10,$11)`,
+        [
+          clinicId,
+          reqRow.clinic_name,
+          d.ownerName || d.doctorName || '',
+          d.phone || d.contact || '',
+          d.email || '',
+          d.address || '',
+          d.city || '',
+          d.state || '',
+          d.gst || '',
+          branchesJson,
+          clinicMeta,
+        ]
       );
-      await client.query("UPDATE saas_clinic_requests SET status='Approved', updated_at=NOW() WHERE id=$1", [reqRow.id]);
-      return { requestId: reqRow.id, clinicId };
+
+      const subId = generateId('SUB');
+      const subData = {
+        id: subId,
+        clinicId,
+        clinicName: reqRow.clinic_name,
+        planId: 'PLAN-TRIAL',
+        planName: 'Free Trial',
+        billingAmount: 0,
+        startDate,
+        expiryDate,
+        paymentStatus: 'Free',
+        status: 'Free Trial',
+      };
+      await client.query(
+        `INSERT INTO saas_subscriptions (id, clinic_id, plan_id, status, start_date, end_date, data)
+         VALUES ($1,$2,'PLAN-TRIAL','Free Trial',$3,$4,$5)`,
+        [subId, clinicId, startDate, expiryDate, subData]
+      );
+
+      const updatedReqData = {
+        ...d,
+        clinicId,
+        requestStatus: 'Approved',
+        documentsStatus: 'Verified',
+        documents: verifiedDocs,
+        history: [
+          { date: new Date().toISOString(), action: `Approved — assigned ${clinicId} & started trial (${startDate} to ${expiryDate})`, by: req.admin.name },
+          ...(Array.isArray(d.history) ? d.history : []),
+        ],
+      };
+      await client.query(
+        "UPDATE saas_clinic_requests SET status='Approved', data=$1, updated_at=NOW() WHERE id=$2",
+        [updatedReqData, reqRow.id]
+      );
+
+      return { requestId: reqRow.id, clinicId, subscription: subData, clinic: { ...clinicMeta, name: reqRow.clinic_name } };
     });
-    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Clinics', action: `Approved clinic request ${req.params.id}` });
+
+    await logAudit({
+      scope: 'admin',
+      actorId: req.admin.id,
+      actorName: req.admin.name,
+      module: 'Clinics',
+      action: `Approved clinic request ${req.params.id} -> ${result.clinicId}`,
+    });
     res.json({ ok: true, data: result });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.put('/requests/:id/status', requireAdminPermission('clinics.view'), async (req, res, next) => {
   try {
-    const { status, data } = req.body || {};
+    const { status, reason = '', data = {} } = req.body || {};
     const existing = await query('SELECT * FROM saas_clinic_requests WHERE id=$1', [req.params.id]);
     if (!existing.rows[0]) throw notFoundErr('Request not found');
-    const merged = { ...(existing.rows[0].data || {}), ...(data || {}), status: status || existing.rows[0].status };
-    await query('UPDATE saas_clinic_requests SET status=$1, data=$2, updated_at=NOW() WHERE id=$3', [merged.status, merged, req.params.id]);
+    const prev = existing.rows[0].data || {};
+    const nextStatus = status || existing.rows[0].status;
+    if (nextStatus === 'Rejected' && req.admin.role !== 'Super Admin' && !req.admin.permissions?.['clinics.reject']) {
+      throw forbidden('Missing admin permission: clinics.reject');
+    }
+    const merged = {
+      ...prev,
+      ...data,
+      status: nextStatus,
+      requestStatus: nextStatus,
+      rejectionReason: nextStatus === 'Rejected' ? reason : prev.rejectionReason,
+      history: [
+        { date: new Date().toISOString(), action: reason ? `Status changed to ${nextStatus}: ${reason}` : `Status changed to ${nextStatus}`, by: req.admin.name },
+        ...(Array.isArray(prev.history) ? prev.history : []),
+      ],
+    };
+    await query('UPDATE saas_clinic_requests SET status=$1, data=$2, updated_at=NOW() WHERE id=$3', [nextStatus, merged, req.params.id]);
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Clinics', action: `Request ${req.params.id} status changed to ${nextStatus}` });
     res.json({ ok: true, data: merged });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 });
 
-router.put('/clinics/:id', requireAdminPermission('clinics.view'), async (req, res, next) => {
+router.put('/requests/:id/documents/:docId', requireAdminPermission('clinics.verifyDocs'), async (req, res, next) => {
+  try {
+    const { status, remarks = '' } = req.body || {};
+    const existing = await query('SELECT * FROM saas_clinic_requests WHERE id=$1', [req.params.id]);
+    if (!existing.rows[0]) throw notFoundErr('Request not found');
+    const prev = existing.rows[0].data || {};
+    const docs = (Array.isArray(prev.documents) ? prev.documents : []).map((d) =>
+      d.id === req.params.docId ? { ...d, status, remarks: remarks !== '' ? remarks : d.remarks } : d
+    );
+    const overall = computeOverallDocStatus(docs);
+    const merged = {
+      ...prev,
+      documents: docs,
+      documentsStatus: overall,
+      history: [
+        { date: new Date().toISOString(), action: `Document ${req.params.docId} marked ${status}`, by: req.admin.name },
+        ...(Array.isArray(prev.history) ? prev.history : []),
+      ],
+    };
+    await query('UPDATE saas_clinic_requests SET data=$1, updated_at=NOW() WHERE id=$2', [merged, req.params.id]);
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Clinics', action: `Document ${req.params.docId} on ${req.params.id} marked ${status}` });
+    res.json({ ok: true, data: merged });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- CLINICS ----
+router.put('/clinics/:id', requireAdminPermission('clinics.edit'), async (req, res, next) => {
   try {
     const existing = await query('SELECT * FROM clinics WHERE id=$1', [req.params.id]);
-    if (!existing.rows[0]) throw notFoundErr('Clinic not found');
+    const row = existing.rows[0];
+    if (!row) throw notFoundErr('Clinic not found');
     const body = req.body || {};
-    const meta = { ...(existing.rows[0].meta || {}), ...body };
+
+    if (body.status && body.status === 'Suspended' && req.admin.role !== 'Super Admin' && !req.admin.permissions?.['clinics.suspend']) {
+      throw forbidden('Missing admin permission: clinics.suspend');
+    }
+
+    const prevMeta = row.meta || {};
+    const historyAction = body.status && body.status !== row.status
+      ? `Clinic status changed to ${body.status}`
+      : 'Clinic profile information updated';
+    const meta = {
+      ...prevMeta,
+      ...body,
+      activityHistory: [
+        { date: new Date().toISOString(), action: historyAction, actor: req.admin.name },
+        ...(Array.isArray(prevMeta.activityHistory) ? prevMeta.activityHistory : []),
+      ],
+    };
+
+    const branches = Array.isArray(body.branchList) ? JSON.stringify(body.branchList) : JSON.stringify(row.branches || []);
+
     await query(
-      `UPDATE clinics SET name=$1, status=$2, phone=$3, email=$4, city=$5, state=$6, meta=$7, updated_at=NOW() WHERE id=$8`,
-      [body.name ?? body.clinicName ?? existing.rows[0].name, body.status ?? existing.rows[0].status, body.phone ?? existing.rows[0].phone, body.email ?? existing.rows[0].email, body.city ?? existing.rows[0].city, body.state ?? existing.rows[0].state, meta, req.params.id]
+      `UPDATE clinics
+       SET name=$1, owner_name=$2, status=$3, phone=$4, email=$5, address=$6,
+           city=$7, state=$8, gst=$9, plan_id=$10, branches=$11, meta=$12, updated_at=NOW()
+       WHERE id=$13`,
+      [
+        body.name ?? body.clinicName ?? row.name,
+        body.ownerName ?? row.owner_name,
+        body.status ?? row.status,
+        body.phone ?? body.contact ?? row.phone,
+        body.email ?? row.email,
+        body.address ?? row.address,
+        body.city ?? body.location ?? row.city,
+        body.state ?? row.state,
+        body.gst ?? row.gst,
+        body.planId ?? body.subscriptionPlanId ?? row.plan_id,
+        branches,
+        meta,
+        req.params.id,
+      ]
     );
-    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Clinics', action: `Updated clinic ${req.params.id}` });
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Clinics', action: `${historyAction} (${req.params.id})` });
     res.json({ ok: true, data: meta });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 });
 
 // ---- PLANS ----
 router.post('/plans', requireAdminPermission('subscriptions.createPlan'), async (req, res, next) => {
   try {
-    const body = req.body || {};
-    const id = body.id || generateId('PLN');
+    const parsed = createPlanSchema.parse(req.body || {});
+    const id = parsed.id || `PLAN-${parsed.name.toUpperCase().replace(/[^A-Z0-9]+/g, '-')}-${Date.now().toString().slice(-3)}`;
+    const today = todayISO();
+    const payload = {
+      ...req.body,
+      ...parsed,
+      id,
+      billingCycle: parsed.billingCycle || 'Monthly',
+      durationMonths: parsed.durationMonths || 1,
+      status: parsed.status || 'Active',
+      createdAt: today,
+      updatedAt: today,
+    };
     await query(
       `INSERT INTO saas_plans (id, name, price, billing_cycle, status, data) VALUES ($1,$2,$3,$4,$5,$6)`,
-      [id, body.name || 'New Plan', Number(body.price || 0), body.billingCycle || 'Monthly', body.status || 'Active', { ...body, id }]
+      [id, payload.name, Number(payload.price), payload.billingCycle, payload.status, payload]
     );
-    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Subscriptions', action: `Created plan ${body.name}` });
-    res.status(201).json({ ok: true, data: { ...body, id } });
-  } catch (err) { next(err); }
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Subscriptions', action: `Created plan ${payload.name}` });
+    res.status(201).json({ ok: true, data: payload });
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.put('/plans/:id', requireAdminPermission('subscriptions.editPlan'), async (req, res, next) => {
   try {
     const existing = await query('SELECT * FROM saas_plans WHERE id=$1', [req.params.id]);
     if (!existing.rows[0]) throw notFoundErr('Plan not found');
-    const merged = { ...(existing.rows[0].data || {}), ...(req.body || {}), id: req.params.id };
-    await query('UPDATE saas_plans SET name=$1, price=$2, billing_cycle=$3, status=$4, data=$5, updated_at=NOW() WHERE id=$6', [merged.name, Number(merged.price || 0), merged.billingCycle || 'Monthly', merged.status || 'Active', merged, req.params.id]);
+    const merged = {
+      ...(existing.rows[0].data || {}),
+      ...(req.body || {}),
+      id: req.params.id,
+      updatedAt: todayISO(),
+    };
+    await query(
+      'UPDATE saas_plans SET name=$1, price=$2, billing_cycle=$3, status=$4, data=$5, updated_at=NOW() WHERE id=$6',
+      [merged.name, Number(merged.price || 0), merged.billingCycle || 'Monthly', merged.status || 'Active', merged, req.params.id]
+    );
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Subscriptions', action: `Updated plan ${req.params.id}` });
     res.json({ ok: true, data: merged });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 });
 
-router.delete('/plans/:id', requireAdminPermission('subscriptions.editPlan'), async (req, res, next) => {
+router.delete('/plans/:id', requireAdminPermission('subscriptions.deletePlan'), async (req, res, next) => {
   try {
+    const activeSubs = await query(
+      "SELECT COUNT(*)::int AS cnt FROM saas_subscriptions WHERE plan_id=$1 AND status IN ('Active', 'Free Trial')",
+      [req.params.id]
+    );
+    if ((activeSubs.rows[0]?.cnt || 0) > 0) {
+      throw badRequest('Cannot delete a plan with active or trial subscriptions. Deactivate it instead.');
+    }
     await query('DELETE FROM saas_plans WHERE id=$1', [req.params.id]);
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Subscriptions', action: `Deleted plan ${req.params.id}` });
     res.json({ ok: true });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- SUBSCRIPTIONS ----
+router.post('/subscriptions/:id/extend', requireAdminPermission('subscriptions.extendTrial'), async (req, res, next) => {
+  try {
+    const days = Number(req.body?.days || 14);
+    if (!Number.isFinite(days) || days <= 0 || days > 365) throw badRequest('Days must be between 1 and 365');
+    const result = await withTransaction(async (client) => {
+      const subRes = await client.query('SELECT * FROM saas_subscriptions WHERE id=$1 FOR UPDATE', [req.params.id]);
+      const sub = subRes.rows[0];
+      if (!sub) throw notFoundErr('Subscription not found');
+      const today = todayISO();
+      const baseExpiry = sub.end_date && sub.end_date >= today ? sub.end_date : today;
+      const newExpiry = addDaysISO(baseExpiry, days);
+      const nextStatus = sub.plan_id === 'PLAN-TRIAL' ? 'Free Trial' : 'Active';
+      const subData = { ...(sub.data || {}), expiryDate: newExpiry, endDate: newExpiry, status: nextStatus };
+
+      await client.query(
+        'UPDATE saas_subscriptions SET end_date=$1, status=$2, data=$3, updated_at=NOW() WHERE id=$4',
+        [newExpiry, nextStatus, subData, sub.id]
+      );
+      if (sub.clinic_id) {
+        const clnRes = await client.query('SELECT meta FROM clinics WHERE id=$1', [sub.clinic_id]);
+        if (clnRes.rows[0]) {
+          const meta = {
+            ...(clnRes.rows[0].meta || {}),
+            subscriptionExpiryDate: newExpiry,
+            activityHistory: [
+              { date: new Date().toISOString(), action: `Subscription extended by ${days} days to ${newExpiry}`, actor: req.admin.name },
+              ...((clnRes.rows[0].meta || {}).activityHistory || []),
+            ],
+          };
+          await client.query('UPDATE clinics SET status=$1, meta=$2, updated_at=NOW() WHERE id=$3', [nextStatus, meta, sub.clinic_id]);
+        }
+      }
+      return { id: sub.id, clinicId: sub.clinic_id, expiryDate: newExpiry, status: nextStatus };
+    });
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Subscriptions', action: `Extended ${req.params.id} by ${days} days` });
+    res.json({ ok: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/subscriptions/:id/renew', requireAdminPermission('subscriptions.renew'), async (req, res, next) => {
+  try {
+    const { planId, paymentMethod = 'UPI AutoPay' } = req.body || {};
+    if (!planId) throw badRequest('planId is required');
+    const result = await withTransaction(async (client) => {
+      const [subRes, planRes, settingsRes] = await Promise.all([
+        client.query('SELECT * FROM saas_subscriptions WHERE id=$1 FOR UPDATE', [req.params.id]),
+        client.query('SELECT * FROM saas_plans WHERE id=$1', [planId]),
+        client.query("SELECT value FROM platform_settings WHERE key='global'"),
+      ]);
+      const sub = subRes.rows[0];
+      const planRow = planRes.rows[0];
+      if (!sub) throw notFoundErr('Subscription not found');
+      if (!planRow) throw notFoundErr('Plan not found');
+
+      const plan = mapPlan(planRow);
+      const startDate = todayISO();
+      const expiryDate = addMonthsISO(startDate, plan.durationMonths);
+      const isTrial = plan.id === 'PLAN-TRIAL' || plan.price === 0;
+      const newStatus = isTrial ? 'Free Trial' : 'Active';
+      const subData = {
+        ...(sub.data || {}),
+        planId: plan.id,
+        planName: plan.name,
+        billingAmount: plan.price,
+        startDate,
+        expiryDate,
+        endDate: expiryDate,
+        paymentStatus: isTrial ? 'Free' : 'Paid',
+        status: newStatus,
+      };
+
+      await client.query(
+        'UPDATE saas_subscriptions SET plan_id=$1, status=$2, start_date=$3, end_date=$4, data=$5, updated_at=NOW() WHERE id=$6',
+        [plan.id, newStatus, startDate, expiryDate, subData, sub.id]
+      );
+
+      let clinicName = subData.clinicName || 'Clinic';
+      if (sub.clinic_id) {
+        const clnRes = await client.query('SELECT name, meta FROM clinics WHERE id=$1', [sub.clinic_id]);
+        if (clnRes.rows[0]) {
+          clinicName = clnRes.rows[0].name;
+          const meta = {
+            ...(clnRes.rows[0].meta || {}),
+            subscriptionPlanId: plan.id,
+            subscriptionPlanName: plan.name,
+            subscriptionStartDate: startDate,
+            subscriptionExpiryDate: expiryDate,
+            activityHistory: [
+              { date: new Date().toISOString(), action: `Switched/renewed plan to ${plan.name} (${startDate} – ${expiryDate})`, actor: req.admin.name },
+              ...((clnRes.rows[0].meta || {}).activityHistory || []),
+            ],
+          };
+          await client.query(
+            'UPDATE clinics SET plan_id=$1, status=$2, meta=$3, updated_at=NOW() WHERE id=$4',
+            [plan.id, newStatus, meta, sub.clinic_id]
+          );
+        }
+      }
+
+      let transaction = null;
+      if (!isTrial && plan.price > 0) {
+        const gstPct = Number(settingsRes.rows[0]?.value?.gstPercentage || 18);
+        const gstAmount = Math.round(plan.price - plan.price / (1 + gstPct / 100));
+        const txnId = generateId('TXN');
+        const txData = {
+          id: txnId,
+          clinicId: sub.clinic_id,
+          clinicName,
+          planId: plan.id,
+          planName: plan.name,
+          paymentDate: startDate,
+          paymentMethod,
+          amount: plan.price,
+          status: 'Successful',
+          invoiceNo: `INV-${new Date().getFullYear()}-${txnId.replace('TXN-', '')}`,
+          gstAmount,
+          notes: `${plan.name} subscription renewal/upgrade`,
+        };
+        await client.query(
+          `INSERT INTO saas_transactions (id, clinic_id, amount, status, date, data)
+           VALUES ($1,$2,$3,'Successful',$4,$5)`,
+          [txnId, sub.clinic_id, plan.price, startDate, txData]
+        );
+        transaction = txData;
+      }
+
+      return { subscription: subData, transaction };
+    });
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Subscriptions', action: `Renewed/upgraded ${req.params.id} to ${planId}` });
+    res.json({ ok: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/subscriptions/:id/cancel', requireAdminPermission('subscriptions.renew'), async (req, res, next) => {
+  try {
+    await withTransaction(async (client) => {
+      const subRes = await client.query('SELECT * FROM saas_subscriptions WHERE id=$1 FOR UPDATE', [req.params.id]);
+      const sub = subRes.rows[0];
+      if (!sub) throw notFoundErr('Subscription not found');
+      const subData = { ...(sub.data || {}), status: 'Expired', paymentStatus: 'Cancelled' };
+      await client.query("UPDATE saas_subscriptions SET status='Expired', data=$1, updated_at=NOW() WHERE id=$2", [subData, sub.id]);
+      if (sub.clinic_id) {
+        await client.query("UPDATE clinics SET status='Expired', updated_at=NOW() WHERE id=$1", [sub.clinic_id]);
+      }
+    });
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Subscriptions', action: `Cancelled subscription ${req.params.id}` });
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- TRANSACTIONS IMPORT & EXPORT LOGS ----
+router.post('/transactions/import', requireAdminPermission('revenue.importExport'), async (req, res, next) => {
+  try {
+    const records = Array.isArray(req.body?.records) ? req.body.records : [];
+    const imported = [];
+    await withTransaction(async (client) => {
+      for (const r of records) {
+        if (!r?.id) continue;
+        const exists = await client.query('SELECT id FROM saas_transactions WHERE id=$1', [r.id]);
+        if (exists.rows.length > 0) continue;
+        const amount = Number(r.amount) || 0;
+        const paymentDate = r.paymentDate || todayISO();
+        const payload = {
+          id: String(r.id),
+          clinicId: r.clinicId || '',
+          clinicName: r.clinicName || 'Imported Clinic',
+          planId: r.planId || 'PLAN-MONTHLY',
+          planName: r.planName || 'Monthly',
+          paymentDate,
+          paymentMethod: r.paymentMethod || 'Imported',
+          amount,
+          status: r.status || 'Successful',
+          invoiceNo: r.invoiceNo || `INV-IMP-${r.id}`,
+          gstAmount: Math.round(amount * 0.1525),
+          notes: 'Imported via CSV',
+        };
+        await client.query(
+          `INSERT INTO saas_transactions (id, clinic_id, amount, status, date, data)
+           VALUES ($1,$2,$3,$4,$5,$6)`,
+          [payload.id, payload.clinicId || null, amount, payload.status, paymentDate, payload]
+        );
+        imported.push(payload);
+      }
+      const logId = generateId('IE');
+      await client.query(
+        `INSERT INTO import_export_logs (id, type, format, report_type, data)
+         VALUES ($1,'Import','CSV','Transaction History',$2)`,
+        [logId, { dateRange: 'Uploaded File', recordsCount: imported.length, status: 'Completed', createdAt: new Date().toISOString(), actor: req.admin.name }]
+      );
+    });
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Revenue', action: `Imported ${imported.length} transactions` });
+    res.json({ ok: true, data: { importedCount: imported.length, records: imported } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/import-export-logs', requireAdminPermission('revenue.reports'), async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const id = generateId('IE');
+    const data = {
+      dateRange: body.dateRange || 'All Time',
+      recordsCount: Number(body.recordsCount || 0),
+      status: 'Completed',
+      createdAt: new Date().toISOString(),
+      actor: req.admin.name,
+    };
+    await query(
+      `INSERT INTO import_export_logs (id, type, format, report_type, data)
+       VALUES ($1,$2,$3,$4,$5)`,
+      [id, body.type || 'Export', body.format || 'CSV', body.reportType || 'Report', data]
+    );
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Revenue', action: `Exported ${body.reportType || 'Report'} as ${body.format || 'CSV'}` });
+    res.status(201).json({ ok: true, data: { id, ...body, ...data } });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // ---- SUPPORT TICKETS ----
+router.post('/tickets/:id/reply', requireAdminPermission('support.reply'), async (req, res, next) => {
+  try {
+    const { text, isInternal = false } = req.body || {};
+    if (!text || !String(text).trim()) throw badRequest('Reply text is required');
+    const existing = await query('SELECT * FROM support_tickets WHERE id=$1', [req.params.id]);
+    if (!existing.rows[0]) throw notFoundErr('Ticket not found');
+    const prev = existing.rows[0].data || {};
+    const nextStatus = !isInternal && existing.rows[0].status === 'New' ? 'In Progress' : existing.rows[0].status;
+    const msg = {
+      id: `MSG-${Date.now()}`,
+      sender: `${req.admin.name} (${req.admin.role})`,
+      role: 'admin',
+      time: new Date().toISOString(),
+      text: String(text).trim(),
+      isInternal: Boolean(isInternal),
+    };
+    const merged = {
+      ...prev,
+      id: req.params.id,
+      status: nextStatus,
+      messages: [...(Array.isArray(prev.messages) ? prev.messages : []), msg],
+    };
+    await query('UPDATE support_tickets SET status=$1, data=$2, updated_at=NOW() WHERE id=$3', [nextStatus, merged, req.params.id]);
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Support', action: `${isInternal ? 'Added internal note' : 'Replied'} on ticket ${req.params.id}` });
+    res.json({ ok: true, data: merged });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.put('/tickets/:id', requireAdminPermission('support.view'), async (req, res, next) => {
   try {
     const existing = await query('SELECT * FROM support_tickets WHERE id=$1', [req.params.id]);
@@ -173,50 +902,137 @@ router.put('/tickets/:id', requireAdminPermission('support.view'), async (req, r
     );
     await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Support', action: `Updated ticket ${req.params.id}` });
     res.json({ ok: true, data: merged });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 });
 
-router.delete('/tickets/:id', requireAdminPermission('support.view'), async (req, res, next) => {
+router.delete('/tickets/:id', requireAdminPermission('support.delete'), async (req, res, next) => {
   try {
     await query('DELETE FROM support_tickets WHERE id=$1', [req.params.id]);
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Support', action: `Deleted ticket ${req.params.id}` });
     res.json({ ok: true });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 });
 
-// ---- MEMBERS & PERMISSIONS ----
-router.post('/members', requireAdminPermission('members.view'), async (req, res, next) => {
+// ---- MEMBERS & PERMISSIONS (HARDENED) ----
+router.post('/members', requireAdminPermission('members.add'), async (req, res, next) => {
   try {
-    const body = req.body || {};
-    const id = body.id || generateId('MEM');
-    const passwordHash = await hashPassword(body.password || 'admin123');
+    const parsed = createMemberSchema.parse(req.body || {});
+    if (parsed.role === 'Super Admin' && req.admin.role !== 'Super Admin') {
+      throw forbidden('Only a Super Admin can create another Super Admin account.');
+    }
+    const id = req.body?.id || generateId('MEM');
+    const passwordHash = await hashPassword(parsed.password || 'Admin@123');
+    const phone = parsed.phone || parsed.contact || '';
+    const joinedDate = todayISO();
+    const meta = { joinedDate, contact: phone };
     await query(
       `INSERT INTO admin_members (id, name, email, password_hash, role, department, phone, status, permissions, meta)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [id, body.name || 'Team Member', body.email.toLowerCase(), passwordHash, body.role || 'Admin', body.department || 'Operations', body.phone || '', body.status || 'Active', body.permissions || {}, { ...body, id, password: undefined }]
+      [
+        id,
+        parsed.name.trim(),
+        parsed.email.trim().toLowerCase(),
+        passwordHash,
+        parsed.role || 'Admin',
+        parsed.department || 'Operations',
+        phone,
+        parsed.status || 'Active',
+        parsed.permissions || {},
+        meta,
+      ]
     );
-    res.status(201).json({ ok: true, data: { ...body, id, password: undefined } });
-  } catch (err) { next(err); }
+    const created = await query('SELECT * FROM admin_members WHERE id=$1', [id]);
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Members', action: `Added member ${parsed.name} (${parsed.role || 'Admin'})` });
+    res.status(201).json({ ok: true, data: mapMember(created.rows[0]) });
+  } catch (err) {
+    next(err);
+  }
 });
 
-router.put('/members/:id', requireAdminPermission('members.view'), async (req, res, next) => {
+router.put('/members/:id', requireAdminPermission('members.edit'), async (req, res, next) => {
   try {
     const existing = await query('SELECT * FROM admin_members WHERE id=$1', [req.params.id]);
-    if (!existing.rows[0]) throw notFoundErr('Member not found');
+    const target = existing.rows[0];
+    if (!target) throw notFoundErr('Member not found');
+
+    if (target.role === 'Super Admin' && req.admin.role !== 'Super Admin') {
+      throw forbidden('Cannot modify a Super Admin account.');
+    }
     const body = req.body || {};
+    if (body.role === 'Super Admin' && target.role !== 'Super Admin' && req.admin.role !== 'Super Admin') {
+      throw forbidden('Only a Super Admin can grant the Super Admin role.');
+    }
+
+    const nextRole = target.role === 'Super Admin' ? 'Super Admin' : (body.role ?? target.role);
+    const nextPermissions = target.role === 'Super Admin' ? (target.permissions || {}) : (body.permissions ?? target.permissions ?? {});
+
     await query(
-      `UPDATE admin_members SET name=$1, role=$2, department=$3, phone=$4, status=$5, permissions=$6, updated_at=NOW() WHERE id=$7`,
-      [body.name ?? existing.rows[0].name, body.role ?? existing.rows[0].role, body.department ?? existing.rows[0].department, body.phone ?? existing.rows[0].phone, body.status ?? existing.rows[0].status, body.permissions ?? existing.rows[0].permissions, req.params.id]
+      `UPDATE admin_members
+       SET name=$1, role=$2, department=$3, phone=$4, status=$5, permissions=$6, updated_at=NOW()
+       WHERE id=$7`,
+      [
+        body.name ?? target.name,
+        nextRole,
+        body.department ?? target.department,
+        body.phone ?? body.contact ?? target.phone,
+        body.status ?? target.status,
+        nextPermissions,
+        req.params.id,
+      ]
     );
     const updated = await query('SELECT * FROM admin_members WHERE id=$1', [req.params.id]);
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Members', action: `Updated member ${req.params.id}` });
     res.json({ ok: true, data: mapMember(updated.rows[0]) });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 });
 
-router.delete('/members/:id', requireAdminPermission('members.view'), async (req, res, next) => {
+router.delete('/members/:id', requireAdminPermission('members.edit'), async (req, res, next) => {
   try {
+    if (req.params.id === req.admin.id) throw badRequest('You cannot delete your own active account.');
+    const existing = await query('SELECT role, name FROM admin_members WHERE id=$1', [req.params.id]);
+    if (!existing.rows[0]) throw notFoundErr('Member not found');
+    if (existing.rows[0].role === 'Super Admin') throw forbidden('Cannot delete a Super Admin account.');
     await query('DELETE FROM admin_members WHERE id=$1', [req.params.id]);
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Members', action: `Removed member ${existing.rows[0].name} (${req.params.id})` });
     res.json({ ok: true });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- OWN PROFILE UPDATE ----
+router.put('/profile', async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const existing = await query('SELECT * FROM admin_members WHERE id=$1', [req.admin.id]);
+    const me = existing.rows[0];
+    if (!me) throw notFoundErr('Admin profile not found');
+
+    let nextPasswordHash = me.password_hash;
+    if (body.newPassword) {
+      if (!body.currentPassword) throw badRequest('Current password is required to set a new password.');
+      const valid = await verifyPassword(String(body.currentPassword), me.password_hash);
+      if (!valid) throw badRequest('Current password is incorrect.');
+      if (String(body.newPassword).length < 6) throw badRequest('New password must be at least 6 characters.');
+      nextPasswordHash = await hashPassword(String(body.newPassword));
+    }
+
+    await query(
+      `UPDATE admin_members SET name=$1, phone=$2, department=$3, password_hash=$4, updated_at=NOW() WHERE id=$5`,
+      [body.name ?? me.name, body.phone ?? body.contact ?? me.phone, body.department ?? me.department, nextPasswordHash, req.admin.id]
+    );
+    const updated = await query('SELECT * FROM admin_members WHERE id=$1', [req.admin.id]);
+    await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Settings', action: 'Updated own profile' });
+    res.json({ ok: true, data: mapMember(updated.rows[0]) });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // ---- PLATFORM SETTINGS ----
@@ -232,7 +1048,9 @@ router.put('/settings', requireAdminPermission('settings.view'), async (req, res
     );
     await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Settings', action: 'Updated platform settings' });
     res.json({ ok: true, data: merged });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 });
 
 export default router;

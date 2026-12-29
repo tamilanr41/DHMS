@@ -417,7 +417,17 @@ export function LoginPage() {
             </div>
           </div>
 
-          <p className="mt-6 text-center text-[12px] leading-relaxed text-white/55">
+          <p className="mt-5 text-center text-[13px] text-white/85">
+            New dental clinic?{' '}
+            <a
+              href="/register-clinic"
+              className="font-semibold text-cyan-300 underline decoration-cyan-300/40 underline-offset-4 hover:text-white transition"
+            >
+              Request Onboarding
+            </a>
+          </p>
+
+          <p className="mt-4 text-center text-[12px] leading-relaxed text-white/55">
             © {new Date().getFullYear()} ZhanX DentalCare · Clinic Management System
             <br />
             Authorized personnel only. All access is logged and audited.

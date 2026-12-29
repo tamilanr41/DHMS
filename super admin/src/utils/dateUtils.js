@@ -1,8 +1,8 @@
-export const REFERENCE_TODAY = '2026-12-24';
-
 export function getTodayISO() {
-  return REFERENCE_TODAY;
+  return new Date().toISOString().split('T')[0];
 }
+
+export const REFERENCE_TODAY = getTodayISO();
 
 export function formatDate(dateStr) {
   if (!dateStr) return '—';

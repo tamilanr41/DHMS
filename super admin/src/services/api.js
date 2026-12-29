@@ -99,15 +99,30 @@ export const adminAuthApi = {
 export const adminApi = {
   bootstrap: () => adminApiRequest('/admin/bootstrap'),
   approveRequest: (id) => adminApiRequest(`/admin/requests/${id}/approve`, { method: 'POST' }),
-  updateRequestStatus: (id, status, data) => adminApiRequest(`/admin/requests/${id}/status`, { method: 'PUT', body: { status, data } }),
+  updateRequestStatus: (id, status, reason = '', data = {}) =>
+    adminApiRequest(`/admin/requests/${id}/status`, { method: 'PUT', body: { status, reason, data } }),
+  verifyRequestDocument: (requestId, docId, status, remarks = '') =>
+    adminApiRequest(`/admin/requests/${requestId}/documents/${docId}`, { method: 'PUT', body: { status, remarks } }),
   updateClinic: (id, patch) => adminApiRequest(`/admin/clinics/${id}`, { method: 'PUT', body: patch }),
   createPlan: (data) => adminApiRequest('/admin/plans', { method: 'POST', body: data }),
   updatePlan: (id, patch) => adminApiRequest(`/admin/plans/${id}`, { method: 'PUT', body: patch }),
   deletePlan: (id) => adminApiRequest(`/admin/plans/${id}`, { method: 'DELETE' }),
+  extendSubscription: (id, days = 14) =>
+    adminApiRequest(`/admin/subscriptions/${id}/extend`, { method: 'POST', body: { days } }),
+  renewSubscription: (id, planId, paymentMethod = 'UPI AutoPay') =>
+    adminApiRequest(`/admin/subscriptions/${id}/renew`, { method: 'POST', body: { planId, paymentMethod } }),
+  cancelSubscription: (id) => adminApiRequest(`/admin/subscriptions/${id}/cancel`, { method: 'POST' }),
+  importTransactions: (records) =>
+    adminApiRequest('/admin/transactions/import', { method: 'POST', body: { records } }),
+  logImportExport: (payload) =>
+    adminApiRequest('/admin/import-export-logs', { method: 'POST', body: payload }),
+  replyTicket: (id, text, isInternal = false) =>
+    adminApiRequest(`/admin/tickets/${id}/reply`, { method: 'POST', body: { text, isInternal } }),
   updateTicket: (id, patch) => adminApiRequest(`/admin/tickets/${id}`, { method: 'PUT', body: patch }),
   deleteTicket: (id) => adminApiRequest(`/admin/tickets/${id}`, { method: 'DELETE' }),
   createMember: (data) => adminApiRequest('/admin/members', { method: 'POST', body: data }),
   updateMember: (id, patch) => adminApiRequest(`/admin/members/${id}`, { method: 'PUT', body: patch }),
   deleteMember: (id) => adminApiRequest(`/admin/members/${id}`, { method: 'DELETE' }),
+  updateProfile: (patch) => adminApiRequest('/admin/profile', { method: 'PUT', body: patch }),
   updateSettings: (patch) => adminApiRequest('/admin/settings', { method: 'PUT', body: patch }),
 };

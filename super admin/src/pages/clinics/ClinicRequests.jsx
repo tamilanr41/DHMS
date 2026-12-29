@@ -313,20 +313,28 @@ export function ClinicRequests() {
   };
 
   const handleDownloadDoc = (reqItem, doc) => {
-    if (!reqItem) return;
-    const docName = doc?.name || 'Clinic Registration Certificate';
-    const fileName = doc?.fileName || 'sample_clinic_reg.pdf';
-    const remarkKey = `${reqItem.id}:${doc?.id || 'DOC-1'}`;
-    const remark = docRemarks[remarkKey] ?? doc?.remarks ?? '';
+    if (!reqItem || !doc) return;
+    const fileName = doc.fileName || 'document';
+    if (doc.dataUrl && (doc.dataUrl.startsWith('data:image/') || doc.dataUrl.startsWith('data:application/pdf'))) {
+      const a = document.createElement('a');
+      a.href = doc.dataUrl;
+      a.download = fileName;
+      a.click();
+      return;
+    }
+
+    const docName = doc.name || 'Clinic Registration Certificate';
+    const remarkKey = `${reqItem.id}:${doc.id || 'DOC-1'}`;
+    const remark = docRemarks[remarkKey] ?? doc.remarks ?? '';
 
     const sampleContent = [
-      'DENTAFLOW - CLINIC CERTIFICATE',
-      '------------------------------',
+      'ZHANX DENTALCARE - CLINIC CERTIFICATE SUMMARY',
+      '----------------------------------------------',
       `Request ID: ${reqItem.id}`,
       `Clinic Name: ${reqItem.clinicName}`,
       `Document: ${docName}`,
       `File: ${fileName}`,
-      `Uploaded: ${doc?.uploadedAt || reqItem.registrationDate}`,
+      `Uploaded: ${doc.uploadedAt || reqItem.registrationDate || reqItem.submittedDate || ''}`,
       remark ? `Remark: ${remark}` : '',
     ]
       .filter(Boolean)
@@ -727,22 +735,43 @@ export function ClinicRequests() {
                     key={doc.id}
                     className="rounded-[14px] border border-[#E7ECF2] bg-[#F7F9FC]/60 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-semibold text-[#0B1930]">{doc.name}</p>
-                        <StatusBadge status={currentDocStatus} />
+                    <div className="min-w-0 flex-1 flex items-start gap-3">
+                      {doc.dataUrl && doc.dataUrl.startsWith('data:image/') && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewTarget({ request: selectedRequest, doc })}
+                          className="shrink-0 overflow-hidden rounded-[10px] border border-[#CBD5E1] bg-white hover:ring-2 hover:ring-[#65B9E8] cursor-pointer"
+                          title="Click to enlarge image"
+                        >
+                          <img
+                            src={doc.dataUrl}
+                            alt={doc.name}
+                            className="h-16 w-16 object-cover"
+                          />
+                        </button>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-[#0B1930]">{doc.name}</p>
+                          <StatusBadge status={currentDocStatus} />
+                          {doc.dataUrl && (
+                            <span className="rounded-full bg-[#E9F7F2] px-2 py-0.5 text-[10px] font-semibold text-[#24A47F]">
+                              Attached
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-[#8492A6]">
+                          {doc.fileName} • Uploaded {formatDate(doc.uploadedAt)}
+                        </p>
+                        <input
+                          type="text"
+                          placeholder="Add verification remark..."
+                          value={remarkVal}
+                          onChange={(e) => setDocRemarks((prev) => ({ ...prev, [key]: e.target.value }))}
+                          disabled={!hasPermission('clinics.verifyDocs')}
+                          className="mt-2.5 h-9 w-full max-w-md rounded-[9px] border border-[#E7ECF2] bg-white px-3 text-xs text-[#172B4D] focus:border-[#65B9E8] focus:outline-none"
+                        />
                       </div>
-                      <p className="mt-1 text-xs text-[#8492A6]">
-                        {doc.fileName} • Uploaded {formatDate(doc.uploadedAt)}
-                      </p>
-                      <input
-                        type="text"
-                        placeholder="Add verification remark..."
-                        value={remarkVal}
-                        onChange={(e) => setDocRemarks((prev) => ({ ...prev, [key]: e.target.value }))}
-                        disabled={!hasPermission('clinics.verifyDocs')}
-                        className="mt-2.5 h-9 w-full max-w-md rounded-[9px] border border-[#E7ECF2] bg-white px-3 text-xs text-[#172B4D] focus:border-[#65B9E8] focus:outline-none"
-                      />
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -955,23 +984,50 @@ export function ClinicRequests() {
         }
       >
         {previewReq && (
-          <div className="rounded-[12px] border border-dashed border-[#CBD5E1] bg-[#F7F9FC] p-8 text-center">
-            <FileText className="h-12 w-12 text-[#65B9E8] mx-auto mb-3" />
-            <p className="text-sm font-semibold text-[#0B1930]">Simulated Document Preview</p>
-            <p className="mt-1 max-w-sm mx-auto text-xs text-[#8492A6]">
-              In production, this viewer renders the uploaded PDF/image scan for{' '}
-              <strong>{previewDoc?.name}</strong> belonging to {previewReq.clinicName}.
-            </p>
-            <div className="mt-4 inline-flex items-center gap-2">
-              <StatusBadge
-                status={
-                  docStatusOverrides[`${previewReq.id}:${previewDoc?.id}`] ||
-                  previewDoc?.status ||
-                  'Pending'
-                }
+          previewDoc?.dataUrl && previewDoc.dataUrl.startsWith('data:image/') ? (
+            <div className="rounded-[12px] border border-[#E7ECF2] bg-[#0B1930]/5 p-3 flex flex-col items-center">
+              <img
+                src={previewDoc.dataUrl}
+                alt={previewDoc.name || 'Uploaded document'}
+                className="max-h-[65vh] w-auto rounded-[10px] object-contain shadow-sm"
+              />
+              <div className="mt-3 inline-flex items-center gap-2">
+                <StatusBadge
+                  status={
+                    docStatusOverrides[`${previewReq.id}:${previewDoc?.id}`] ||
+                    previewDoc?.status ||
+                    'Pending'
+                  }
+                />
+              </div>
+            </div>
+          ) : previewDoc?.dataUrl && previewDoc.dataUrl.startsWith('data:application/pdf') ? (
+            <div className="rounded-[12px] border border-[#E7ECF2] bg-white overflow-hidden">
+              <iframe
+                title={previewDoc.name || 'PDF Preview'}
+                src={previewDoc.dataUrl}
+                className="h-[65vh] w-full"
               />
             </div>
-          </div>
+          ) : (
+            <div className="rounded-[12px] border border-dashed border-[#CBD5E1] bg-[#F7F9FC] p-8 text-center">
+              <FileText className="h-12 w-12 text-[#65B9E8] mx-auto mb-3" />
+              <p className="text-sm font-semibold text-[#0B1930]">No File Uploaded Yet</p>
+              <p className="mt-1 max-w-sm mx-auto text-xs text-[#8492A6]">
+                The clinic has not attached an image or PDF scan for{' '}
+                <strong>{previewDoc?.name}</strong> yet.
+              </p>
+              <div className="mt-4 inline-flex items-center gap-2">
+                <StatusBadge
+                  status={
+                    docStatusOverrides[`${previewReq.id}:${previewDoc?.id}`] ||
+                    previewDoc?.status ||
+                    'Pending'
+                  }
+                />
+              </div>
+            </div>
+          )
         )}
       </Modal>
 

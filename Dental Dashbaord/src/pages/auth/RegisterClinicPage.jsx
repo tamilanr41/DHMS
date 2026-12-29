@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Building2, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle2, FileText, Loader2, ShieldCheck, Upload, X } from 'lucide-react';
 import loginBgImg from '../../assets/dhms/hero-sapphire-hd.jpg';
 import zhanxBrandLockup from '../../assets/dhms/zhanx-brand-lockup.png';
 
@@ -11,6 +11,8 @@ export function RegisterClinicPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(null);
+  const [regDoc, setRegDoc] = useState(null);
+  const [dciDoc, setDciDoc] = useState(null);
   const [form, setForm] = useState({
     clinicName: '',
     doctorName: '',
@@ -43,17 +45,58 @@ export function RegisterClinicPage() {
 
   const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
+  const handleFileSelect = (setter, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      setError('Each attachment must be under 3 MB.');
+      return;
+    }
+    setError('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      setter({
+        name: file.name,
+        mimeType: file.type || '',
+        size: file.size,
+        dataUrl: typeof reader.result === 'string' ? reader.result : '',
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
     try {
+      const documents = [];
+      if (regDoc?.dataUrl) {
+        documents.push({
+          id: 'DOC-REG',
+          name: 'Clinic Registration Certificate',
+          fileName: regDoc.name,
+          mimeType: regDoc.mimeType,
+          dataUrl: regDoc.dataUrl,
+        });
+      }
+      if (dciDoc?.dataUrl) {
+        documents.push({
+          id: 'DOC-DCI',
+          name: 'Lead Doctor DCI License',
+          fileName: dciDoc.name,
+          mimeType: dciDoc.mimeType,
+          dataUrl: dciDoc.dataUrl,
+        });
+      }
+
       const res = await fetch(`${API_BASE}/public/clinic-request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form,
           branches: Number(form.branches || 1),
+          documents,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -296,6 +339,68 @@ export function RegisterClinicPage() {
                         </>
                       )}
                     </select>
+                  </div>
+                </div>
+
+                {/* Document / Certificate Attachments (stored in PostgreSQL) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <div>
+                    <label className="block text-xs font-semibold text-white/85 mb-1.5">
+                      Clinic Registration Certificate (Image/PDF)
+                    </label>
+                    {regDoc ? (
+                      <div className="flex items-center gap-2.5 rounded-xl border border-emerald-400/40 bg-white/10 p-2.5">
+                        {regDoc.mimeType.startsWith('image/') ? (
+                          <img src={regDoc.dataUrl} alt={regDoc.name} className="h-10 w-10 rounded-lg object-cover shrink-0 border border-white/20" />
+                        ) : (
+                          <FileText className="h-8 w-8 text-emerald-300 shrink-0" />
+                        )}
+                        <span className="truncate text-xs text-white flex-1">{regDoc.name}</span>
+                        <button type="button" onClick={() => setRegDoc(null)} className="text-white/60 hover:text-rose-300 cursor-pointer">
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-sky-300/40 bg-white/5 px-3 py-3 text-xs font-medium text-sky-200 hover:bg-white/10 cursor-pointer transition">
+                        <Upload className="h-4 w-4" />
+                        Upload Image / PDF (max 3MB)
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*,.pdf"
+                          onChange={(e) => handleFileSelect(setRegDoc, e)}
+                        />
+                      </label>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-white/85 mb-1.5">
+                      Lead Doctor DCI License (Image/PDF)
+                    </label>
+                    {dciDoc ? (
+                      <div className="flex items-center gap-2.5 rounded-xl border border-emerald-400/40 bg-white/10 p-2.5">
+                        {dciDoc.mimeType.startsWith('image/') ? (
+                          <img src={dciDoc.dataUrl} alt={dciDoc.name} className="h-10 w-10 rounded-lg object-cover shrink-0 border border-white/20" />
+                        ) : (
+                          <FileText className="h-8 w-8 text-emerald-300 shrink-0" />
+                        )}
+                        <span className="truncate text-xs text-white flex-1">{dciDoc.name}</span>
+                        <button type="button" onClick={() => setDciDoc(null)} className="text-white/60 hover:text-rose-300 cursor-pointer">
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-sky-300/40 bg-white/5 px-3 py-3 text-xs font-medium text-sky-200 hover:bg-white/10 cursor-pointer transition">
+                        <Upload className="h-4 w-4" />
+                        Upload Image / PDF (max 3MB)
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*,.pdf"
+                          onChange={(e) => handleFileSelect(setDciDoc, e)}
+                        />
+                      </label>
+                    )}
                   </div>
                 </div>
 

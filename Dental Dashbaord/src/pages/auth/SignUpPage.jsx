@@ -139,7 +139,20 @@ export function SignUpPage() {
   const handleFileChange = (key, e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    update(key, file);
+    if (file.size > 3 * 1024 * 1024) {
+      pushToast('File size must be under 3 MB.', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      update(key, {
+        name: file.name,
+        mimeType: file.type || '',
+        size: file.size,
+        dataUrl: typeof reader.result === 'string' ? reader.result : '',
+      });
+    };
+    reader.readAsDataURL(file);
   };
 
   const validateStep2 = () => {

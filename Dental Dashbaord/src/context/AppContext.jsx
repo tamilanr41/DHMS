@@ -354,8 +354,27 @@ export function AppProvider({ children }) {
       setRegistrationRequests((prev) => [newReq, ...prev]);
 
       // Persist clinic owner / branch requests straight to PostgreSQL saas_clinic_requests
-      // so Super Admin sees them live under Clinic Requests
+      // so Super Admin sees them live under Clinic Requests (including uploaded images/PDFs)
       if (formData.role === 'owner') {
+        const docs = [];
+        if (formData.establishmentCert?.dataUrl) {
+          docs.push({
+            id: 'DOC-EST',
+            name: 'Clinical Establishment Registration Certificate',
+            fileName: formData.establishmentCert.name || 'establishment_cert',
+            mimeType: formData.establishmentCert.mimeType || '',
+            dataUrl: formData.establishmentCert.dataUrl,
+          });
+        }
+        if (formData.achievementCert?.dataUrl) {
+          docs.push({
+            id: 'DOC-ACH',
+            name: 'Government Approved Doctor Certificate',
+            fileName: formData.achievementCert.name || 'doctor_cert',
+            mimeType: formData.achievementCert.mimeType || '',
+            dataUrl: formData.achievementCert.dataUrl,
+          });
+        }
         const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
         fetch(`${apiBase}/public/clinic-request`, {
           method: 'POST',
@@ -372,6 +391,7 @@ export function AppProvider({ children }) {
             branches: Number(formData.numberOfBranches || 1),
             regNumber: formData.regNumber || 'PENDING',
             specialization: formData.qualification || 'General Dentistry',
+            documents: docs,
           }),
         }).catch(() => {
           // Keep local state if offline

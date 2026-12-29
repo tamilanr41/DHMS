@@ -15,6 +15,17 @@ const requestLimiter = rateLimit({
   message: { ok: false, error: { message: 'Too many requests. Please try again later.' } },
 });
 
+const documentItemSchema = z.object({
+  id: z.string().max(60).optional(),
+  name: z.string().min(1).max(160),
+  fileName: z.string().max(240).optional(),
+  mimeType: z.string().max(120).optional(),
+  dataUrl: z.string().max(4_500_000).optional(), // ~3MB base64 file/image
+  uploadedAt: z.string().max(40).optional(),
+  status: z.string().max(40).optional(),
+  remarks: z.string().max(400).optional(),
+});
+
 const clinicRequestSchema = z.object({
   clinicName: z.string().min(2, 'Clinic name is required').max(150),
   doctorName: z.string().min(2, 'Owner / Doctor name is required').max(120),
@@ -30,6 +41,7 @@ const clinicRequestSchema = z.object({
   gst: z.string().max(50).optional(),
   requestedPlanId: z.string().max(80).optional(),
   notes: z.string().max(1000).optional(),
+  documents: z.array(documentItemSchema).max(6).optional(),
 });
 
 // Public endpoint to list active SaaS subscription plans (read-only)
@@ -85,20 +97,50 @@ router.post('/clinic-request', requestLimiter, async (req, res, next) => {
     const id = `REQ-${maxNum + 1}`;
     const today = new Date().toISOString().split('T')[0];
 
-    const documents = [
-      {
-        id: 'DOC-REG',
-        name: 'Clinic Registration Certificate',
-        status: input.regNumber ? 'Pending' : 'Pending',
-        remarks: input.regNumber ? `Submitted Reg No: ${input.regNumber}` : 'Verification pending',
-      },
-      {
-        id: 'DOC-DCI',
-        name: 'Lead Doctor DCI License',
-        status: 'Pending',
-        remarks: 'Awaiting review by onboarding team',
-      },
-    ];
+    const uploadedDocs = Array.isArray(input.documents)
+      ? input.documents
+          .filter((doc) => doc && doc.name)
+          .map((doc, idx) => ({
+            id: doc.id || `DOC-${idx + 1}`,
+            name: doc.name,
+            fileName: doc.fileName || `document_${idx + 1}`,
+            mimeType: doc.mimeType || '',
+            dataUrl:
+              typeof doc.dataUrl === 'string' &&
+              (doc.dataUrl.startsWith('data:image/') || doc.dataUrl.startsWith('data:application/pdf'))
+                ? doc.dataUrl
+                : '',
+            uploadedAt: doc.uploadedAt || today,
+            status: 'Pending',
+            remarks: doc.remarks || '',
+          }))
+      : [];
+
+    const documents =
+      uploadedDocs.length > 0
+        ? uploadedDocs
+        : [
+            {
+              id: 'DOC-REG',
+              name: 'Clinic Registration Certificate',
+              fileName: 'registration_certificate',
+              mimeType: '',
+              dataUrl: '',
+              uploadedAt: today,
+              status: 'Pending',
+              remarks: input.regNumber ? `Submitted Reg No: ${input.regNumber}` : 'Verification pending',
+            },
+            {
+              id: 'DOC-DCI',
+              name: 'Lead Doctor DCI License',
+              fileName: 'dci_license',
+              mimeType: '',
+              dataUrl: '',
+              uploadedAt: today,
+              status: 'Pending',
+              remarks: 'Awaiting review by onboarding team',
+            },
+          ];
 
     const data = {
       id,

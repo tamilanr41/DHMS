@@ -48,7 +48,7 @@ export function createApp() {
     })
   );
   app.use(compression());
-  app.use(express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '15mb' }));
   app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 
   if (config.env !== 'test') {

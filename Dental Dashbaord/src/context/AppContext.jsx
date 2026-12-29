@@ -917,6 +917,9 @@ export function AppProvider({ children }) {
             : [],
       };
       setInvoices((prev) => [inv, ...prev]);
+      if (getClinicTokens().accessToken) {
+        clinicApi.createInvoice({ ...inv, total: inv.totalAmount, paid: inv.paidAmount, balance: Math.max(0, Number(inv.totalAmount || 0) - Number(inv.paidAmount || 0)) }).catch(() => {});
+      }
       if (paidAmount > 0) {
         addNotification(
           'Payment',
@@ -955,6 +958,9 @@ export function AppProvider({ children }) {
           return { ...inv, ...updates, items, discount, totalAmount, status };
         })
       );
+      if (getClinicTokens().accessToken) {
+        clinicApi.updateInvoice(id, updates).catch(() => {});
+      }
       addAuditLog(id, 'Invoice Updated', 'Modified invoice line items or details.');
       pushToast(`Invoice ${id} updated.`, 'success');
     },

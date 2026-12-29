@@ -102,15 +102,15 @@ export function DoctorDashboard() {
     () =>
       invoices
         .filter((i) => i.status !== 'Cancelled')
-        .reduce((s, i) => s + Number(i.paidAmount || 0), 0),
+        .reduce((s, i) => s + Number(i.paidAmount ?? i.paid ?? 0), 0),
     [invoices]
   );
 
   const todayRevenue = useMemo(
     () =>
       invoices
-        .filter((i) => i.date === today && i.status !== 'Cancelled')
-        .reduce((s, i) => s + Number(i.paidAmount || 0), 0),
+        .filter((i) => String(i.date || '').slice(0, 10) === today && i.status !== 'Cancelled')
+        .reduce((s, i) => s + Number(i.paidAmount ?? i.paid ?? 0), 0),
     [invoices, today]
   );
 
@@ -118,7 +118,11 @@ export function DoctorDashboard() {
     () =>
       invoices
         .filter((i) => i.status !== 'Cancelled')
-        .reduce((s, i) => s + Math.max(0, Number(i.totalAmount) - Number(i.paidAmount)), 0),
+        .reduce(
+          (s, i) =>
+            s + Math.max(0, Number(i.totalAmount ?? i.total ?? 0) - Number(i.paidAmount ?? i.paid ?? 0)),
+          0
+        ),
     [invoices]
   );
 
@@ -174,7 +178,6 @@ export function DoctorDashboard() {
           value={todayApts.length}
           subtitle={`${todayApts.filter((a) => a.status === 'Completed').length} completed today`}
           icon={CalendarDays}
-          trend="+12%"
           accent="navy"
           onClick={() => navigate('/appointments')}
         />
@@ -183,7 +186,6 @@ export function DoctorDashboard() {
           value={formatCurrency(totalRevenue)}
           subtitle={`Pending: ${formatCurrency(totalPending)}`}
           icon={Wallet}
-          trend="+14.2%"
           accent="success"
           onClick={() => navigate('/revenue')}
         />
@@ -192,7 +194,6 @@ export function DoctorDashboard() {
           value={formatCurrency(todayRevenue)}
           subtitle="Collected today"
           icon={Receipt}
-          trend="+8.4%"
           accent="sky"
           onClick={() => navigate('/billing')}
         />

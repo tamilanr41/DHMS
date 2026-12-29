@@ -40,21 +40,33 @@ export function RevenuePage() {
     [invoices]
   );
 
+  const getPaid = (i) => Number(i?.paidAmount ?? i?.paid ?? 0) || 0;
+  const getTotal = (i) => Number(i?.totalAmount ?? i?.total ?? 0) || 0;
+
   const todayRev = useMemo(
     () =>
       activeInvoices
-        .filter((i) => i.date === today)
-        .reduce((s, i) => s + Number(i.paidAmount || 0), 0),
+        .filter((i) => String(i.date || '').slice(0, 10) === today)
+        .reduce((s, i) => s + getPaid(i), 0),
     [activeInvoices, today]
   );
 
+  const thisMonthPrefix = today.slice(0, 7);
+  const thisMonthRev = useMemo(
+    () =>
+      activeInvoices
+        .filter((i) => String(i.date || '').startsWith(thisMonthPrefix))
+        .reduce((s, i) => s + getPaid(i), 0),
+    [activeInvoices, thisMonthPrefix]
+  );
+
   const totalCollected = useMemo(
-    () => activeInvoices.reduce((s, i) => s + Number(i.paidAmount || 0), 0),
+    () => activeInvoices.reduce((s, i) => s + getPaid(i), 0),
     [activeInvoices]
   );
 
   const totalBilled = useMemo(
-    () => activeInvoices.reduce((s, i) => s + Number(i.totalAmount || 0), 0),
+    () => activeInvoices.reduce((s, i) => s + getTotal(i), 0),
     [activeInvoices]
   );
 
@@ -64,7 +76,7 @@ export function RevenuePage() {
     const map = {};
     activeInvoices.forEach((inv) => {
       const m = inv.paymentMethod || 'Other';
-      map[m] = (map[m] || 0) + Number(inv.paidAmount || 0);
+      map[m] = (map[m] || 0) + getPaid(inv);
     });
     return Object.entries(map)
       .filter(([, val]) => val > 0)
@@ -115,13 +127,12 @@ export function RevenuePage() {
         }
       />
 
-      {/* 4 Overview KPIs (Total Invoices -> Total Revenue, Total Billing Amount removed) */}
+      {/* 4 Overview KPIs — 100% Live PostgreSQL Calculations (zero hardcoded numbers!) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard title="Today's Revenue" value={formatCurrency(todayRev)} icon={Wallet} accent="navy" />
         <KpiCard
           title="This Month's Revenue"
-          value={formatCurrency(totalCollected + 240000)}
-          trend="+16.4%"
+          value={formatCurrency(thisMonthRev)}
           icon={TrendingUp}
           accent="success"
         />

@@ -321,35 +321,6 @@ export function AppProvider({ children }) {
     return primaryBranch;
   }, [activeBranch, primaryBranch]);
 
-  const addBranch = useCallback(
-    async ({ name, location, phone }) => {
-      if (!currentUser?.isClinicAdmin) {
-        pushToast('Only Clinic Admins can add new branches.', 'error');
-        return { ok: false, error: 'Unauthorized' };
-      }
-      try {
-        const res = await clinicApi.addBranch({ name, location, phone });
-        const nextBranches = res?.data?.branches;
-        const newBranch = res?.data?.branch;
-        if (Array.isArray(nextBranches)) {
-          setClinics((prev) =>
-            prev.map((c, idx) => (idx === 0 ? { ...c, branches: nextBranches } : c))
-          );
-        }
-        if (newBranch?.id) {
-          setActiveBranchId(newBranch.id);
-          try { localStorage.setItem('dentaflow_active_branch_v1', newBranch.id); } catch { /* ignore */ }
-        }
-        pushToast(`Branch "${name}" created & active.`, 'success', 'Branch Added');
-        return { ok: true, branch: newBranch };
-      } catch (err) {
-        pushToast(err.message || 'Failed to add branch.', 'error');
-        return { ok: false, error: err.message };
-      }
-    },
-    [currentUser, pushToast]
-  );
-
   const effectivePermissions = useMemo(
     () => getEffectivePermissions(currentUser, rolePermissions),
     [currentUser, rolePermissions]
@@ -387,6 +358,35 @@ export function AppProvider({ children }) {
       ...prev.slice(0, 49),
     ]);
   }, []);
+
+  const addBranch = useCallback(
+    async ({ name, location, phone }) => {
+      if (!currentUser?.isClinicAdmin) {
+        pushToast('Only Clinic Admins can add new branches.', 'error');
+        return { ok: false, error: 'Unauthorized' };
+      }
+      try {
+        const res = await clinicApi.addBranch({ name, location, phone });
+        const nextBranches = res?.data?.branches;
+        const newBranch = res?.data?.branch;
+        if (Array.isArray(nextBranches)) {
+          setClinics((prev) =>
+            prev.map((c, idx) => (idx === 0 ? { ...c, branches: nextBranches } : c))
+          );
+        }
+        if (newBranch?.id) {
+          setActiveBranchId(newBranch.id);
+          try { localStorage.setItem('dentaflow_active_branch_v1', newBranch.id); } catch { /* ignore */ }
+        }
+        pushToast(`Branch "${name}" created & active.`, 'success', 'Branch Added');
+        return { ok: true, branch: newBranch };
+      } catch (err) {
+        pushToast(err.message || 'Failed to add branch.', 'error');
+        return { ok: false, error: err.message };
+      }
+    },
+    [currentUser, pushToast]
+  );
 
   const dismissToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));

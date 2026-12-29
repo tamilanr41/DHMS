@@ -125,6 +125,13 @@ export function AppProvider({ children }) {
   const [dateFilter, setDateFilter] = useState('this_month');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const [activeBranchId, setActiveBranchId] = useState(() => {
+    try {
+      return localStorage.getItem('dentaflow_active_branch_v1') || 'BR-01';
+    } catch {
+      return 'BR-01';
+    }
+  });
 
   // Hydrate clinic state from PostgreSQL backend when authenticated
   const hydrateFromBackend = useCallback(async () => {
@@ -212,6 +219,134 @@ export function AppProvider({ children }) {
   );
 
   const currentClinic = useMemo(() => clinics[0], [clinics]);
+
+  // All branches configured on the current clinic (always has a safe primary BR-01 fallback)
+  const clinicBranches = useMemo(() => {
+    const raw = Array.isArray(currentClinic?.branches) ? currentClinic.branches : [];
+    if (raw.length > 0) return raw;
+    return [{ id: 'BR-01', name: 'Main Branch', location: 'Primary', phone: currentClinic?.phone || '' }];
+  }, [currentClinic]);
+
+  const primaryBranch = clinicBranches[0];
+
+  // Authorized branches enforced per user role (Clinic Admins get all branches; staff get only assigned/authorized)
+  const availableBranches = useMemo(() => {
+    if (!currentUser || currentUser.isClinicAdmin) return clinicBranches;
+    const authNames = new Set(
+      [
+        currentUser.assignedBranch,
+        ...(Array.isArray(currentUser.authorizedBranches) ? currentUser.authorizedBranches : []),
+      ]
+        .map((v) => String(v || '').trim().toLowerCase())
+        .filter(Boolean)
+    );
+    if (authNames.size === 0) return [primaryBranch];
+    const matched = clinicBranches.filter(
+      (b) => authNames.has(String(b.id || '').toLowerCase()) || authNames.has(String(b.name || '').toLowerCase())
+    );
+    return matched.length > 0 ? matched : [primaryBranch];
+  }, [currentUser, clinicBranches, primaryBranch]);
+
+  // Guard activeBranchId so unauthorized or stale branch IDs snap safely back to an allowed branch
+  useEffect(() => {
+    if (!availableBranches.length) return;
+    if (activeBranchId === 'ALL' && currentUser?.isClinicAdmin) return;
+    if (!availableBranches.some((b) => b.id === activeBranchId)) {
+      const safeId = availableBranches[0].id;
+      setActiveBranchId(safeId);
+      try {
+        localStorage.setItem('dentaflow_active_branch_v1', safeId);
+      } catch {
+        // ignore
+      }
+    }
+  }, [availableBranches, activeBranchId, currentUser]);
+
+  const activeBranch = useMemo(() => {
+    if (activeBranchId === 'ALL' && currentUser?.isClinicAdmin) {
+      return { id: 'ALL', name: 'All Branches', location: 'Combined View' };
+    }
+    return availableBranches.find((b) => b.id === activeBranchId) || availableBranches[0] || primaryBranch;
+  }, [activeBranchId, availableBranches, primaryBranch, currentUser]);
+
+  const switchBranch = useCallback(
+    (branchId) => {
+      if (branchId === 'ALL') {
+        if (!currentUser?.isClinicAdmin) return false;
+        setActiveBranchId('ALL');
+        try { localStorage.setItem('dentaflow_active_branch_v1', 'ALL'); } catch { /* ignore */ }
+        return true;
+      }
+      const allowed = availableBranches.find((b) => b.id === branchId);
+      if (!allowed) return false;
+      setActiveBranchId(allowed.id);
+      try { localStorage.setItem('dentaflow_active_branch_v1', allowed.id); } catch { /* ignore */ }
+      return true;
+    },
+    [availableBranches, currentUser]
+  );
+
+  // Strict zero-data-loss branch matcher:
+  // Legacy records without a branchId/branch safely belong to primaryBranch (BR-01) so nothing disappears.
+  const matchesActiveBranch = useCallback(
+    (record) => {
+      if (activeBranch?.id === 'ALL' && currentUser?.isClinicAdmin) return true;
+      const targetId = activeBranch?.id || primaryBranch.id;
+      const targetName = String(activeBranch?.name || primaryBranch.name || '').trim().toLowerCase();
+      const recId = String(record?.branchId || '').trim();
+      const recName = String(record?.branch || '').trim().toLowerCase();
+      if (!recId && !recName) {
+        return targetId === primaryBranch.id;
+      }
+      if (recId && recId === targetId) return true;
+      if (recName && recName === targetName) return true;
+      if (targetId === primaryBranch.id && !recId && (recName === 'main branch' || recName === 'indiranagar main')) {
+        return true;
+      }
+      return false;
+    },
+    [activeBranch, primaryBranch, currentUser]
+  );
+
+  const branchPatients = useMemo(() => patients.filter(matchesActiveBranch), [patients, matchesActiveBranch]);
+  const branchAppointments = useMemo(() => appointments.filter(matchesActiveBranch), [appointments, matchesActiveBranch]);
+  const branchPrescriptions = useMemo(() => prescriptions.filter(matchesActiveBranch), [prescriptions, matchesActiveBranch]);
+  const branchInvoices = useMemo(() => invoices.filter(matchesActiveBranch), [invoices, matchesActiveBranch]);
+  const branchInventory = useMemo(() => inventory.filter(matchesActiveBranch), [inventory, matchesActiveBranch]);
+
+  const targetWriteBranch = useMemo(() => {
+    if (activeBranch?.id && activeBranch.id !== 'ALL') return activeBranch;
+    return primaryBranch;
+  }, [activeBranch, primaryBranch]);
+
+  const addBranch = useCallback(
+    async ({ name, location, phone }) => {
+      if (!currentUser?.isClinicAdmin) {
+        pushToast('Only Clinic Admins can add new branches.', 'error');
+        return { ok: false, error: 'Unauthorized' };
+      }
+      try {
+        const res = await clinicApi.addBranch({ name, location, phone });
+        const nextBranches = res?.data?.branches;
+        const newBranch = res?.data?.branch;
+        if (Array.isArray(nextBranches)) {
+          setClinics((prev) =>
+            prev.map((c, idx) => (idx === 0 ? { ...c, branches: nextBranches } : c))
+          );
+        }
+        if (newBranch?.id) {
+          setActiveBranchId(newBranch.id);
+          try { localStorage.setItem('dentaflow_active_branch_v1', newBranch.id); } catch { /* ignore */ }
+        }
+        pushToast(`Branch "${name}" created & active.`, 'success', 'Branch Added');
+        return { ok: true, branch: newBranch };
+      } catch (err) {
+        pushToast(err.message || 'Failed to add branch.', 'error');
+        return { ok: false, error: err.message };
+      }
+    },
+    [currentUser, pushToast]
+  );
 
   const effectivePermissions = useMemo(
     () => getEffectivePermissions(currentUser, rolePermissions),
@@ -644,7 +779,8 @@ export function AppProvider({ children }) {
         gender: cleanText(data.gender) || 'Other',
         bloodGroup: cleanText(data.bloodGroup) || 'O+',
         clinicId: currentClinic.id,
-        branch: cleanText(data.branch) || currentUser?.assignedBranch || 'Indiranagar Main',
+        branchId: data.branchId || targetWriteBranch.id,
+        branch: cleanText(data.branch) || targetWriteBranch.name,
         totalVisits: 0,
         lastVisit: data.lastVisit || todayISO(),
         createdAt: todayISO(),
@@ -733,7 +869,8 @@ export function AppProvider({ children }) {
         doctorId: data.doctorId,
         doctorName: cleanText(doctor?.name || data.doctorName) || 'Doctor',
         clinicId: currentClinic.id,
-        branch: cleanText(data.branch || doctor?.assignedBranch) || 'Indiranagar Main',
+        branchId: data.branchId || patient?.branchId || targetWriteBranch.id,
+        branch: cleanText(data.branch || patient?.branch) || targetWriteBranch.name,
         date: data.date,
         time: data.time,
         duration: Number(data.duration) || 30,
@@ -872,6 +1009,8 @@ export function AppProvider({ children }) {
         doctorName: doctor?.name,
         appointmentId: data.appointmentId || '',
         clinicId: currentClinic.id,
+        branchId: data.branchId || patient?.branchId || targetWriteBranch.id,
+        branch: cleanText(data.branch || patient?.branch) || targetWriteBranch.name,
         date: data.date || todayISO(),
         diagnosis: data.diagnosis,
         treatmentDetails: data.treatmentDetails || '',
@@ -941,7 +1080,8 @@ export function AppProvider({ children }) {
         doctorId: data.doctorId || currentUser?.id,
         doctorName: doctor?.name || currentUser?.name,
         clinicId: currentClinic.id,
-        branch: data.branch || currentUser?.assignedBranch || 'Indiranagar Main',
+        branchId: data.branchId || patient?.branchId || targetWriteBranch.id,
+        branch: cleanText(data.branch || patient?.branch) || targetWriteBranch.name,
         date: data.date || todayISO(),
         items: data.items || [],
         discount,
@@ -1083,6 +1223,8 @@ export function AppProvider({ children }) {
         stock: Number(data.stock) || 0,
         lowStockThreshold: Number(data.lowStockThreshold) || 12,
         clinicId: currentClinic.id,
+        branchId: data.branchId || targetWriteBranch.id,
+        branch: cleanText(data.branch) || targetWriteBranch.name,
       };
       setInventory((prev) => [product, ...prev]);
       if (getClinicTokens().accessToken) {
@@ -1197,12 +1339,23 @@ export function AppProvider({ children }) {
       registrationRequests,
       rolePermissions,
       effectivePermissions,
-      patients,
-      appointments,
+      patients: branchPatients,
+      appointments: branchAppointments,
+      allPatients: patients,
+      allAppointments: appointments,
       dentalRecords,
-      prescriptions,
-      invoices,
-      inventory,
+      prescriptions: branchPrescriptions,
+      invoices: branchInvoices,
+      inventory: branchInventory,
+      allPrescriptions: prescriptions,
+      allInvoices: invoices,
+      allInventory: inventory,
+      branches: clinicBranches,
+      availableBranches,
+      activeBranch,
+      activeBranchId,
+      switchBranch,
+      addBranch,
       subscription,
       notifications,
       auditLogs,
@@ -1261,6 +1414,17 @@ export function AppProvider({ children }) {
       effectivePermissions,
       patients,
       appointments,
+      branchPatients,
+      branchAppointments,
+      branchPrescriptions,
+      branchInvoices,
+      branchInventory,
+      clinicBranches,
+      availableBranches,
+      activeBranch,
+      activeBranchId,
+      switchBranch,
+      addBranch,
       dentalRecords,
       prescriptions,
       invoices,

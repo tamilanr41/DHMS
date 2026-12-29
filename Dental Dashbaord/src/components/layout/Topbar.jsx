@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import {
   Search,
@@ -12,9 +13,12 @@ import {
   ShieldCheck,
   RotateCcw,
   Building2,
+  GitBranch,
+  Plus,
+  Check,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Avatar, Dropdown, Badge } from '../ui';
+import { Avatar, Dropdown, Badge, Modal, Button } from '../ui';
 
 const ROUTE_TITLES = {
   '/dashboard': { title: 'Dashboard', crumb: 'Overview' },
@@ -46,9 +50,28 @@ export function Topbar({ onOpenMobileNav }) {
     markAllNotificationsRead,
     logout,
     resetDemoData,
+    availableBranches = [],
+    activeBranch,
+    switchBranch,
+    addBranch,
   } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
+  const [branchModalOpen, setBranchModalOpen] = useState(false);
+  const [branchForm, setBranchForm] = useState({ name: '', location: '', phone: '' });
+  const [branchSaving, setBranchSaving] = useState(false);
+
+  const handleCreateBranch = async (e) => {
+    e.preventDefault();
+    if (!branchForm.name.trim()) return;
+    setBranchSaving(true);
+    const res = await addBranch(branchForm);
+    setBranchSaving(false);
+    if (res?.ok) {
+      setBranchForm({ name: '', location: '', phone: '' });
+      setBranchModalOpen(false);
+    }
+  };
 
   const matchedKey =
     Object.keys(ROUTE_TITLES).find((k) => location.pathname.startsWith(k)) || '/dashboard';
@@ -104,6 +127,81 @@ export function Topbar({ onOpenMobileNav }) {
 
         {/* Right Controls */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Multi-Branch Site Swap Dropdown */}
+          <Dropdown
+            className="w-[240px] p-1.5"
+            trigger={
+              <button
+                type="button"
+                title="Switch active branch / site"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-blue-200/80 bg-blue-50/80 px-3 text-xs font-bold text-[#1e3a8a] hover:bg-blue-100/80 transition cursor-pointer shadow-sm"
+              >
+                <GitBranch className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                <span className="truncate max-w-[110px] sm:max-w-[130px]">
+                  {activeBranch?.name || 'Main Branch'}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+              </button>
+            }
+          >
+            <div className="px-2.5 py-1.5 border-b border-slate-100">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Switch Branch (Site Swap)
+              </p>
+            </div>
+            <div className="py-1 space-y-0.5">
+              {currentUser?.isClinicAdmin && availableBranches.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => switchBranch('ALL')}
+                  className={`flex w-full items-center justify-between rounded-[9px] px-2.5 py-2 text-left text-xs font-semibold transition cursor-pointer ${
+                    activeBranch?.id === 'ALL'
+                      ? 'bg-blue-50 text-blue-700'
+                      : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <div>
+                    <p className="font-bold">All Branches</p>
+                    <p className="text-[10px] text-slate-400">Combined view</p>
+                  </div>
+                  {activeBranch?.id === 'ALL' && <Check className="h-3.5 w-3.5 text-blue-600" />}
+                </button>
+              )}
+              {availableBranches.map((br) => (
+                <button
+                  key={br.id}
+                  type="button"
+                  onClick={() => switchBranch(br.id)}
+                  className={`flex w-full items-center justify-between rounded-[9px] px-2.5 py-2 text-left text-xs font-semibold transition cursor-pointer ${
+                    activeBranch?.id === br.id
+                      ? 'bg-blue-50 text-blue-700'
+                      : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-bold">{br.name}</p>
+                    <p className="truncate text-[10px] text-slate-400">
+                      {br.id} · {br.location || 'Primary'}
+                    </p>
+                  </div>
+                  {activeBranch?.id === br.id && <Check className="h-3.5 w-3.5 text-blue-600 shrink-0" />}
+                </button>
+              ))}
+            </div>
+            {currentUser?.isClinicAdmin && (
+              <div className="border-t border-slate-100 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setBranchModalOpen(true)}
+                  className="flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left text-xs font-bold text-blue-600 hover:bg-blue-50 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add New Branch
+                </button>
+              </div>
+            )}
+          </Dropdown>
+
           {/* Date Filter Pill */}
           <div className="hidden items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/90 px-3 py-1.5 shadow-sm sm:flex">
             <Calendar className="h-3.5 w-3.5 text-blue-600" />
@@ -273,6 +371,59 @@ export function Topbar({ onOpenMobileNav }) {
         )}
       </div>
       </div>
+
+      {/* Add Branch Modal (Clinic Admin Only) */}
+      <Modal
+        open={branchModalOpen}
+        onClose={() => setBranchModalOpen(false)}
+        title="Add New Branch"
+        size="sm"
+      >
+        <form onSubmit={handleCreateBranch} className="space-y-3.5">
+          <p className="text-xs text-slate-500">
+            Each branch keeps its own patients, appointments, prescriptions, invoices, and inventory securely isolated.
+          </p>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Branch Name *</label>
+            <input
+              required
+              type="text"
+              value={branchForm.name}
+              onChange={(e) => setBranchForm((p) => ({ ...p, name: e.target.value }))}
+              placeholder="e.g. Anna Nagar Branch"
+              className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Location / Area</label>
+            <input
+              type="text"
+              value={branchForm.location}
+              onChange={(e) => setBranchForm((p) => ({ ...p, location: e.target.value }))}
+              placeholder="e.g. Chennai West"
+              className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Branch Phone</label>
+            <input
+              type="tel"
+              value={branchForm.phone}
+              onChange={(e) => setBranchForm((p) => ({ ...p, phone: e.target.value }))}
+              placeholder="+91 98400 12345"
+              className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setBranchModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={branchSaving}>
+              {branchSaving ? 'Creating…' : 'Create Branch'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </header>
   );
 }

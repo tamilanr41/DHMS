@@ -506,6 +506,100 @@ router.post('/support-tickets', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ---- MULTI-BRANCH MANAGEMENT (CLINIC ADMIN ONLY, SAFE NO-DATA-LOSS) ----
+router.post('/branches', async (req, res, next) => {
+  try {
+    if (!req.user?.is_clinic_admin) {
+      throw forbidden('Only Clinic Administrators can add new branches.');
+    }
+    const name = String(req.body?.name || '').trim();
+    const location = String(req.body?.location || '').trim();
+    const phone = String(req.body?.phone || '').trim();
+    if (!name || name.length < 2) throw badRequest('Branch name is required.');
+
+    const clinicRes = await query('SELECT branches FROM clinics WHERE id = $1', [req.clinicId]);
+    const existing = Array.isArray(clinicRes.rows[0]?.branches) ? clinicRes.rows[0].branches : [];
+    if (existing.some((b) => String(b.name || '').trim().toLowerCase() === name.toLowerCase())) {
+      throw badRequest(`A branch named "${name}" already exists.`);
+    }
+
+    const maxNum = existing.reduce((max, b) => {
+      const m = String(b.id || '').match(/BR-(\d+)/);
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 0);
+    const newBranch = {
+      id: `BR-${String(maxNum + 1).padStart(2, '0')}`,
+      name,
+      location: location || 'Branch Location',
+      phone,
+      createdAt: new Date().toISOString().split('T')[0],
+    };
+    const nextBranches = [...existing, newBranch];
+    await query('UPDATE clinics SET branches = $1, updated_at = NOW() WHERE id = $2', [
+      JSON.stringify(nextBranches),
+      req.clinicId,
+    ]);
+    await logAudit({
+      scope: 'clinic',
+      clinicId: req.clinicId,
+      actorId: req.user.id,
+      actorName: req.user.name,
+      module: 'Branches',
+      action: `Added branch ${newBranch.name} (${newBranch.id})`,
+    });
+    res.status(201).json({ ok: true, data: { branch: newBranch, branches: nextBranches } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/branches/:branchId', async (req, res, next) => {
+  try {
+    if (!req.user?.is_clinic_admin) {
+      throw forbidden('Only Clinic Administrators can remove branches.');
+    }
+    const branchId = req.params.branchId;
+    if (branchId === 'BR-01') {
+      throw badRequest('Primary branch cannot be deleted.');
+    }
+    const clinicRes = await query('SELECT branches FROM clinics WHERE id = $1', [req.clinicId]);
+    const existing = Array.isArray(clinicRes.rows[0]?.branches) ? clinicRes.rows[0].branches : [];
+    const target = existing.find((b) => b.id === branchId);
+    if (!target) throw notFoundErr('Branch not found.');
+
+    const [pCnt, aCnt] = await Promise.all([
+      query(
+        `SELECT COUNT(*)::int AS cnt FROM patients WHERE clinic_id = $1 AND (data->>'branchId' = $2 OR LOWER(COALESCE(data->>'branch','')) = $3)`,
+        [req.clinicId, branchId, String(target.name || '').toLowerCase()]
+      ),
+      query(
+        `SELECT COUNT(*)::int AS cnt FROM appointments WHERE clinic_id = $1 AND (data->>'branchId' = $2 OR LOWER(COALESCE(data->>'branch','')) = $3)`,
+        [req.clinicId, branchId, String(target.name || '').toLowerCase()]
+      ),
+    ]);
+    if ((pCnt.rows[0]?.cnt || 0) > 0 || (aCnt.rows[0]?.cnt || 0) > 0) {
+      throw badRequest('Cannot delete a branch that has patient or appointment records. Data is protected.');
+    }
+
+    const nextBranches = existing.filter((b) => b.id !== branchId);
+    await query('UPDATE clinics SET branches = $1, updated_at = NOW() WHERE id = $2', [
+      JSON.stringify(nextBranches),
+      req.clinicId,
+    ]);
+    await logAudit({
+      scope: 'clinic',
+      clinicId: req.clinicId,
+      actorId: req.user.id,
+      actorName: req.user.name,
+      module: 'Branches',
+      action: `Removed empty branch ${target.name} (${branchId})`,
+    });
+    res.json({ ok: true, data: { branches: nextBranches } });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ---- NOTIFICATIONS & AUDIT ----
 router.put('/notifications/:id/read', async (req, res, next) => {
   try {

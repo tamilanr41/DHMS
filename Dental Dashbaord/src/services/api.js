@@ -146,6 +146,8 @@ export const authService = {
 
 export const clinicApi = {
   bootstrap: () => apiRequest('/clinic/bootstrap'),
+  addBranch: (data) => apiRequest('/clinic/branches', { method: 'POST', body: data }),
+  deleteBranch: (branchId) => apiRequest(`/clinic/branches/${branchId}`, { method: 'DELETE' }),
   createPatient: (data) => apiRequest('/clinic/patients', { method: 'POST', body: data }),
   updatePatient: (id, data) => apiRequest(`/clinic/patients/${id}`, { method: 'PUT', body: data }),
   deletePatient: (id) => apiRequest(`/clinic/patients/${id}`, { method: 'DELETE' }),

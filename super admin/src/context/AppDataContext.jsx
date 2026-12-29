@@ -39,6 +39,7 @@ export function AppDataProvider({ children }) {
     totalMembers: 0,
     totalClinicRevenue: 0,
   });
+  const [systemHealth, setSystemHealth] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const refreshData = useCallback(async () => {
@@ -63,6 +64,9 @@ export function AppDataProvider({ children }) {
       }
       if (d.platformSummary) {
         setPlatformSummary(d.platformSummary);
+      }
+      if (d.systemHealth) {
+        setSystemHealth(d.systemHealth);
       }
     } catch (err) {
       notif?.showToast(err.message || 'Failed to load live platform data.', 'error');
@@ -417,6 +421,22 @@ export function AppDataProvider({ children }) {
     [notif]
   );
 
+  const runExpiryCheck = useCallback(async () => {
+    try {
+      const res = await adminApi.runExpiryCheck();
+      const d = res?.data || {};
+      await refreshData();
+      notif?.showToast(
+        `Expiry check done: ${d.warned?.length || 0} expiring soon, ${d.expired?.length || 0} marked Expired.`,
+        d.expired?.length > 0 ? 'warning' : 'success'
+      );
+      return d;
+    } catch (err) {
+      notif?.showToast(err.message || 'Expiry check failed.', 'error');
+      return null;
+    }
+  }, [refreshData, notif]);
+
   const resetDemoData = useCallback(() => {
     refreshData();
     notif?.showToast('Refreshed live data from database.', 'info');
@@ -435,8 +455,10 @@ export function AppDataProvider({ children }) {
       importExportLogs,
       platformSettings,
       platformSummary,
+      systemHealth,
       loading,
       refreshData,
+      runExpiryCheck,
       verifyRequestDocument,
       updateRequestStatus,
       approveClinicRequest,
@@ -473,8 +495,10 @@ export function AppDataProvider({ children }) {
       importExportLogs,
       platformSettings,
       platformSummary,
+      systemHealth,
       loading,
       refreshData,
+      runExpiryCheck,
       verifyRequestDocument,
       updateRequestStatus,
       approveClinicRequest,

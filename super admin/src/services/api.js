@@ -125,4 +125,9 @@ export const adminApi = {
   deleteMember: (id) => adminApiRequest(`/admin/members/${id}`, { method: 'DELETE' }),
   updateProfile: (patch) => adminApiRequest('/admin/profile', { method: 'PUT', body: patch }),
   updateSettings: (patch) => adminApiRequest('/admin/settings', { method: 'PUT', body: patch }),
+  getAuditLogs: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return adminApiRequest(`/admin/audit-logs${qs ? `?${qs}` : ''}`);
+  },
+  runExpiryCheck: () => adminApiRequest('/admin/subscriptions/run-expiry-check', { method: 'POST' }),
 };

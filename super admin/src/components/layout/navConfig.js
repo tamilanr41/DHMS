@@ -77,6 +77,7 @@ export const NAV_ITEMS = [
     children: [
       { label: 'My Profile', to: '/settings/profile', permission: 'settings.profile' },
       { label: 'Notifications', to: '/settings/notifications', permission: 'settings.notifications' },
+      { label: 'Audit Logs', to: '/settings/audit-logs', permission: 'settings.view' },
       { label: 'Account Settings', to: '/settings/account', permission: 'settings.view' },
     ],
   },

@@ -74,6 +74,7 @@ router.get('/bootstrap', async (req, res, next) => {
       subRes,
       notifRes,
       auditRes,
+      platformSetRes,
     ] = await Promise.all([
       query('SELECT * FROM clinics WHERE id = $1', [clinicId]),
       query('SELECT * FROM users WHERE clinic_id = $1 ORDER BY created_at ASC', [clinicId]),
@@ -91,6 +92,7 @@ router.get('/bootstrap', async (req, res, next) => {
         `SELECT * FROM audit_logs WHERE scope = 'clinic' AND clinic_id = $1 ORDER BY created_at DESC LIMIT 100`,
         [clinicId]
       ),
+      query("SELECT value FROM platform_settings WHERE key = 'global'"),
     ]);
 
     const rolePermissions = {};
@@ -122,6 +124,7 @@ router.get('/bootstrap', async (req, res, next) => {
           details: r.details,
           timestamp: r.created_at,
         })),
+        announcement: platformSetRes.rows[0]?.value?.broadcastAnnouncement || null,
       },
     });
   } catch (err) {

@@ -119,6 +119,7 @@ export function AppProvider({ children }) {
   const [subscription, setSubscription] = useState(saved?.subscription || INITIAL_SUBSCRIPTION);
   const [notifications, setNotifications] = useState(saved?.notifications || INITIAL_NOTIFICATIONS);
   const [auditLogs, setAuditLogs] = useState(saved?.auditLogs || INITIAL_AUDIT_LOGS);
+  const [announcement, setAnnouncement] = useState(null);
 
   const [currentUserId, setCurrentUserId] = useState(saved?.currentUserId || null);
   const [globalSearch, setGlobalSearch] = useState('');
@@ -152,6 +153,7 @@ export function AppProvider({ children }) {
       if (d.subscription) setSubscription(d.subscription);
       if (Array.isArray(d.notifications)) setNotifications(d.notifications);
       if (Array.isArray(d.auditLogs)) setAuditLogs(d.auditLogs);
+      if (d.announcement) setAnnouncement(d.announcement);
     } catch {
       // Backend unreachable; keep current state
     }
@@ -1357,6 +1359,8 @@ export function AppProvider({ children }) {
       switchBranch,
       addBranch,
       subscription,
+      announcement,
+      setAnnouncement,
       notifications,
       auditLogs,
       currentUserId,
@@ -1430,6 +1434,8 @@ export function AppProvider({ children }) {
       invoices,
       inventory,
       subscription,
+      announcement,
+      setAnnouncement,
       notifications,
       auditLogs,
       currentUserId,

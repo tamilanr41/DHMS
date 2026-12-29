@@ -420,9 +420,20 @@ export function ClinicRequests() {
     },
     {
       key: 'clinicType',
-      label: 'Clinic Type',
+      label: 'Requested Plan',
       sortable: true,
-      render: (r) => <span className="text-[15px] text-[#172B4D]">{r.clinicType}</span>,
+      render: (r) => (
+        <div className="flex flex-col">
+          <span className="inline-flex w-fit items-center rounded-full bg-[#EAF6FC] px-2.5 py-0.5 text-xs font-bold text-[#142B4A]">
+            {r.requestedPlanName || 'Free Trial'}
+          </span>
+          <span className="mt-0.5 text-[11px] text-[#64748B]">
+            {Number(r.requestedPlanPrice || 0) === 0
+              ? 'Free'
+              : `₹${Number(r.requestedPlanPrice).toLocaleString('en-IN')}`}
+          </span>
+        </div>
+      ),
     },
     {
       key: 'city',
@@ -633,6 +644,15 @@ export function ClinicRequests() {
                   <dt className="text-xs text-[#8492A6]">Registration Number</dt>
                   <dd className="mt-0.5 font-mono text-[13px] font-medium text-[#172B4D]">
                     {selectedRequest.regNumber || selectedRequest.registrationNumber || 'MH-DEN-2026-8841'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-[#8492A6]">Requested Plan</dt>
+                  <dd className="mt-0.5 inline-flex items-center rounded-full bg-[#EAF6FC] px-2.5 py-0.5 text-xs font-bold text-[#142B4A]">
+                    {selectedRequest.requestedPlanName || 'Free Trial'}
+                    {Number(selectedRequest.requestedPlanPrice || 0) > 0
+                      ? ` (₹${Number(selectedRequest.requestedPlanPrice).toLocaleString('en-IN')})`
+                      : ' (Free)'}
                   </dd>
                 </div>
                 <div>

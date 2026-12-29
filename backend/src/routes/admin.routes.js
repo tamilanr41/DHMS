@@ -46,15 +46,20 @@ function mapMember(row) {
   };
 }
 
-function mapRequest(row) {
+function mapRequest(row, planMap = {}) {
   const d = row.data || {};
   const createdDate = row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : '';
+  const requestedPlanId = d.requestedPlanId || 'PLAN-TRIAL';
+  const matchedPlan = planMap[requestedPlanId];
   return {
     ...d,
     id: row.id,
     clinicName: row.clinic_name || d.clinicName || '',
     status: row.status || d.requestStatus || 'Pending',
     requestStatus: row.status || d.requestStatus || 'Pending',
+    requestedPlanId,
+    requestedPlanName: d.requestedPlanName || (matchedPlan ? matchedPlan.name : requestedPlanId === 'PLAN-TRIAL' ? 'Free Trial' : requestedPlanId),
+    requestedPlanPrice: matchedPlan ? Number(matchedPlan.price || 0) : 0,
     documents: Array.isArray(d.documents) ? d.documents : [],
     documentsStatus: d.documentsStatus || 'Pending',
     history: Array.isArray(d.history) ? d.history : [],
@@ -256,7 +261,11 @@ router.get('/bootstrap', async (req, res, next) => {
     clinicsRes.rows.forEach((c) => { clinicNameMap[c.id] = c.name; });
 
     const planNameMap = {};
-    plansRes.rows.forEach((p) => { planNameMap[p.id] = p.name; });
+    const planMap = {};
+    plansRes.rows.forEach((p) => {
+      planNameMap[p.id] = p.name;
+      planMap[p.id] = p;
+    });
 
     const liveStats = {};
     usersAggRes.rows.forEach((r) => {
@@ -318,7 +327,7 @@ router.get('/bootstrap', async (req, res, next) => {
     res.json({
       ok: true,
       data: {
-        requests: reqRes.rows.map(mapRequest),
+        requests: reqRes.rows.map((r) => mapRequest(r, planMap)),
         clinics: mappedClinics,
         plans: plansRes.rows.map(mapPlan),
         subscriptions: mappedSubscriptions,
@@ -331,6 +340,8 @@ router.get('/bootstrap', async (req, res, next) => {
           actor: r.actor_name,
           module: r.module,
           action: r.action,
+          scope: r.scope,
+          clinicId: r.clinic_id,
         })),
         importExportLogs: ieRes.rows.map((r) => ({
           id: r.id,
@@ -341,6 +352,12 @@ router.get('/bootstrap', async (req, res, next) => {
         })),
         platformSettings: setRes.rows[0]?.value || {},
         platformSummary,
+        systemHealth: {
+          dbStatus: 'connected',
+          uptimeSeconds: Math.round(process.uptime()),
+          nodeVersion: process.version,
+          serverTime: new Date().toISOString(),
+        },
       },
     });
   } catch (err) {
@@ -1032,6 +1049,123 @@ router.put('/profile', async (req, res, next) => {
     const updated = await query('SELECT * FROM admin_members WHERE id=$1', [req.admin.id]);
     await logAudit({ scope: 'admin', actorId: req.admin.id, actorName: req.admin.name, module: 'Settings', action: 'Updated own profile' });
     res.json({ ok: true, data: mapMember(updated.rows[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- AUDIT LOGS VIEWER (FULL IMMUTABLE TRAIL) ----
+router.get('/audit-logs', requireAdminPermission('settings.view'), async (req, res, next) => {
+  try {
+    const scope = String(req.query.scope || 'all');
+    const mod = String(req.query.module || '');
+    const limit = Math.min(500, Math.max(20, Number(req.query.limit || 200)));
+    const conditions = [];
+    const params = [];
+    if (scope === 'admin' || scope === 'clinic') {
+      params.push(scope);
+      conditions.push(`scope = $${params.length}`);
+    }
+    if (mod) {
+      params.push(mod);
+      conditions.push(`module = $${params.length}`);
+    }
+    params.push(limit);
+    const whereSql = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const { rows } = await query(
+      `SELECT id, scope, clinic_id, actor_id, actor_name, module, action, details, created_at
+       FROM audit_logs ${whereSql} ORDER BY created_at DESC LIMIT $${params.length}`,
+      params
+    );
+    res.json({
+      ok: true,
+      data: rows.map((r) => ({
+        id: `AUD-${r.id}`,
+        scope: r.scope,
+        clinicId: r.clinic_id || '',
+        actorId: r.actor_id || '',
+        actor: r.actor_name,
+        module: r.module,
+        action: r.action,
+        details: r.details || {},
+        date: r.created_at,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- TRIAL / PLAN EXPIRY ENFORCEMENT ENGINE ----
+router.post('/subscriptions/run-expiry-check', requireAdminPermission('subscriptions.renew'), async (req, res, next) => {
+  try {
+    const settingsRes = await query("SELECT value FROM platform_settings WHERE key='global'");
+    const graceDays = Number(settingsRes.rows[0]?.value?.gracePeriodDays ?? 3);
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+
+    const subsRes = await query(
+      "SELECT * FROM saas_subscriptions WHERE status IN ('Active', 'Free Trial')"
+    );
+
+    const warned = [];
+    const expired = [];
+
+    for (const sub of subsRes.rows) {
+      if (!sub.end_date) continue;
+      const exp = new Date(sub.end_date);
+      if (Number.isNaN(exp.getTime())) continue;
+      const remainingDays = Math.ceil((exp.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      const clinicId = sub.clinic_id;
+
+      if (remainingDays >= 0 && remainingDays <= 7) {
+        warned.push({ subscriptionId: sub.id, clinicId, remainingDays, expiryDate: sub.end_date });
+        if (clinicId) {
+          const ntfId = `NTF-EXP-${sub.id}-${todayStr}`;
+          await query(
+            `INSERT INTO clinic_notifications (id, clinic_id, title, message, type, read, data)
+             VALUES ($1,$2,$3,$4,'warning',FALSE,$5)
+             ON CONFLICT (id) DO NOTHING`,
+            [
+              ntfId,
+              clinicId,
+              remainingDays === 0 ? 'Plan Expires Today' : `Plan Expiring in ${remainingDays} Day(s)`,
+              `Your ${sub.data?.planName || 'subscription'} plan expires on ${sub.end_date}. Please renew to avoid service interruption.`,
+              { category: 'Subscription Expiry', expiryDate: sub.end_date, remainingDays },
+            ]
+          );
+        }
+      } else if (remainingDays < -graceDays) {
+        expired.push({ subscriptionId: sub.id, clinicId, remainingDays, expiryDate: sub.end_date });
+        const nextData = { ...(sub.data || {}), status: 'Expired' };
+        await query("UPDATE saas_subscriptions SET status='Expired', data=$1, updated_at=NOW() WHERE id=$2", [nextData, sub.id]);
+        if (clinicId) {
+          await query("UPDATE clinics SET status='Expired', updated_at=NOW() WHERE id=$1", [clinicId]);
+          const ntfId = `NTF-EXPIRED-${sub.id}-${todayStr}`;
+          await query(
+            `INSERT INTO clinic_notifications (id, clinic_id, title, message, type, read, data)
+             VALUES ($1,$2,'Subscription Expired',$3,'error',FALSE,$4)
+             ON CONFLICT (id) DO NOTHING`,
+            [
+              ntfId,
+              clinicId,
+              `Your subscription expired on ${sub.end_date} (after ${graceDays}-day grace period). Contact ZNS Solution to renew.`,
+              { category: 'Subscription Expiry', expiryDate: sub.end_date },
+            ]
+          );
+        }
+      }
+    }
+
+    await logAudit({
+      scope: 'admin',
+      actorId: req.admin.id,
+      actorName: req.admin.name,
+      module: 'Subscriptions',
+      action: `Expiry check completed: ${warned.length} expiring soon, ${expired.length} marked Expired`,
+    });
+
+    res.json({ ok: true, data: { checked: subsRes.rows.length, warned, expired, graceDays } });
   } catch (err) {
     next(err);
   }

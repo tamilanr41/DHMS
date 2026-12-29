@@ -7,12 +7,12 @@ import { Button } from '../../components/common/Button';
 import { AppDataContext } from '../../context/AppDataContext';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { formatDate } from '../../utils/dateUtils';
-import { exportToPrintablePDF } from '../../utils/exportUtils';
+import { printSaasTaxInvoice } from '../../utils/printSaasInvoice';
 
 export function TransactionDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { transactions = [], clinics = [] } = useContext(AppDataContext);
+  const { transactions = [], clinics = [], platformSettings = {} } = useContext(AppDataContext);
 
   const txn = transactions.find((t) => t.id === id);
   const clinic = clinics.find((c) => c.id === txn?.clinicId);
@@ -33,20 +33,7 @@ export function TransactionDetails() {
   const baseAmount = Math.max(0, Number(txn.amount || 0) - Number(txn.gstAmount || 0));
 
   const handlePrint = () => {
-    exportToPrintablePDF(
-      `Invoice ${txn.invoiceNo}`,
-      [txn],
-      [
-        { key: 'invoiceNo', label: 'Invoice #' },
-        { key: 'id', label: 'Transaction ID' },
-        { key: 'clinicName', label: 'Billed To' },
-        { key: 'planName', label: 'Subscription Plan' },
-        { key: 'paymentDate', label: 'Payment Date' },
-        { key: 'amount', label: 'Total Amount (INR)' },
-        { key: 'gstAmount', label: 'GST Included (INR)' },
-        { key: 'status', label: 'Status' },
-      ]
-    );
+    printSaasTaxInvoice(txn, Number(platformSettings.gstPercentage || 18));
   };
 
   return (
@@ -77,7 +64,7 @@ export function TransactionDetails() {
         <div className="bg-white rounded-[18px] border border-[#E7ECF2] overflow-hidden shadow-sm">
           <div className="bg-[#0B1930] text-white px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <p className="text-xs text-[#65B9E8] font-semibold uppercase tracking-wider">DentFlow SaaS Tax Invoice</p>
+              <p className="text-xs text-[#65B9E8] font-semibold uppercase tracking-wider">ZNS Solution Tax Invoice</p>
               <h2 className="text-2xl font-bold mt-1">{txn.invoiceNo}</h2>
               <p className="text-xs text-[#8492A6] mt-0.5">Transaction Ref: {txn.id}</p>
             </div>

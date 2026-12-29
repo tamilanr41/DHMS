@@ -40,6 +40,7 @@ import { TicketDetails } from '../pages/support/TicketDetails';
 import { ProfileSettings } from '../pages/settings/ProfileSettings';
 import { NotificationSettings } from '../pages/settings/NotificationSettings';
 import { AccountSettings } from '../pages/settings/AccountSettings';
+import { AuditLogsPage } from '../pages/settings/AuditLogsPage';
 
 function Guard({ permission, children }) {
   return (
@@ -92,6 +93,7 @@ export function AppRoutes() {
       {/* Settings */}
       <Route path="/settings/profile" element={<Guard permission="settings.profile"><ProfileSettings /></Guard>} />
       <Route path="/settings/notifications" element={<Guard permission="settings.notifications"><NotificationSettings /></Guard>} />
+      <Route path="/settings/audit-logs" element={<Guard permission="settings.view"><AuditLogsPage /></Guard>} />
       <Route path="/settings/account" element={<Guard permission="settings.view"><AccountSettings /></Guard>} />
 
       {/* Fallback */}

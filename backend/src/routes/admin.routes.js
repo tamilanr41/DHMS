@@ -48,6 +48,7 @@ function mapMember(row) {
 
 function mapRequest(row) {
   const d = row.data || {};
+  const createdDate = row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : '';
   return {
     ...d,
     id: row.id,
@@ -57,7 +58,8 @@ function mapRequest(row) {
     documents: Array.isArray(d.documents) ? d.documents : [],
     documentsStatus: d.documentsStatus || 'Pending',
     history: Array.isArray(d.history) ? d.history : [],
-    submittedDate: d.submittedDate || (row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : ''),
+    submittedDate: d.submittedDate || d.registrationDate || createdDate,
+    registrationDate: d.registrationDate || d.submittedDate || createdDate,
   };
 }
 

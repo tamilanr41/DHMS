@@ -64,16 +64,17 @@ router.post('/clinic-request', requestLimiter, async (req, res, next) => {
     const input = parsed.data;
     const emailLower = input.email.trim().toLowerCase();
 
-    // Prevent spam duplicate pending requests for the same email
+    // Prevent spam duplicate pending requests for the same email AND clinic name
     const dupRes = await query(
       `SELECT id FROM saas_clinic_requests
        WHERE LOWER(COALESCE(data->>'email', '')) = $1
+         AND LOWER(COALESCE(clinic_name, '')) = $2
          AND status IN ('Pending', 'Pending Review', 'Under Review', 'Documents Required')
        LIMIT 1`,
-      [emailLower]
+      [emailLower, input.clinicName.trim().toLowerCase()]
     );
     if (dupRes.rows.length > 0) {
-      throw badRequest(`A clinic request for ${emailLower} is already pending review (${dupRes.rows[0].id}).`);
+      throw badRequest(`A request for ${input.clinicName.trim()} (${emailLower}) is already pending review (${dupRes.rows[0].id}).`);
     }
 
     const allReqs = await query('SELECT id FROM saas_clinic_requests');
@@ -117,6 +118,7 @@ router.post('/clinic-request', requestLimiter, async (req, res, next) => {
       requestedPlanId: input.requestedPlanId || 'PLAN-TRIAL',
       notes: (input.notes || '').trim(),
       submittedDate: today,
+      registrationDate: today,
       requestStatus: 'Pending',
       documentsStatus: 'Pending',
       doctorInfo: {

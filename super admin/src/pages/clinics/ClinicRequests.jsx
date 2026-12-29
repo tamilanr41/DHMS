@@ -177,11 +177,7 @@ export function ClinicRequests() {
   const [docStatusOverrides, setDocStatusOverrides] = useState({});
 
   const baseRequests = useMemo(() => {
-    const list = Array.isArray(requests) && requests.length > 0 ? requests : [FALLBACK_NEW_REQUEST];
-    const hasPending = list.some(
-      (r) => r.requestStatus !== 'Approved' && r.requestStatus !== 'Rejected'
-    );
-    return hasPending ? list : [FALLBACK_NEW_REQUEST, ...list];
+    return Array.isArray(requests) ? requests : [];
   }, [requests]);
 
   const enrichedRequests = useMemo(() => {
@@ -230,7 +226,8 @@ export function ClinicRequests() {
       if (dateFilter && r.registrationDate !== dateFilter) return false;
       if (periodFilter === 'monthly') {
         const currentYearMonth = new Date().toISOString().slice(0, 7);
-        if (!String(r.registrationDate || '').startsWith(currentYearMonth)) return false;
+        const dStr = String(r.registrationDate || r.submittedDate || '');
+        if (!dStr.startsWith(currentYearMonth)) return false;
       }
       return true;
     });
@@ -429,7 +426,7 @@ export function ClinicRequests() {
       key: 'registrationDate',
       label: 'Registration Date',
       sortable: true,
-      render: (r) => <span className="text-[15px] text-[#172B4D]">{formatDate(r.registrationDate)}</span>,
+      render: (r) => <span className="text-[15px] text-[#172B4D]">{formatDate(r.registrationDate || r.submittedDate)}</span>,
     },
     {
       key: 'documentsStatus',

@@ -352,6 +352,32 @@ export function AppProvider({ children }) {
         status: 'Pending Approval',
       };
       setRegistrationRequests((prev) => [newReq, ...prev]);
+
+      // Persist clinic owner / branch requests straight to PostgreSQL saas_clinic_requests
+      // so Super Admin sees them live under Clinic Requests
+      if (formData.role === 'owner') {
+        const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+        fetch(`${apiBase}/public/clinic-request`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            clinicName: formData.clinicName || currentClinic?.name || 'New Dental Clinic',
+            doctorName: `${formData.firstName || ''} ${formData.lastName || ''}`.trim() || 'Clinic Owner',
+            email: formData.clinicEmail || formData.email || '',
+            contact: formData.clinicPhone || formData.phone || '',
+            city: formData.city || formData.branchLocation || 'Chennai',
+            state: formData.state || 'Tamil Nadu',
+            address: formData.clinicAddress || formData.branchLocation || 'Address pending',
+            clinicType: formData.clinicType || 'General Dental Clinic',
+            branches: Number(formData.numberOfBranches || 1),
+            regNumber: formData.regNumber || 'PENDING',
+            specialization: formData.qualification || 'General Dentistry',
+          }),
+        }).catch(() => {
+          // Keep local state if offline
+        });
+      }
+
       addNotification(
         'Registration',
         'New Registration Request',

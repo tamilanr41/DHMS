@@ -88,19 +88,25 @@ export async function ensureBootstrapAccounts() {
       console.log('[bootstrap] Created default Clinic Admin: aarav.sharma@smilecraft.in');
     }
 
-    // 4. Super Admin account (only if missing)
+    // 4. Super Admin account (only if missing; rename legacy default name to ZNS Solution)
     const superAdminCheck = await query(
-      `SELECT id FROM admin_members WHERE LOWER(email) = 'superadmin@dentflow.in'`
+      `SELECT id, name FROM admin_members WHERE LOWER(email) = 'superadmin@dentflow.in'`
     );
     if (superAdminCheck.rows.length === 0) {
       const hash = await hashPassword('admin123');
       await query(
         `INSERT INTO admin_members (id, name, email, password_hash, role, department, phone, status, permissions)
-         VALUES ('MEM-001','Dr. Arvind Krishnan','superadmin@dentflow.in',$1,'Super Admin','Executive','+91 98400 00001','Active','{}'::jsonb)
+         VALUES ('MEM-001','ZNS Solution','superadmin@dentflow.in',$1,'Super Admin','Platform Governance','+91 98400 00001','Active','{}'::jsonb)
          ON CONFLICT (email) DO NOTHING`,
         [hash]
       );
       console.log('[bootstrap] Created default Super Admin: superadmin@dentflow.in');
+    } else if (superAdminCheck.rows[0].name === 'Dr. Arvind Krishnan') {
+      await query(
+        `UPDATE admin_members SET name = 'ZNS Solution', updated_at = NOW() WHERE id = $1`,
+        [superAdminCheck.rows[0].id]
+      );
+      console.log('[bootstrap] Updated Super Admin name to ZNS Solution');
     }
 
     // 5. Default SaaS subscription plans (idempotent — never overwrites customized plans)

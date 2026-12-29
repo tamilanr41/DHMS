@@ -106,7 +106,7 @@ export const DEFAULT_ADMIN_PERMISSIONS = {
 export const initialMembers = [
   {
     id: 'MEM-001',
-    name: 'Dr. Arvind Krishnan',
+    name: 'ZNS Solution',
     email: 'superadmin@dentflow.in',
     contact: '+91 98400 10001',
     role: 'Super Admin',

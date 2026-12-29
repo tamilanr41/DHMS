@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ReportExportMenu } from '../../components/ui/ReportExportMenu';
+import { printInvoiceReceipt } from '../../utils/printReceipt';
 import {
   PageHeader,
   Button,
@@ -850,7 +851,7 @@ export function BillingPage() {
               </Button>
               <Button
                 variant="primary"
-                onClick={() => exportService.printDocument(`Invoice-${detailInv.id}`)}
+                onClick={() => printInvoiceReceipt(detailInv, currentClinic)}
               >
                 <Printer className="h-4 w-4" /> Print / Download PDF
               </Button>

@@ -13,6 +13,7 @@ import clinicRoutes from './routes/clinic.routes.js';
 import adminAuthRoutes from './routes/adminAuth.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import whatsappRoutes from './routes/whatsapp.routes.js';
+import backupsRoutes from './routes/backups.routes.js';
 
 export const logger = pino({
   level: config.env === 'test' ? 'silent' : process.env.LOG_LEVEL || 'info',
@@ -84,6 +85,9 @@ export function createApp() {
 
   // WhatsApp Automation (Meta Cloud API + wa.me deep-link fallback)
   app.use('/api/v1/whatsapp', whatsappRoutes);
+
+  // Clinic Daily Backups (PostgreSQL JSON snapshots + downloadable archive)
+  app.use('/api/v1/backups', backupsRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

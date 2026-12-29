@@ -379,12 +379,13 @@ export function PatientsPage() {
         />
       </div>
 
-      {/* Add / Edit Patient Modal */}
+      {/* Add / Edit Patient Modal (DHMS Structured Registration) */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? `Edit Patient — ${editing.id}` : 'Register New Patient'}
-        subtitle="Historical clinical and billing records are always preserved."
+        subtitle="Create a clean, unique patient record (PAT-ID) with duplicate safety check."
+        size="xl"
         footer={
           <>
             <Button variant="secondary" onClick={() => setModalOpen(false)}>
@@ -396,78 +397,164 @@ export function PatientsPage() {
           </>
         }
       >
-        <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <form onSubmit={handleSave} className="space-y-4">
           {error && (
-            <div className="sm:col-span-2 rounded-[10px] bg-[#FDEEEF] p-2.5 text-xs text-[#C84349]">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
               {error}
             </div>
           )}
-          <Input
-            label="First Name"
-            required
-            value={form.firstName}
-            onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-          />
-          <Input
-            label="Last Name"
-            value={form.lastName}
-            onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-          />
-          <Input
-            label="Contact Number"
-            required
-            value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            placeholder="+91 98XXXXXXXX"
-          />
-          <Input
-            label="Email (Optional)"
-            type="email"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-          />
-          <Input
-            label="Age"
-            type="number"
-            min="1"
-            max="120"
-            required
-            value={form.age}
-            onChange={(e) => setForm({ ...form, age: e.target.value })}
-          />
-          <Select
-            label="Gender"
-            required
-            value={form.gender}
-            onChange={(e) => setForm({ ...form, gender: e.target.value })}
-            options={['Male', 'Female', 'Other']}
-          />
-          <Select
-            label="Blood Group"
-            required
-            value={form.bloodGroup}
-            onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}
-            options={BLOOD_GROUPS}
-          />
-          <Input
-            label="Known Allergies"
-            value={form.allergies}
-            onChange={(e) => setForm({ ...form, allergies: e.target.value })}
-            placeholder="None / Penicillin / Latex"
-          />
-          <Input
-            label="Address"
-            containerClassName="sm:col-span-2"
-            value={form.address}
-            onChange={(e) => setForm({ ...form, address: e.target.value })}
-          />
-          <Textarea
-            label="Medical History Summary"
-            containerClassName="sm:col-span-2"
-            value={form.medicalHistory}
-            onChange={(e) => setForm({ ...form, medicalHistory: e.target.value })}
-            placeholder="Diabetes, hypertension, ongoing medications..."
-          />
+
+          {/* Section 1: Personal & Contact */}
+          <div className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/40 p-4">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">
+              1. Personal &amp; Contact Information
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label="First Name"
+                required
+                value={form.firstName}
+                onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                placeholder="Enter first name"
+              />
+              <Input
+                label="Last Name"
+                value={form.lastName}
+                onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                placeholder="Enter last name"
+              />
+              <Input
+                label="Contact Number"
+                required
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                placeholder="+91 98XXXXXXXX"
+              />
+              <Input
+                label="Email (Optional)"
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                placeholder="patient@example.com"
+              />
+            </div>
+
+            {/* Live DHMS Duplicate Check (same-name safe!) */}
+            {!editing &&
+              (() => {
+                const nameQ = `${form.firstName || ''} ${form.lastName || ''}`.trim().toLowerCase();
+                const phoneDigits = String(form.phone || '').replace(/\D/g, '');
+                if (nameQ.length < 2 && phoneDigits.length < 5) return null;
+                const dupes = patients.filter((p) => {
+                  const pName = getPatientName(p).toLowerCase();
+                  const pPhone = String(p.phone || '').replace(/\D/g, '');
+                  return (
+                    (nameQ.length >= 2 && pName.includes(nameQ)) ||
+                    (phoneDigits.length >= 5 && pPhone.includes(phoneDigits))
+                  );
+                });
+                if (!dupes.length) return null;
+                return (
+                  <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-extrabold uppercase tracking-wide text-amber-900">
+                        ⚠️ Matching Patient(s) Found ({dupes.length}) — Verify Before Registering
+                      </p>
+                      <Badge variant="warning">Check ID &amp; Phone</Badge>
+                    </div>
+                    <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                      {dupes.slice(0, 4).map((dp) => (
+                        <div
+                          key={dp.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs"
+                        >
+                          <div>
+                            <strong className="text-[#061229]">{getPatientName(dp)}</strong>{' '}
+                            <span className="font-mono text-[10px] font-bold text-blue-700">
+                              ({dp.id})
+                            </span>
+                            <span className="ml-2 text-slate-600">
+                              {dp.phone || '—'} · Age {dp.age || '—'} · {dp.bloodGroup || '—'}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModalOpen(false);
+                              navigate(`/patients/${dp.id}`);
+                            }}
+                            className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 hover:bg-blue-100 cursor-pointer"
+                          >
+                            Open Profile
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+          </div>
+
+          {/* Section 2: Demographics */}
+          <div className="space-y-3 rounded-2xl border border-blue-200 bg-white p-4">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">
+              2. Demographics
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Input
+                label="Age"
+                type="number"
+                min="1"
+                max="120"
+                required
+                value={form.age}
+                onChange={(e) => setForm({ ...form, age: e.target.value })}
+              />
+              <Select
+                label="Gender"
+                required
+                value={form.gender}
+                onChange={(e) => setForm({ ...form, gender: e.target.value })}
+                options={['Male', 'Female', 'Other']}
+              />
+              <Select
+                label="Blood Group"
+                required
+                value={form.bloodGroup}
+                onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}
+                options={BLOOD_GROUPS}
+              />
+            </div>
+          </div>
+
+          {/* Section 3: Medical Safety & Address */}
+          <div className="space-y-3 rounded-2xl border border-blue-200 bg-white p-4">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">
+              3. Medical Safety &amp; Address
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label="Known Allergies (Important for Rx Safety)"
+                value={form.allergies}
+                onChange={(e) => setForm({ ...form, allergies: e.target.value })}
+                placeholder="None / Penicillin / Latex / NSAID"
+              />
+              <Input
+                label="Address"
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                placeholder="Street, City, Pincode"
+              />
+              <Textarea
+                label="Medical History Summary"
+                containerClassName="sm:col-span-2"
+                rows={3}
+                value={form.medicalHistory}
+                onChange={(e) => setForm({ ...form, medicalHistory: e.target.value })}
+                placeholder="Diabetes, hypertension, heart conditions, ongoing medications..."
+              />
+            </div>
+          </div>
         </form>
       </Modal>
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   User,
@@ -11,6 +11,9 @@ import {
   Upload,
   X,
   PenTool,
+  ChevronDown,
+  Plus,
+  Building2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -27,6 +30,7 @@ import { formatDate } from '../../utils/formatters';
 
 const RX_SETTINGS_STORAGE_KEY = 'dentaflow_rx_settings_v1';
 const DOCTOR_PHOTO_STORAGE_KEY = 'dentaflow_doctor_photos_v1';
+const ADD_BRANCH_DRAFT_KEY = 'dentaflow_add_branch_draft_v1';
 
 const COLOR_SWATCHES = ['#142B4A', '#0F766E', '#1D4ED8', '#4338CA', '#0B1930'];
 
@@ -47,6 +51,14 @@ function writeJsonStorage(key, value) {
   }
 }
 
+function clearAddBranchDraft() {
+  try {
+    localStorage.removeItem(ADD_BRANCH_DRAFT_KEY);
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 function readImageFile(file, onLoad) {
   if (!file) return;
   const reader = new FileReader();
@@ -56,6 +68,15 @@ function readImageFile(file, onLoad) {
     }
   };
   reader.readAsDataURL(file);
+}
+
+function toBranchLabel(branch) {
+  if (!branch) return '';
+  if (typeof branch === 'string') return branch.trim();
+  if (typeof branch === 'object') {
+    return String(branch.name || branch.branchName || branch.label || '').trim();
+  }
+  return String(branch).trim();
 }
 
 export function SettingsPage() {
@@ -71,6 +92,11 @@ export function SettingsPage() {
   const navigate = useNavigate();
 
   const [tab, setTab] = useState('profile');
+  const [branchMenuOpen, setBranchMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
+  const branchBtnRef = useRef(null);
+  const branchMenuRef = useRef(null);
+
   const [doctorPhotos, setDoctorPhotos] = useState(() =>
     readJsonStorage(DOCTOR_PHOTO_STORAGE_KEY, {})
   );
@@ -81,7 +107,7 @@ export function SettingsPage() {
     staffId: currentUser?.staffId || '',
     clinicId: currentUser?.clinicId || currentClinic?.id || '',
     hospitalName: currentUser?.hospitalName || currentClinic?.name || '',
-    assignedBranch: currentUser?.assignedBranch || '',
+    assignedBranch: toBranchLabel(currentUser?.assignedBranch),
     qualification: currentUser?.qualification || '',
     doctorType: currentUser?.doctorType || 'Consulting Doctor',
     phone: currentUser?.phone || '',
@@ -127,7 +153,7 @@ export function SettingsPage() {
       staffId: currentUser.staffId || '',
       clinicId: currentUser.clinicId || currentClinic?.id || '',
       hospitalName: currentUser.hospitalName || currentClinic?.name || '',
-      assignedBranch: currentUser.assignedBranch || '',
+      assignedBranch: toBranchLabel(currentUser.assignedBranch),
       qualification: currentUser.qualification || '',
       doctorType: currentUser.doctorType || 'Consulting Doctor',
       phone: currentUser.phone || '',
@@ -139,11 +165,108 @@ export function SettingsPage() {
     if (currentUser.notificationPrefs) setPrefs(currentUser.notificationPrefs);
   }, [currentUser, currentClinic, doctorPhotos]);
 
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      const clickedBtn = branchBtnRef.current?.contains(e.target);
+      const clickedMenu = branchMenuRef.current?.contains(e.target);
+      if (!clickedBtn && !clickedMenu) {
+        setBranchMenuOpen(false);
+      }
+    };
+    const handleScrollOrResize = () => setBranchMenuOpen(false);
+    document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('scroll', handleScrollOrResize, true);
+    window.addEventListener('resize', handleScrollOrResize);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.removeEventListener('resize', handleScrollOrResize);
+    };
+  }, []);
+
   if (!currentUser) return null;
 
   const isDoctor = currentUser.role === 'doctor';
-  const canEdit = can('settings', 'edit');
+  const canEdit = typeof can === 'function' ? can('settings', 'edit') : true;
   const activeAvatarPhoto = profile.photoUrl || doctorPhotos[currentUser.id] || '';
+
+  const currentBranch =
+    toBranchLabel(profile.assignedBranch) ||
+    toBranchLabel(currentUser.assignedBranch) ||
+    toBranchLabel(currentClinic?.branches?.[0]) ||
+    '';
+
+  const rawBranches = [
+    currentBranch,
+    ...(Array.isArray(currentUser.authorizedBranches) ? currentUser.authorizedBranches : []),
+    ...(Array.isArray(currentClinic?.branches) ? currentClinic.branches : []),
+  ];
+
+  const allBranches = Array.from(
+    new Set(rawBranches.map(toBranchLabel).filter(Boolean))
+  );
+
+  const toggleBranchMenu = () => {
+    if (branchMenuOpen) {
+      setBranchMenuOpen(false);
+      return;
+    }
+    const rect = branchBtnRef.current?.getBoundingClientRect();
+    if (rect) {
+      const menuWidth = 256;
+      const left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth));
+      setMenuPos({ top: rect.bottom + 8, left });
+    }
+    setBranchMenuOpen(true);
+  };
+
+  const handleSelectBranch = (branchName) => {
+    const cleanBranch = toBranchLabel(branchName);
+    if (!cleanBranch) return;
+    setProfile((prev) => ({ ...prev, assignedBranch: cleanBranch }));
+    if (typeof updateStaffMember === 'function') {
+      updateStaffMember(currentUser.id, { assignedBranch: cleanBranch });
+    }
+    setBranchMenuOpen(false);
+    pushToast?.(`Switched branch to ${cleanBranch}.`, 'success');
+  };
+
+  const handleAddMoreBranch = () => {
+    setBranchMenuOpen(false);
+
+    const nameParts = String(currentUser.name || '')
+      .replace(/^Dr\.\s*/i, '')
+      .trim()
+      .split(/\s+/);
+
+    const doctorContext = {
+      staffId: currentUser.staffId || profile.staffId || '',
+      clinicId: profile.clinicId || currentClinic?.id || '',
+      hospitalName: profile.hospitalName || currentClinic?.name || '',
+      currentBranch,
+      authorizedBranches: allBranches,
+      firstName: profile.firstName || nameParts[0] || '',
+      lastName: profile.lastName || nameParts.slice(1).join(' ') || '',
+      qualification: profile.qualification || '',
+      phone: profile.phone || currentUser.phone || '',
+      email: profile.email || currentUser.email || '',
+      gender: profile.gender || currentUser.gender || 'Male',
+    };
+
+    const payload = {
+      step: 2,
+      addBranchMode: true,
+      role: 'owner',
+      doctorContext,
+    };
+
+    writeJsonStorage(ADD_BRANCH_DRAFT_KEY, payload);
+
+    navigate('/signup', {
+      replace: true,
+      state: payload,
+    });
+  };
 
   const handleDoctorPhotoUpload = (e) => {
     const file = e.target.files?.[0];
@@ -269,21 +392,74 @@ export function SettingsPage() {
               {profile.clinicId || currentUser.clinicId})
             </p>
             <p className="text-xs text-[#8492A6]">
-              Branch: {profile.assignedBranch || currentUser.assignedBranch} ·{' '}
-              {rxSettings.phone || profile.phone} · Joined {formatDate(currentUser.joinedDate)}
+              Branch: {currentBranch} · {rxSettings.phone || profile.phone} · Joined{' '}
+              {formatDate(currentUser.joinedDate)}
             </p>
           </div>
         </div>
-        <Button
-          variant="dangerSoft"
-          size="sm"
-          onClick={() => {
-            logout();
-            navigate('/login');
-          }}
-        >
-          <LogOut className="h-4 w-4" /> Logout
-        </Button>
+
+        {/* Center Branch Dropdown + Logout */}
+        <div className="flex items-center gap-3">
+          <button
+            ref={branchBtnRef}
+            type="button"
+            onClick={toggleBranchMenu}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#0B1930] hover:bg-slate-50 cursor-pointer"
+          >
+            <Building2 className="h-4 w-4 text-[#142B4A]" />
+            <span>{currentBranch || 'Select Branch'}</span>
+            <ChevronDown className="h-4 w-4 text-slate-500" />
+          </button>
+
+          {branchMenuOpen && (
+            <div
+              ref={branchMenuRef}
+              style={{ top: menuPos.top, left: menuPos.left, width: 256 }}
+              className="fixed z-[9999] rounded-xl border border-[#E7ECF2] bg-white p-1.5 shadow-xl"
+            >
+              {allBranches.map((branch, idx) => (
+                <button
+                  key={`${branch}-${idx}`}
+                  type="button"
+                  onClick={() => handleSelectBranch(branch)}
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium cursor-pointer ${
+                    branch === currentBranch
+                      ? 'bg-[#EEF4FF] font-semibold text-[#142B4A]'
+                      : 'text-[#0B1930] hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="truncate">{branch}</span>
+                  {idx === 0 && (
+                    <span className="ml-2 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                      Current
+                    </span>
+                  )}
+                </button>
+              ))}
+              {allBranches.length > 0 && <div className="my-1 border-t border-[#E7ECF2]" />}
+              <button
+                type="button"
+                onClick={handleAddMoreBranch}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#1D4ED8] hover:bg-blue-50 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add more branch
+              </button>
+            </div>
+          )}
+
+          <Button
+            variant="dangerSoft"
+            size="sm"
+            onClick={() => {
+              clearAddBranchDraft();
+              logout();
+              navigate('/login', { replace: true });
+            }}
+          >
+            <LogOut className="h-4 w-4" /> Logout
+          </Button>
+        </div>
       </div>
 
       <Tabs
@@ -300,7 +476,6 @@ export function SettingsPage() {
 
       {tab === 'profile' && (
         <form onSubmit={handleSaveProfile} className="card-surface p-6 space-y-6">
-          {/* Doctor Photo Upload */}
           <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#E7ECF2] bg-[#F7F9FC] p-4">
             <div className="h-20 w-20 rounded-2xl border border-[#E7ECF2] bg-white overflow-hidden flex items-center justify-center shrink-0">
               {activeAvatarPhoto ? (
@@ -439,7 +614,6 @@ export function SettingsPage() {
       {tab === 'prescription' && (
         <form onSubmit={handleSavePrescriptionSettings} className="space-y-5">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* Left: Editable Prescription & Clinic Details */}
             <div className="card-surface p-6 space-y-4 lg:col-span-7">
               <h3 className="text-base font-bold text-[#0B1930]">
                 Prescription Header & Clinic Info
@@ -488,7 +662,6 @@ export function SettingsPage() {
                 />
               </div>
 
-              {/* Prescription Color Picker */}
               <div className="space-y-2">
                 <label className="text-[13px] font-semibold text-[#0B1930]">
                   Prescription Color Theme
@@ -519,7 +692,6 @@ export function SettingsPage() {
                 </div>
               </div>
 
-              {/* Uploads: Prescription Logo & Doctor Signature */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
                 <div className="rounded-xl border border-[#E7ECF2] bg-[#F7F9FC] p-3.5 space-y-2.5">
                   <p className="text-xs font-bold text-[#0B1930]">Prescription Logo</p>
@@ -613,7 +785,6 @@ export function SettingsPage() {
               )}
             </div>
 
-            {/* Right: Live Prescription Header Preview */}
             <div className="card-surface p-6 space-y-4 lg:col-span-5">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Live Prescription Preview
@@ -746,7 +917,10 @@ export function SettingsPage() {
           <div className="flex justify-between">
             <span className="text-[#8492A6]">Authorized Branches</span>
             <strong>
-              {(currentUser.authorizedBranches || [currentUser.assignedBranch]).join(', ')}
+              {(currentUser.authorizedBranches || [currentUser.assignedBranch])
+                .map(toBranchLabel)
+                .filter(Boolean)
+                .join(', ')}
             </strong>
           </div>
         </div>

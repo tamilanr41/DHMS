@@ -177,3 +177,25 @@ export const whatsappApi = {
   logs: () => apiRequest('/whatsapp/logs'),
   send: (payload) => apiRequest('/whatsapp/send', { method: 'POST', body: payload }),
 };
+
+export const backupApi = {
+  list: () => apiRequest('/backups'),
+  create: (payload = {}) => apiRequest('/backups/create', { method: 'POST', body: payload }),
+  downloadUrl: (id) => `${API_CONFIG.baseUrl}/backups/${id}/download`,
+  async download(id, filename = `zhanx-backup-${id}.json`) {
+    const { accessToken } = getClinicTokens();
+    const res = await fetch(`${API_CONFIG.baseUrl}/backups/${id}/download`, {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    });
+    if (!res.ok) throw new Error('Failed to download backup');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+};

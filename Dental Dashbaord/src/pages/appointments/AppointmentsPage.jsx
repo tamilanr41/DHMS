@@ -384,12 +384,10 @@ export function AppointmentsPage() {
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const snackbarTimerRef = useRef(null);
 
+  // Route alerts into the Top Navbar Notification Bell (no bottom snackbar popup!)
   const showSnackbar = useCallback(
     (msg) => {
-      setSnackbarMessage(msg);
-      pushToast?.(msg, 'success');
-      if (snackbarTimerRef.current) clearTimeout(snackbarTimerRef.current);
-      snackbarTimerRef.current = setTimeout(() => setSnackbarMessage(''), 3200);
+      pushToast?.(msg, 'success', 'Appointments');
     },
     [pushToast]
   );
@@ -586,6 +584,7 @@ export function AppointmentsPage() {
   }, [appointments, editingApt, form.date, form.doctorId]);
 
   const [xrayPreview, setXrayPreview] = useState(null);
+  const [forceNewPatient, setForceNewPatient] = useState(false);
 
   const isPastTimeSlot = useCallback((dateVal, slotHHMM) => {
     const todayStr = todayISO();
@@ -806,21 +805,23 @@ export function AppointmentsPage() {
     });
     setSlotDropdownOpen(false);
     setFormError('');
+    setForceNewPatient(false);
     setFormOpen(true);
   };
 
   const handleIdentifierChange = (val) => {
     const cleaned = val.trim().toLowerCase();
+    const valDigits = digitsOnly(val);
+    // Only auto-link by EXACT Patient ID (PAT-xxx) or exact 10+ digit phone number.
+    // NEVER auto-link purely by name — two different patients can share the same name!
     const matched =
-      form.category === 'Patient'
+      form.category === 'Patient' && !forceNewPatient
         ? patients.find((p) => {
             const code = getPatientIdLabel(p).toLowerCase();
-            const name = getPatientName(p).toLowerCase();
-            const phone = getPatientPhoneLabel(p).toLowerCase();
+            const phoneDigits = digitsOnly(getPatientPhoneLabel(p));
             return (
               (code && code === cleaned) ||
-              (name && name === cleaned) ||
-              (phone && phone === cleaned)
+              (valDigits.length >= 10 && phoneDigits && phoneDigits === valDigits)
             );
           })
         : null;
@@ -922,19 +923,20 @@ export function AppointmentsPage() {
     const doctorObj = doctors.find((d) => d.id === form.doctorId);
 
     if (form.category === 'Patient') {
-      const existingPatient =
-        resolvedPatientRecord ||
-        patients.find((p) => {
-          const code = getPatientIdLabel(p).toLowerCase();
-          const name = getPatientName(p).toLowerCase();
-          const phoneDigits = digitsOnly(getPatientPhoneLabel(p));
-          const formDigits = digitsOnly(normalizedPhone);
-          return (
-            (resolvedPatientCode && code === resolvedPatientCode.toLowerCase()) ||
-            (formDigits && phoneDigits === formDigits) ||
-            (name && name === resolvedName.toLowerCase())
-          );
-        });
+      // NEVER merge two different people purely by matching name!
+      // Match only via explicit selection (Use Existing), exact Patient ID, or exact 10+ digit phone.
+      const existingPatient = forceNewPatient
+        ? null
+        : resolvedPatientRecord ||
+          patients.find((p) => {
+            const code = getPatientIdLabel(p).toLowerCase();
+            const phoneDigits = digitsOnly(getPatientPhoneLabel(p));
+            const formDigits = digitsOnly(normalizedPhone);
+            return (
+              (resolvedPatientCode && code === resolvedPatientCode.toLowerCase()) ||
+              (formDigits.length >= 10 && phoneDigits === formDigits)
+            );
+          });
 
       const patientData = {
         name: resolvedName,
@@ -1626,11 +1628,7 @@ export function AppointmentsPage() {
     );
   };
 
-  const snackbarEl = snackbarMessage ? (
-    <div className="fixed bottom-5 left-1/2 z-[999] -translate-x-1/2 rounded-xl bg-[#0B1930] px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
-      {snackbarMessage}
-    </div>
-  ) : null;
+  const snackbarEl = null;
 
   // ==================== CONSULTATION VIEW ====================
   if (consultApt) {
@@ -3083,6 +3081,102 @@ export function AppointmentsPage() {
                 ))}
               </Select>
             </div>
+
+            {/* DHMS-Style Live Duplicate / Existing Patient Warning */}
+            {!editingApt &&
+              form.category === 'Patient' &&
+              (() => {
+                const nameQ = cleanText(form.patientName).toLowerCase();
+                const phoneQ = digitsOnly(form.contact);
+                if (nameQ.length < 2 && phoneQ.length < 5) return null;
+                const matches = patients.filter((p) => {
+                  const pName = getPatientName(p).toLowerCase();
+                  const pPhone = digitsOnly(getPatientPhoneLabel(p));
+                  const pCode = getPatientIdLabel(p).toLowerCase();
+                  return (
+                    (nameQ.length >= 2 && (pName.includes(nameQ) || pCode.includes(nameQ))) ||
+                    (phoneQ.length >= 5 && pPhone.includes(phoneQ))
+                  );
+                });
+                if (!matches.length) return null;
+                return (
+                  <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-3 shadow-xs">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[11px] font-extrabold uppercase tracking-wide text-amber-900">
+                        ⚠️ Existing Patient Found ({matches.length}) — Check ID &amp; Phone Before Saving
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForceNewPatient(true);
+                          setForm((prev) => ({
+                            ...prev,
+                            patientId: '',
+                            patientCode: '',
+                          }));
+                        }}
+                        className={`rounded-full px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
+                          forceNewPatient
+                            ? 'bg-emerald-600 text-white'
+                            : 'border border-amber-400 bg-white text-amber-900 hover:bg-amber-100'
+                        }`}
+                      >
+                        {forceNewPatient ? 'Booking as NEW Patient ✓' : '+ Different Person (New ID)'}
+                      </button>
+                    </div>
+                    <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                      {matches.slice(0, 5).map((mp) => {
+                        const isLinked = form.patientId === mp.id && !forceNewPatient;
+                        return (
+                          <div
+                            key={mp.id}
+                            className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+                              isLinked
+                                ? 'border-emerald-300 bg-emerald-50'
+                                : 'border-amber-200 bg-white'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <p className="font-bold text-[#061229]">
+                                {getPatientName(mp)}{' '}
+                                <span className="font-mono text-[10px] font-bold text-blue-700">
+                                  ({getPatientIdLabel(mp)})
+                                </span>
+                              </p>
+                              <p className="text-[11px] font-medium text-slate-600">
+                                Phone: <strong className="text-slate-900">{getPatientPhoneLabel(mp) || '—'}</strong> · Age: {mp.age || '—'} · Blood:{' '}
+                                {mp.bloodGroup || '—'} · Branch: {mp.branch || 'Main'}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setForceNewPatient(false);
+                                setForm((prev) => ({
+                                  ...prev,
+                                  patientId: mp.id,
+                                  patientCode: getPatientIdLabel(mp),
+                                  patientName: getPatientName(mp),
+                                  contact: getPatientPhoneLabel(mp) || prev.contact,
+                                  age: mp.age ?? prev.age,
+                                  bloodGroup: mp.bloodGroup || prev.bloodGroup,
+                                }));
+                              }}
+                              className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
+                                isLinked
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] text-white hover:from-[#0284c7] hover:to-[#1d4ed8]'
+                              }`}
+                            >
+                              {isLinked ? 'Selected ✓' : 'Use Existing'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
           </div>
 
           {/* 2. Schedule & Doctor */}

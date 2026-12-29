@@ -13,6 +13,7 @@ import {
   CreditCard,
   LifeBuoy,
   MessageCircle,
+  Database,
   Settings,
   LogOut,
   PanelLeftClose,
@@ -50,6 +51,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/subscriptions', label: 'Subscription Management', icon: CreditCard, module: 'subscriptions' },
       { to: '/whatsapp', label: 'WhatsApp Automation', icon: MessageCircle, module: 'appointments' },
+      { to: '/backups', label: 'Daily Backups', icon: Database, module: 'settings' },
       { to: '/support-tickets', label: 'Support Tickets', icon: LifeBuoy, module: 'settings' },
       { to: '/settings', label: 'Profile & Settings', icon: Settings, module: 'settings' },
     ],
@@ -259,9 +261,19 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
 
   return (
     <>
-      {/* Universal Overlay Drawer (opens only on menu button click, auto-closes on navigation) */}
+      {/* Always-Visible Desktop Sidebar */}
+      <aside
+        className={cn(
+          'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col transition-all duration-200 no-print shadow-xl shadow-slate-950/15',
+          sidebarCollapsed ? 'lg:w-[78px]' : 'lg:w-[258px]'
+        )}
+      >
+        {renderContent(false)}
+      </aside>
+
+      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex no-print">
+        <div className="fixed inset-0 z-50 flex lg:hidden no-print">
           <div
             className="fixed inset-0 bg-[#07142b]/55 backdrop-blur-[3px] transition-opacity"
             onClick={onCloseMobile}

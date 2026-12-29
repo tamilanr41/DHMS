@@ -309,21 +309,6 @@ function PrescriptionWatermark() {
         alt=""
         className="h-72 w-72 object-contain opacity-[0.07] grayscale contrast-125"
       />
-      <DoctorPrescriptionPadModal
-        isOpen={stylusPadOpen}
-        onClose={() => setStylusPadOpen(false)}
-        patient={patients.find((p) => p.id === form.patientId) || null}
-        dentistName={currentUser?.name || 'Dr. Aarav Sharma'}
-        initialNotes={form.notes || ''}
-        onSavePrescription={({ notes, handwritingData }) => {
-          setForm((prev) => ({
-            ...prev,
-            notes: notes || prev.notes,
-            stylusImage: handwritingData || prev.stylusImage,
-          }));
-          pushToast?.('Stylus handwriting & Rx notes attached!', 'success');
-        }}
-      />
     </div>
   );
 }

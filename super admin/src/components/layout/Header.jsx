@@ -102,7 +102,7 @@ export function Header({
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="h-9 w-9 rounded-full bg-white/90 border border-slate-200/80 flex items-center justify-center text-slate-700 hover:border-blue-300 hover:text-blue-600 shrink-0 cursor-pointer transition"
+            className="lg:hidden h-9 w-9 rounded-full bg-white/90 border border-slate-200/80 flex items-center justify-center text-slate-700 hover:border-blue-300 hover:text-blue-600 shrink-0 cursor-pointer transition"
           >
             <Menu className="h-[18px] w-[18px]" />
           </button>

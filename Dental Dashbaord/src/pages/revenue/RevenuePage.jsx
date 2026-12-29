@@ -19,7 +19,7 @@ import { ChartCard } from '../../components/dashboard/ChartCard';
 import { StripeBarChart } from '../../components/charts/StripeBarChart';
 import { PageHeader, Button } from '../../components/ui';
 import { ReportExportMenu } from '../../components/ui/ReportExportMenu';
-import { REVENUE_SERIES } from '../../data/mockData';
+import { buildLiveRevenueSeries } from '../../utils/liveChartSeries';
 import { formatCurrency, todayISO, exportToCSV } from '../../utils/formatters';
 
 const METHOD_COLORS = {
@@ -159,7 +159,7 @@ export function RevenuePage() {
           }
         >
           <StripeBarChart
-            data={REVENUE_SERIES?.[period] || REVENUE_SERIES?.monthly || []}
+            data={buildLiveRevenueSeries(invoices, period)}
             dataKey="revenue"
             unitLabel="Revenue"
             height={270}

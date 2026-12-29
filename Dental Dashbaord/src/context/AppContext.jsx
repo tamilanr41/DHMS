@@ -226,13 +226,29 @@ export function AppProvider({ children }) {
     [currentUser, rolePermissions]
   );
 
-  // Toast notifications
+  // Route ALL alerts directly into the Top Navbar Notification Bell (no bottom toast popups!)
   const pushToast = useCallback((message, type = 'success', title = '') => {
-    const id = `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, message, type, title }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3800);
+    const now = new Date();
+    const category =
+      type === 'error'
+        ? 'Alert'
+        : type === 'warning'
+        ? 'Warning'
+        : type === 'info'
+        ? 'Update'
+        : 'Activity';
+    setNotifications((prev) => [
+      {
+        id: `NTF-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        category,
+        title: title || category,
+        message,
+        date: todayISO(),
+        time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        read: false,
+      },
+      ...prev.slice(0, 49),
+    ]);
   }, []);
 
   const dismissToast = useCallback((id) => {
@@ -707,6 +723,9 @@ export function AppProvider({ children }) {
         'New Appointment Booked',
         `${apt.patientName} scheduled with ${apt.doctorName} on ${apt.date} at ${apt.time}.`
       );
+      if (getClinicTokens().accessToken) {
+        clinicApi.createAppointment(apt).catch(() => {});
+      }
       pushToast(`Appointment ${id} booked for ${apt.patientName}.`, 'success');
       return apt;
     },
@@ -784,6 +803,9 @@ export function AppProvider({ children }) {
           ...recordUpdates,
         },
       }));
+      if (getClinicTokens().accessToken) {
+        clinicApi.saveDentalRecord({ id: `DREC-${patientId}`, patientId, ...recordUpdates }).catch(() => {});
+      }
       pushToast('Dental consultation record saved.', 'success');
     },
     [pushToast]
@@ -809,8 +831,12 @@ export function AppProvider({ children }) {
         treatmentDetails: data.treatmentDetails || '',
         medicines: data.medicines || [],
         notes: data.notes || '',
+        stylusImage: data.stylusImage || '',
       };
       setPrescriptions((prev) => [rx, ...prev]);
+      if (getClinicTokens().accessToken) {
+        clinicApi.createPrescription(rx).catch(() => {});
+      }
       pushToast(`Prescription ${id} created for ${rx.patientName}.`, 'success');
       return rx;
     },
@@ -820,6 +846,9 @@ export function AppProvider({ children }) {
   const updatePrescription = useCallback(
     (id, updates) => {
       setPrescriptions((prev) => prev.map((rx) => (rx.id === id ? { ...rx, ...updates } : rx)));
+      if (getClinicTokens().accessToken) {
+        clinicApi.updatePrescription(id, updates).catch(() => {});
+      }
       pushToast(`Prescription ${id} updated.`, 'success');
     },
     [pushToast]
@@ -828,6 +857,9 @@ export function AppProvider({ children }) {
   const deletePrescription = useCallback(
     (id) => {
       setPrescriptions((prev) => prev.filter((rx) => rx.id !== id));
+      if (getClinicTokens().accessToken) {
+        clinicApi.deletePrescription(id).catch(() => {});
+      }
       addAuditLog(id, 'Prescription Deleted', 'Removed prescription record.');
       pushToast(`Prescription ${id} deleted.`, 'info');
     },
@@ -962,6 +994,9 @@ export function AppProvider({ children }) {
             : item
         )
       );
+      if (getClinicTokens().accessToken) {
+        clinicApi.recordPayment(invoiceId, { amount: applied, method, note }).catch(() => {});
+      }
       addNotification('Payment', 'Payment Recorded', `₹${applied} recorded via ${method} for ${invoiceId}.`);
       addAuditLog(invoiceId, 'Payment Recorded', `Recorded ₹${applied} via ${method}. Status: ${newStatus}.`);
       pushToast(`Payment of ₹${applied.toLocaleString('en-IN')} recorded.`, 'success');
@@ -976,6 +1011,9 @@ export function AppProvider({ children }) {
           inv.id === invoiceId ? { ...inv, status: 'Cancelled', cancelReason: reason } : inv
         )
       );
+      if (getClinicTokens().accessToken) {
+        clinicApi.updateInvoice(invoiceId, { status: 'Cancelled', cancelReason: reason }).catch(() => {});
+      }
       addAuditLog(invoiceId, 'Invoice Cancelled', reason);
       pushToast(`Invoice ${invoiceId} cancelled (audit record retained).`, 'info');
     },
@@ -995,6 +1033,9 @@ export function AppProvider({ children }) {
         clinicId: currentClinic.id,
       };
       setInventory((prev) => [product, ...prev]);
+      if (getClinicTokens().accessToken) {
+        clinicApi.createProduct(product).catch(() => {});
+      }
       pushToast(`Product ${product.name} added to inventory.`, 'success');
       return product;
     },
@@ -1015,6 +1056,9 @@ export function AppProvider({ children }) {
             : p
         )
       );
+      if (getClinicTokens().accessToken) {
+        clinicApi.updateProduct(id, updates).catch(() => {});
+      }
       pushToast('Inventory item updated.', 'success');
     },
     [pushToast]
@@ -1023,6 +1067,9 @@ export function AppProvider({ children }) {
   const deleteProduct = useCallback(
     (id) => {
       setInventory((prev) => prev.filter((p) => p.id !== id));
+      if (getClinicTokens().accessToken) {
+        clinicApi.deleteProduct(id).catch(() => {});
+      }
       addAuditLog(id, 'Inventory Deleted', 'Removed inventory product.');
       pushToast('Product deleted from inventory.', 'info');
     },

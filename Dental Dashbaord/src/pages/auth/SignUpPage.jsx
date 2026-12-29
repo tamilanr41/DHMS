@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Stethoscope,
   Check,
@@ -16,45 +16,101 @@ import { useApp } from '../../context/AppContext';
 import { Button, Input, Select, Badge } from '../../components/ui';
 import { formatDate, todayISO } from '../../utils/formatters';
 
+const ADD_BRANCH_DRAFT_KEY = 'dentaflow_add_branch_draft_v1';
+
+function readAddBranchDraft(state) {
+  if (state?.addBranchMode || state?.doctorContext || state?.step === 2) {
+    return state;
+  }
+  try {
+    const raw = localStorage.getItem(ADD_BRANCH_DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearAddBranchDraft() {
+  try {
+    localStorage.removeItem(ADD_BRANCH_DRAFT_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function SignUpPage() {
   const { currentClinic, submitRegistration, pushToast } = useApp();
-  const [step, setStep] = useState(1);
+  const location = useLocation();
+
+  const initialDraft = readAddBranchDraft(location.state);
+  const initialCtx = initialDraft?.doctorContext || {};
+
+  const [step, setStep] = useState(() => (initialDraft?.step === 2 ? 2 : 1));
   const [errors, setErrors] = useState({});
   const [submittedReq, setSubmittedReq] = useState(null);
 
   const [form, setForm] = useState({
     // Step 1: Role Selection
-    role: 'owner', // 'owner' | 'doctor' | 'receptionist'
+    role: initialDraft?.role || 'owner', // 'owner' | 'doctor' | 'receptionist'
 
-    // Step 2: Personal Info
-    firstName: '',
-    lastName: '',
-    clinicId: currentClinic.id,
-    phone: '',
-    email: '',
-    gender: 'Female',
+    // Step 2: Personal Info (pre-filled from old branch doctor profile when adding branch)
+    firstName: initialCtx.firstName || '',
+    lastName: initialCtx.lastName || '',
+    clinicId: initialCtx.clinicId || currentClinic?.id || '',
+    phone: initialCtx.phone || '',
+    email: initialCtx.email || '',
+    gender: initialCtx.gender || 'Female',
     password: '',
     confirmPassword: '',
 
     // Step 3 (Owner): Clinic Details
     clinicName: '',
     clinicType: 'General Dental Clinic',
-    clinicPhone: '',
+    clinicPhone: initialCtx.phone || '',
     clinicAddress: '',
-    clinicEmail: '',
+    clinicEmail: initialCtx.email || '',
     numberOfBranches: '1',
     establishmentCert: null,
     achievementCert: null,
 
     // Step 3 (Doctor / Receptionist): Role Details
-    qualification: '',
-    hospitalName: currentClinic.name,
+    qualification: initialCtx.qualification || '',
+    hospitalName: initialCtx.hospitalName || currentClinic?.name || '',
     doctorType: 'Consulting Doctor',
-    assignedBranch: currentClinic.branches[0].name,
-    branchLocation: currentClinic.branches[0].location,
-    parentClinicId: currentClinic.id,
+    assignedBranch: initialCtx.currentBranch || currentClinic?.branches?.[0]?.name || '',
+    branchLocation: currentClinic?.branches?.[0]?.location || '',
+    parentClinicId: initialCtx.clinicId || currentClinic?.id || '',
     joinedDate: todayISO(),
   });
+
+  useEffect(() => {
+    const draft = readAddBranchDraft(location.state);
+    if (!draft) return;
+
+    if (draft.step === 2) {
+      setStep(2);
+    }
+
+    const ctx = draft.doctorContext;
+    if (ctx) {
+      setForm((prev) => ({
+        ...prev,
+        role: draft.role || prev.role || 'owner',
+        firstName: ctx.firstName || prev.firstName,
+        lastName: ctx.lastName || prev.lastName,
+        clinicId: ctx.clinicId || prev.clinicId,
+        phone: ctx.phone || prev.phone,
+        email: ctx.email || prev.email,
+        gender: ctx.gender || prev.gender,
+        clinicPhone: ctx.phone || prev.clinicPhone,
+        clinicEmail: ctx.email || prev.clinicEmail,
+        qualification: ctx.qualification || prev.qualification,
+        hospitalName: ctx.hospitalName || prev.hospitalName,
+        assignedBranch: ctx.currentBranch || prev.assignedBranch,
+        parentClinicId: ctx.clinicId || prev.parentClinicId,
+      }));
+    }
+  }, [location.state]);
 
   const isOwner = form.role === 'owner';
 
@@ -117,7 +173,6 @@ export function SignUpPage() {
         errs.achievementCert = 'Government Approved Doctor Achievement Certificate is required';
       }
     } else {
-      // Both Doctor and Receptionist validations
       if (!form.qualification.trim()) {
         errs.qualification =
           form.role === 'doctor'
@@ -141,7 +196,12 @@ export function SignUpPage() {
   };
 
   const handleSubmit = () => {
-    const req = submitRegistration(form);
+    const req = submitRegistration({
+      ...form,
+      parentClinicId: initialCtx.clinicId || form.parentClinicId,
+      isAdditionalBranchRequest: Boolean(initialDraft?.addBranchMode),
+    });
+    clearAddBranchDraft();
     setSubmittedReq(req);
     setStep(5);
     pushToast(`Registration request ${req.id} submitted!`, 'success');
@@ -166,7 +226,11 @@ export function SignUpPage() {
               <p className="text-xs text-[#8492A6]">Request clinic or staff account approval</p>
             </div>
           </div>
-          <Link to="/login" className="text-xs font-semibold text-[#142B4A] hover:text-[#65B9E8]">
+          <Link
+            to="/login"
+            onClick={clearAddBranchDraft}
+            className="text-xs font-semibold text-[#142B4A] hover:text-[#65B9E8]"
+          >
             Already approved? Sign in →
           </Link>
         </div>
@@ -222,7 +286,6 @@ export function SignUpPage() {
                 </p>
               </div>
 
-              {/* 1. Separate Top Option: Dental Clinic Owner */}
               <button
                 type="button"
                 onClick={() => update('role', 'owner')}
@@ -252,7 +315,6 @@ export function SignUpPage() {
                 </p>
               </button>
 
-              {/* 2. Combined Card: Doctor & Receptionist */}
               <button
                 type="button"
                 onClick={() => {
@@ -368,7 +430,7 @@ export function SignUpPage() {
             </div>
           )}
 
-          {/* STEP 3 — CLINIC DETAILS (Only for Dental Clinic Owner) */}
+          {/* STEP 3 — CLINIC DETAILS */}
           {step === 3 && isOwner && (
             <div className="space-y-5">
               <div>
@@ -440,7 +502,6 @@ export function SignUpPage() {
                 />
               </div>
 
-              {/* Certificate Uploads */}
               <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-[#172B4D]">
@@ -537,7 +598,7 @@ export function SignUpPage() {
             </div>
           )}
 
-          {/* STEP 3 — ROLE DETAILS (Doctor / Receptionist with Dropdown Switch) */}
+          {/* STEP 3 — ROLE DETAILS */}
           {step === 3 && !isOwner && (
             <div className="space-y-5">
               <div>
@@ -548,7 +609,6 @@ export function SignUpPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {/* Role Switch Dropdown */}
                 <Select
                   label="Select Role"
                   required
@@ -574,7 +634,6 @@ export function SignUpPage() {
                   error={errors.hospitalName}
                 />
 
-                {/* Qualification field now shown for BOTH Doctor and Receptionist */}
                 <Input
                   label="Qualification"
                   required
@@ -676,7 +735,7 @@ export function SignUpPage() {
                       ? 'Once your Clinical Establishment Certificate and Doctor Achievement Certificate are verified by administration, you will receive full administrative control over your clinic and branches.'
                       : form.role === 'receptionist'
                       ? 'Your clinic administrator will assign your access permissions after reviewing your registration.'
-                      : 'After your clinic administrator approves your request, default clinical permissions (Dashboard, Appointments, Patients view, Prescriptions, Billing & Revenue view, Doctors view, Settings) will be applied automatically.'}
+                      : 'After your clinic administrator approves your request, default clinical permissions will be applied automatically.'}
                   </p>
                 </div>
               </div>
@@ -728,12 +787,6 @@ export function SignUpPage() {
                         <dt className="text-xs text-[#8492A6]">Qualification</dt>
                         <dd className="font-semibold text-[#172B4D]">{form.qualification}</dd>
                       </div>
-                      <div>
-                        <dt className="text-xs text-[#8492A6]">Contact</dt>
-                        <dd className="font-semibold text-[#172B4D]">
-                          {form.phone} · {form.email}
-                        </dd>
-                      </div>
                     </>
                   )}
                 </dl>
@@ -743,81 +796,43 @@ export function SignUpPage() {
 
           {/* STEP 5 — CONFIRMATION */}
           {step === 5 && submittedReq && (
-            <div className="py-4 text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#E9F8F3] text-[#24A47F]">
-                <CheckCircle2 className="h-9 w-9" />
-              </div>
-              <h2 className="text-2xl font-bold text-[#0B1930]">Registration Request Submitted!</h2>
-              <p className="mt-1.5 text-sm text-[#8492A6]">
-                {isOwner
-                  ? 'Your clinic details and certificates are awaiting verification.'
-                  : 'Your account is currently awaiting approval from your clinic administrator.'}
+            <div className="space-y-4 py-4 text-center">
+              <CheckCircle2 className="mx-auto h-12 w-12 text-[#24A47F]" />
+              <h2 className="text-xl font-bold text-[#0B1930]">Registration Submitted</h2>
+              <p className="text-sm text-[#5B6B82]">
+                Request ID <Badge variant="info">{submittedReq.id}</Badge> submitted on{' '}
+                {formatDate(todayISO())}.
               </p>
-
-              <div className="mx-auto mt-6 max-w-md rounded-[16px] border border-[#E7ECF2] bg-[#F7F9FC] p-5 text-left">
-                <dl className="space-y-2.5 text-sm">
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-[#8492A6]">Applicant Name</dt>
-                    <dd className="font-semibold text-[#0B1930]">{submittedReq.name}</dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-[#8492A6]">{isOwner ? 'Clinic Name' : 'Clinic ID'}</dt>
-                    <dd className="font-semibold text-[#0B1930]">
-                      {isOwner ? form.clinicName : submittedReq.clinicId}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-[#8492A6]">Requested Role</dt>
-                    <dd className="font-semibold text-[#0B1930] capitalize">
-                      {isOwner ? 'Dental Clinic Owner' : submittedReq.role}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-[#8492A6]">Request ID</dt>
-                    <dd className="font-mono font-bold text-[#142B4A]">{submittedReq.id}</dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-[#8492A6]">Registration Date</dt>
-                    <dd className="font-semibold text-[#0B1930]">
-                      {formatDate(submittedReq.registrationDate)}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 pt-1">
-                    <dt className="text-[#8492A6]">Request Status</dt>
-                    <dd>
-                      <Badge variant="warning" dot>
-                        {submittedReq.status}
-                      </Badge>
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-
-              <div className="mt-7 flex justify-center gap-3">
-                <Link to="/login">
-                  <Button variant="primary">Back to Login</Button>
+              <div className="pt-2">
+                <Link to="/login" onClick={clearAddBranchDraft}>
+                  <Button variant="primary">Go to Sign In</Button>
                 </Link>
               </div>
             </div>
           )}
 
-          {/* Footer Controls */}
+          {/* Footer Navigation */}
           {step < 5 && (
             <div className="mt-8 flex items-center justify-between border-t border-[#E7ECF2] pt-5">
-              <Button
-                variant="secondary"
-                disabled={step === 1}
-                onClick={() => setStep((s) => Math.max(1, s - 1))}
-              >
-                <ArrowLeft className="h-4 w-4" /> Previous
-              </Button>
+              {step > 1 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setStep((s) => Math.max(1, s - 1))}
+                >
+                  <ArrowLeft className="h-4 w-4" /> Previous
+                </Button>
+              ) : (
+                <div />
+              )}
+
               {step < 4 ? (
-                <Button variant="primary" onClick={handleNext}>
+                <Button type="button" variant="primary" onClick={handleNext}>
                   Continue <ArrowRight className="h-4 w-4" />
                 </Button>
               ) : (
-                <Button variant="success" onClick={handleSubmit}>
-                  <CheckCircle2 className="h-4 w-4" /> Send Request
+                <Button type="button" variant="primary" onClick={handleSubmit}>
+                  Submit Request
                 </Button>
               )}
             </div>

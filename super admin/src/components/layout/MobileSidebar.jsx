@@ -47,7 +47,7 @@ export function MobileSidebar({
   const visibleNav = NAV_ITEMS.filter((item) => hasPermission(item.permission));
 
   return (
-    <div className="fixed inset-0 z-50 flex">
+    <div className="fixed inset-0 z-50 flex lg:hidden">
       <div
         className="fixed inset-0 bg-[#07142b]/55 backdrop-blur-[3px]"
         onClick={onClose}

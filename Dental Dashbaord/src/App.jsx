@@ -26,6 +26,7 @@ import { NotificationsPage } from './pages/notifications/NotificationsPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
 import ClinicSupportTickets from './pages/Support ticket/support ticket.jsx';
 import { WhatsAppPage } from './pages/whatsapp/WhatsAppPage';
+import { BackupsPage } from './pages/backups/BackupsPage';
 
 class RouteErrorBoundary extends Component {
   constructor(props) {
@@ -52,15 +53,36 @@ class RouteErrorBoundary extends Component {
   }
 }
 
+function hasAddBranchDraft() {
+  try {
+    const raw = localStorage.getItem('dentaflow_add_branch_draft_v1');
+    if (!raw) return false;
+    return Boolean(JSON.parse(raw)?.addBranchMode);
+  } catch {
+    return false;
+  }
+}
+
 function AppRoutes() {
   const { currentUser, toasts, dismissToast } = useApp();
+  const addBranchActive = hasAddBranchDraft();
 
   return (
     <>
       <Routes>
         {/* Public Auth Routes */}
-        <Route path="/login" element={currentUser ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
-        <Route path="/signup" element={currentUser ? <Navigate to="/dashboard" replace /> : <SignUpPage />} />
+        <Route
+          path="/login"
+          element={currentUser && !addBranchActive ? <Navigate to="/dashboard" replace /> : <LoginPage />}
+        />
+        <Route
+          path="/signup"
+          element={
+            <ProtectedRoute allowAddBranch>
+              <SignUpPage />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Protected Clinic Shell */}
         <Route
@@ -100,6 +122,7 @@ function AppRoutes() {
           <Route path="settings" element={<ProtectedRoute moduleKey="settings"><SettingsPage /></ProtectedRoute>} />
           <Route path="support-tickets" element={<ProtectedRoute><ClinicSupportTickets /></ProtectedRoute>} />
           <Route path="whatsapp" element={<ProtectedRoute><WhatsAppPage /></ProtectedRoute>} />
+          <Route path="backups" element={<ProtectedRoute><BackupsPage /></ProtectedRoute>} />
         </Route>
 
         {/* Catch-all */}

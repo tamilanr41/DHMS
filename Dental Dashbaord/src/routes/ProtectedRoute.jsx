@@ -1,11 +1,34 @@
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Button } from '../components/ui';
 
-export function ProtectedRoute({ moduleKey, action = 'view', children }) {
+const ADD_BRANCH_DRAFT_KEY = 'dentaflow_add_branch_draft_v1';
+
+function hasAddBranchDraft(state) {
+  if (state?.addBranchMode) return true;
+  try {
+    const raw = localStorage.getItem(ADD_BRANCH_DRAFT_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    return Boolean(parsed?.addBranchMode);
+  } catch {
+    return false;
+  }
+}
+
+export function ProtectedRoute({ moduleKey, action = 'view', allowAddBranch = false, children }) {
   const { currentUser, can } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  if (allowAddBranch) {
+    return children;
+  }
+
+  if (hasAddBranchDraft(location.state) && location.pathname === '/signup') {
+    return children;
+  }
 
   if (!currentUser) {
     return <Navigate to="/login" replace />;

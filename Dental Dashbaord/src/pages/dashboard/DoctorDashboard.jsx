@@ -27,7 +27,7 @@ import {
   getGreeting,
   todayISO,
 } from '../../utils/formatters';
-import { REVENUE_SERIES } from '../../data/mockData';
+import { buildLiveAppointmentSeries } from '../../utils/liveChartSeries';
 
 function getStockQty(item) {
   const raw = item?.stock ?? item?.quantity ?? item?.qty ?? 0;
@@ -125,7 +125,10 @@ export function DoctorDashboard() {
   const alertCount = lowStockItems.length + expiryItems.length;
   const activeAlertList = alertTab === 'low-stock' ? lowStockItems : expiryItems;
 
-  const barData = REVENUE_SERIES[chartRange] || REVENUE_SERIES.monthly;
+  const barData = useMemo(
+    () => buildLiveAppointmentSeries(appointments, chartRange),
+    [appointments, chartRange]
+  );
   const displayName = currentUser?.name?.startsWith('Dr.')
     ? currentUser.name
     : `Dr. ${currentUser?.firstName || ''}`;

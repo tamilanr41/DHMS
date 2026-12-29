@@ -65,7 +65,7 @@ export function Topbar({ onOpenMobileNav }) {
             type="button"
             onClick={onOpenMobileNav}
             aria-label="Open navigation menu"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-slate-700 hover:border-blue-300 hover:text-blue-600 transition cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-slate-700 hover:border-blue-300 hover:text-blue-600 transition cursor-pointer lg:hidden"
           >
             <Menu className="h-[18px] w-[18px]" />
           </button>

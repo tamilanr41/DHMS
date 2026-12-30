@@ -178,19 +178,37 @@ router.post('/register', authLimiter, async (req, res, next) => {
 
     const clinicId = body.clinicId || 'CLN-001';
     const id = generateId('REG');
+    const role = String(body.role || 'doctor').toLowerCase() === 'receptionist' ? 'receptionist' : 'doctor';
     const passwordHash = await hashPassword(body.password);
-    const payload = { ...body, email, passwordHash };
+    const fullName =
+      body.name ||
+      (role === 'doctor'
+        ? `Dr. ${body.firstName || ''} ${body.lastName || ''}`.trim()
+        : `${body.firstName || ''} ${body.lastName || ''}`.trim()) ||
+      email;
+    const payload = {
+      ...body,
+      id,
+      clinicId,
+      role,
+      name: fullName,
+      email,
+      status: 'Pending Approval',
+      passwordHash,
+    };
     delete payload.password;
 
     await query(
       `INSERT INTO registration_requests (id, clinic_id, status, data)
-       VALUES ($1, $2, 'Pending', $3)`,
+       VALUES ($1, $2, 'Pending Approval', $3)`,
       [id, clinicId, payload]
     );
 
+    const safePayload = { ...payload };
+    delete safePayload.passwordHash;
     res.status(201).json({
       ok: true,
-      request: { id, clinicId, status: 'Pending', ...body, password: undefined },
+      request: safePayload,
     });
   } catch (err) {
     next(err);

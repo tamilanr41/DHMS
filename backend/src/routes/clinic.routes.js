@@ -448,6 +448,75 @@ router.get('/staff', requireClinicPermission('doctors', 'view'), async (req, res
   } catch (err) { next(err); }
 });
 
+router.post('/staff', requireClinicPermission('doctors', 'add'), async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!email) throw badRequest('Email is required');
+    const dup = await query('SELECT id FROM users WHERE LOWER(email) = $1', [email]);
+    if (dup.rows.length > 0) throw conflict('An account with this email already exists');
+
+    const role = String(body.role || 'doctor').toLowerCase() === 'receptionist' ? 'receptionist' : 'doctor';
+    const isDoc = role === 'doctor';
+    const userId = body.id || generateId('USR');
+    const staffId = body.staffId || generateId(isDoc ? 'DOC' : 'STF');
+    const passwordHash = await hashPassword(body.password || 'Password@123');
+    const firstName = String(body.firstName || '').trim();
+    const lastName = String(body.lastName || '').trim();
+    const name =
+      String(body.name || '').trim() ||
+      (isDoc ? `Dr. ${firstName} ${lastName}`.trim() : `${firstName} ${lastName}`.trim()) ||
+      email;
+    const assignedBranch = body.assignedBranch || 'Main Branch';
+    const authorizedBranches = Array.isArray(body.authorizedBranches) && body.authorizedBranches.length
+      ? body.authorizedBranches
+      : [assignedBranch];
+
+    await query(
+      `INSERT INTO users (
+         id, staff_id, clinic_id, first_name, last_name, name, role, is_clinic_admin,
+         email, password_hash, phone, qualification, doctor_type, specialty,
+         assigned_branch, branch_location, authorized_branches, gender, status, avatar_color
+       )
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
+      [
+        userId,
+        staffId,
+        req.clinicId,
+        firstName,
+        lastName,
+        name,
+        role,
+        Boolean(body.isClinicAdmin && req.user?.is_clinic_admin),
+        email,
+        passwordHash,
+        body.phone || '',
+        body.qualification || '',
+        body.doctorType || (isDoc ? 'Consulting Doctor' : ''),
+        body.specialty || (isDoc ? body.qualification || 'General Dentistry' : 'Front Desk & Operations'),
+        assignedBranch,
+        body.branchLocation || '',
+        JSON.stringify(authorizedBranches),
+        body.gender || '',
+        body.status || 'Active',
+        body.avatarColor || (isDoc ? '#142B4A' : '#2563eb'),
+      ]
+    );
+    const created = await query('SELECT * FROM users WHERE id = $1', [userId]);
+    await logAudit({
+      scope: 'clinic',
+      clinicId: req.clinicId,
+      actorId: req.user.id,
+      actorName: req.user.name,
+      module: 'Staff',
+      action: `Created ${role} account ${name} (${email})`,
+    });
+    res.status(201).json({ ok: true, data: mapUserRow(created.rows[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.put('/staff/:id', requireClinicPermission('doctors', 'edit'), async (req, res, next) => {
   try {
     const body = req.body || {};
@@ -495,19 +564,69 @@ router.put('/roles/:role/permissions', requireClinicPermission('roles', 'manage'
 router.post('/registrations/:id/approve', requireClinicPermission('doctors', 'add'), async (req, res, next) => {
   try {
     const updated = await withTransaction(async (client) => {
-      const { rows } = await client.query('SELECT * FROM registration_requests WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+      const { rows } = await client.query('SELECT * FROM registration_requests WHERE id = $1 AND clinic_id = $2 FOR UPDATE', [req.params.id, req.clinicId]);
       const rr = rows[0];
       if (!rr) throw notFoundErr('Registration request not found');
       const d = rr.data || {};
-      const newUserId = generateId('USR');
-      const passwordHash = d.passwordHash || (await hashPassword('Password@123'));
+      const email = String(d.email || '').trim().toLowerCase();
+      if (!email) throw badRequest('Registration request is missing email');
+
+      const dup = await client.query('SELECT id FROM users WHERE LOWER(email) = $1', [email]);
+      if (dup.rows.length > 0) throw conflict('A user account with this email already exists');
+
+      const role = String(d.role || 'doctor').toLowerCase() === 'receptionist' ? 'receptionist' : 'doctor';
+      const isDoc = role === 'doctor';
+      const newUserId = req.body?.userId || generateId('USR');
+      const staffCode = req.body?.staffId || generateId(isDoc ? 'DOC' : 'STF');
+      const passwordHash = d.passwordHash || (await hashPassword(d.password || 'Password@123'));
+      const assignedBranch = d.assignedBranch || 'Main Branch';
+      const authorizedBranches = Array.isArray(d.authorizedBranches) && d.authorizedBranches.length
+        ? d.authorizedBranches
+        : [assignedBranch];
+      const fullName =
+        d.name ||
+        (isDoc ? `Dr. ${d.firstName || ''} ${d.lastName || ''}`.trim() : `${d.firstName || ''} ${d.lastName || ''}`.trim()) ||
+        email;
+
       await client.query(
-        `INSERT INTO users (id, staff_id, clinic_id, first_name, last_name, name, role, email, password_hash, phone, status)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'Active')`,
-        [newUserId, generateId('DOC'), req.clinicId, d.firstName || '', d.lastName || '', d.name || `${d.firstName || ''} ${d.lastName || ''}`.trim() || d.email, d.role || 'doctor', d.email, passwordHash, d.phone || '']
+        `INSERT INTO users (
+           id, staff_id, clinic_id, first_name, last_name, name, role, is_clinic_admin,
+           email, password_hash, phone, qualification, doctor_type, specialty,
+           assigned_branch, branch_location, authorized_branches, gender, status, avatar_color
+         )
+         VALUES ($1,$2,$3,$4,$5,$6,$7,FALSE,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'Active',$18)`,
+        [
+          newUserId,
+          staffCode,
+          req.clinicId,
+          d.firstName || '',
+          d.lastName || '',
+          fullName,
+          role,
+          email,
+          passwordHash,
+          d.phone || '',
+          d.qualification || '',
+          d.doctorType || (isDoc ? 'Consulting Doctor' : ''),
+          isDoc ? d.qualification || 'General Dentistry' : 'Front Desk & Operations',
+          assignedBranch,
+          d.branchLocation || '',
+          JSON.stringify(authorizedBranches),
+          d.gender || '',
+          isDoc ? '#142B4A' : '#2563eb',
+        ]
       );
       await client.query("UPDATE registration_requests SET status='Approved', updated_at=NOW() WHERE id=$1", [rr.id]);
-      return { requestId: rr.id, userId: newUserId };
+      const created = await client.query('SELECT * FROM users WHERE id = $1', [newUserId]);
+      return { requestId: rr.id, userId: newUserId, staffId: staffCode, user: mapUserRow(created.rows[0]) };
+    });
+    await logAudit({
+      scope: 'clinic',
+      clinicId: req.clinicId,
+      actorId: req.user.id,
+      actorName: req.user.name,
+      module: 'Staff',
+      action: `Approved registration ${req.params.id} -> ${updated.staffId}`,
     });
     res.json({ ok: true, data: updated });
   } catch (err) { next(err); }

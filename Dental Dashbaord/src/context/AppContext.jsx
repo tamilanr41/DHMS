@@ -551,9 +551,23 @@ export function AppProvider({ children }) {
             specialization: formData.qualification || 'General Dentistry',
             documents: docs,
           }),
-        }).catch(() => {
-          // Keep local state if offline
-        });
+        }).catch((err) => handleSyncError('Clinic Onboarding Request', err));
+      } else {
+        // Persist Doctor / Receptionist signup requests to PostgreSQL registration_requests
+        authService
+          .register({
+            ...newReq,
+            password: formData.password || 'Password@123',
+            clinicId: formData.clinicId || currentClinic?.id || 'CLN-001',
+          })
+          .then((res) => {
+            if (res?.request?.id) {
+              setRegistrationRequests((prev) =>
+                prev.map((r) => (r.id === id ? { ...r, id: res.request.id, status: 'Pending Approval' } : r))
+              );
+            }
+          })
+          .catch((err) => handleSyncError('Staff Registration', err));
       }
 
       addNotification(
@@ -628,6 +642,18 @@ export function AppProvider({ children }) {
           r.id === reqId ? { ...r, status: 'Approved', assignedStaffId: staffCode } : r
         )
       );
+      if (getClinicTokens().accessToken) {
+        clinicApi
+          .approveRegistration(reqId, { userId, staffId: staffCode })
+          .catch(() =>
+            clinicApi
+              .createStaff({
+                ...newUser,
+                password: req.password || 'Password@123',
+              })
+              .catch((err) => handleSyncError('Approve Staff Account', err))
+          );
+      }
       addAuditLog(
         `${req.name} (${staffCode})`,
         'Registration Approved',
@@ -650,6 +676,9 @@ export function AppProvider({ children }) {
       setRegistrationRequests((prev) =>
         prev.map((r) => (r.id === reqId ? { ...r, status: 'Rejected', reason } : r))
       );
+      if (getClinicTokens().accessToken) {
+        clinicApi.rejectRegistration(reqId).catch((err) => handleSyncError('Reject Registration', err));
+      }
       addAuditLog(`${reqId} (${req.name})`, 'Registration Rejected', reason);
       pushToast(`Registration request ${reqId} has been rejected.`, 'info');
     },

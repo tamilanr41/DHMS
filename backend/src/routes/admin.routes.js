@@ -46,11 +46,15 @@ function mapMember(row) {
   };
 }
 
-function mapRequest(row, planMap = {}) {
+function mapRequest(row, planMap = {}, includeBlobs = false) {
   const d = row.data || {};
   const createdDate = row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : '';
   const requestedPlanId = d.requestedPlanId || 'PLAN-TRIAL';
   const matchedPlan = planMap[requestedPlanId];
+  const rawDocs = Array.isArray(d.documents) ? d.documents : [];
+  const documents = includeBlobs
+    ? rawDocs.map((doc) => ({ ...doc, hasFile: Boolean(doc?.dataUrl) }))
+    : rawDocs.map((doc) => ({ ...doc, hasFile: Boolean(doc?.dataUrl), dataUrl: '' }));
   return {
     ...d,
     id: row.id,
@@ -60,7 +64,7 @@ function mapRequest(row, planMap = {}) {
     requestedPlanId,
     requestedPlanName: d.requestedPlanName || (matchedPlan ? matchedPlan.name : requestedPlanId === 'PLAN-TRIAL' ? 'Free Trial' : requestedPlanId),
     requestedPlanPrice: matchedPlan ? Number(matchedPlan.price || 0) : 0,
-    documents: Array.isArray(d.documents) ? d.documents : [],
+    documents,
     documentsStatus: d.documentsStatus || 'Pending',
     history: Array.isArray(d.history) ? d.history : [],
     submittedDate: d.submittedDate || d.registrationDate || createdDate,
@@ -359,6 +363,21 @@ router.get('/bootstrap', async (req, res, next) => {
           serverTime: new Date().toISOString(),
         },
       },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- LAZY-LOAD REQUEST DOCUMENTS (KEEPS BOOTSTRAP FAST) ----
+router.get('/requests/:id/documents', requireAdminPermission('clinics.view'), async (req, res, next) => {
+  try {
+    const { rows } = await query('SELECT id, data FROM saas_clinic_requests WHERE id=$1', [req.params.id]);
+    if (!rows[0]) throw notFoundErr('Request not found');
+    const docs = Array.isArray(rows[0].data?.documents) ? rows[0].data.documents : [];
+    res.json({
+      ok: true,
+      data: docs.map((doc) => ({ ...doc, hasFile: Boolean(doc?.dataUrl) })),
     });
   } catch (err) {
     next(err);

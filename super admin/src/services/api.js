@@ -98,6 +98,7 @@ export const adminAuthApi = {
 
 export const adminApi = {
   bootstrap: () => adminApiRequest('/admin/bootstrap'),
+  getRequestDocuments: (id) => adminApiRequest(`/admin/requests/${id}/documents`),
   approveRequest: (id) => adminApiRequest(`/admin/requests/${id}/approve`, { method: 'POST' }),
   updateRequestStatus: (id, status, reason = '', data = {}) =>
     adminApiRequest(`/admin/requests/${id}/status`, { method: 'PUT', body: { status, reason, data } }),

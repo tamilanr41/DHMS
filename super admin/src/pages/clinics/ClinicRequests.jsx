@@ -1,4 +1,5 @@
-import { useState, useContext, useMemo } from 'react';
+import { useState, useContext, useMemo, useEffect } from 'react';
+import { adminApi } from '../../services/api';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Eye,
@@ -175,6 +176,29 @@ export function ClinicRequests() {
   const [previewTarget, setPreviewTarget] = useState(null);
   const [docRemarks, setDocRemarks] = useState({});
   const [docStatusOverrides, setDocStatusOverrides] = useState({});
+  const [loadedDocsByReq, setLoadedDocsByReq] = useState({});
+
+  const ensureRequestDocsLoaded = async (requestId) => {
+    if (!requestId || loadedDocsByReq[requestId]) return;
+    try {
+      const res = await adminApi.getRequestDocuments(requestId);
+      if (Array.isArray(res?.data)) {
+        setLoadedDocsByReq((prev) => ({ ...prev, [requestId]: res.data }));
+      }
+    } catch {
+      // Keep metadata fallback
+    }
+  };
+
+  useEffect(() => {
+    if (selectedRequestId) ensureRequestDocsLoaded(selectedRequestId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedRequestId]);
+
+  useEffect(() => {
+    if (previewTarget?.request?.id) ensureRequestDocsLoaded(previewTarget.request.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewTarget?.request?.id]);
 
   const baseRequests = useMemo(() => {
     return Array.isArray(requests) ? requests : [];
@@ -522,7 +546,9 @@ export function ClinicRequests() {
     },
   ];
 
-  const selectedDocs = selectedRequest ? buildRequestDocuments(selectedRequest) : [];
+  const selectedDocs = selectedRequest
+    ? (loadedDocsByReq[selectedRequest.id] || buildRequestDocuments(selectedRequest))
+    : [];
   const allDocsVerified =
     selectedDocs.length > 0 &&
     selectedDocs.every(
@@ -530,7 +556,11 @@ export function ClinicRequests() {
     );
 
   const previewReq = previewTarget?.request;
-  const previewDoc = previewTarget?.doc;
+  const previewDocRaw = previewTarget?.doc;
+  const previewDoc =
+    previewReq && previewDocRaw && loadedDocsByReq[previewReq.id]
+      ? loadedDocsByReq[previewReq.id].find((d) => d.id === previewDocRaw.id) || previewDocRaw
+      : previewDocRaw;
   const previewStatus = previewReq?.requestStatus;
 
   return (

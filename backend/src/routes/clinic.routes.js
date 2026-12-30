@@ -297,20 +297,54 @@ router.get('/invoices', requireClinicPermission('billing', 'view'), async (req, 
   } catch (err) { next(err); }
 });
 
+function computeServerInvoiceTotals(source, fallback = {}) {
+  const items = Array.isArray(source.items) ? source.items : null;
+  let total;
+  if (items && items.length > 0) {
+    const subtotal = items.reduce(
+      (sum, it) => sum + Math.max(0, Number(it?.qty ?? 1)) * Math.max(0, Number(it?.unitPrice ?? it?.price ?? 0)),
+      0
+    );
+    const discount = Math.max(0, Number(source.discount ?? fallback.discount ?? 0));
+    total = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
+  } else {
+    total = Math.max(0, Math.round(Number(source.totalAmount ?? source.total ?? source.grandTotal ?? fallback.total ?? 0) * 100) / 100);
+  }
+
+  let paid;
+  if (Array.isArray(source.payments) && source.payments.length > 0) {
+    paid = Math.max(0, Math.round(source.payments.reduce((s, p) => s + Math.max(0, Number(p?.amount || 0)), 0) * 100) / 100);
+  } else {
+    paid = Math.max(0, Math.round(Number(source.paidAmount ?? source.paid ?? source.amountPaid ?? fallback.paid ?? 0) * 100) / 100);
+  }
+
+  const balance = Math.max(0, Math.round((total - paid) * 100) / 100);
+  const requestedStatus = source.status || fallback.status || '';
+  const status =
+    requestedStatus === 'Cancelled'
+      ? 'Cancelled'
+      : paid >= total && total > 0
+      ? 'Paid'
+      : paid > 0
+      ? 'Partially Paid'
+      : 'Pending';
+
+  return { total, paid, balance, status };
+}
+
 router.post('/invoices', requireClinicPermission('billing', 'add'), async (req, res, next) => {
   try {
     const body = req.body || {};
     const id = body.id || generateId('INV');
-    const total = Number(body.total ?? body.grandTotal ?? 0);
-    const paid = Number(body.paid ?? body.amountPaid ?? 0);
-    const balance = Number(body.balance ?? Math.max(0, total - paid));
+    const { total, paid, balance, status } = computeServerInvoiceTotals(body);
+    const record = { ...body, id, total, paid, balance, totalAmount: total, paidAmount: paid, status };
     await query(
       `INSERT INTO invoices (id, clinic_id, patient_id, total, paid, balance, status, date, data)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-      [id, req.clinicId, body.patientId || null, total, paid, balance, body.status || (balance === 0 && total > 0 ? 'Paid' : 'Pending'), body.date || '', { ...body, id, total, paid, balance }]
+      [id, req.clinicId, body.patientId || null, total, paid, balance, status, body.date || '', record]
     );
-    await logAudit({ scope: 'clinic', clinicId: req.clinicId, actorId: req.user.id, actorName: req.user.name, module: 'Billing', action: `Created invoice ${id}`, details: { total } });
-    res.status(201).json({ ok: true, data: { ...body, id, total, paid, balance } });
+    await logAudit({ scope: 'clinic', clinicId: req.clinicId, actorId: req.user.id, actorName: req.user.name, module: 'Billing', action: `Created invoice ${id}`, details: { total, paid, balance, status } });
+    res.status(201).json({ ok: true, data: record });
   } catch (err) { next(err); }
 });
 
@@ -319,15 +353,16 @@ router.put('/invoices/:id', requireClinicPermission('billing', 'edit'), async (r
     const existing = await query('SELECT * FROM invoices WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
     if (!existing.rows[0]) throw notFoundErr('Invoice not found');
     const merged = { ...(existing.rows[0].data || {}), ...(req.body || {}), id: req.params.id };
-    const total = Number(merged.total ?? merged.grandTotal ?? existing.rows[0].total ?? 0);
-    const paid = Number(merged.paid ?? merged.amountPaid ?? existing.rows[0].paid ?? 0);
-    const balance = Math.max(0, total - paid);
+    const { total, paid, balance, status } = computeServerInvoiceTotals(merged, existing.rows[0]);
     merged.total = total;
     merged.paid = paid;
     merged.balance = balance;
+    merged.totalAmount = total;
+    merged.paidAmount = paid;
+    merged.status = status;
     await query(
       'UPDATE invoices SET total=$1, paid=$2, balance=$3, status=$4, data=$5, updated_at=NOW() WHERE id=$6 AND clinic_id=$7',
-      [total, paid, balance, merged.status || existing.rows[0].status, merged, req.params.id, req.clinicId]
+      [total, paid, balance, status, merged, req.params.id, req.clinicId]
     );
     res.json({ ok: true, data: merged });
   } catch (err) { next(err); }

@@ -175,18 +175,28 @@ export function AppProvider({ children }) {
       });
   }, [hydrateFromBackend]);
 
-  // Persist domain data cleanly
+  // Persist lightweight domain cache (strip heavy base64 images/PDFs so 5MB localStorage quota never breaks)
   useEffect(() => {
     try {
+      const stripRxBlobs = (list) =>
+        (Array.isArray(list) ? list : []).map((r) => (r?.stylusImage ? { ...r, stylusImage: '' } : r));
+      const stripPatientBlobs = (list) =>
+        (Array.isArray(list) ? list : []).map((p) => {
+          if (!Array.isArray(p?.xrays) || p.xrays.length === 0) return p;
+          return {
+            ...p,
+            xrays: p.xrays.map((x) => (x?.dataUrl ? { ...x, dataUrl: '' } : x)),
+          };
+        });
       const payload = {
         clinics,
         staff,
         registrationRequests,
         rolePermissions,
-        patients,
+        patients: stripPatientBlobs(patients),
         appointments,
         dentalRecords,
-        prescriptions,
+        prescriptions: stripRxBlobs(prescriptions),
         invoices,
         inventory,
         subscription,
@@ -386,6 +396,17 @@ export function AppProvider({ children }) {
       }
     },
     [currentUser, pushToast]
+  );
+
+  const handleSyncError = useCallback(
+    (label, err) => {
+      pushToast(
+        `${label} failed to sync to database: ${err?.message || 'Network error'}. Please check your connection and retry.`,
+        'error',
+        'Sync Failed'
+      );
+    },
+    [pushToast]
   );
 
   const dismissToast = useCallback((id) => {
@@ -792,7 +813,7 @@ export function AppProvider({ children }) {
       };
       setPatients((prev) => [patient, ...prev]);
       if (getClinicTokens().accessToken) {
-        clinicApi.createPatient(patient).catch(() => {});
+        clinicApi.createPatient(patient).catch((err) => handleSyncError('Add Patient', err));
       }
       addNotification('Patient', 'New Patient Registered', `${patient.name} (${id}) was registered.`);
       pushToast(`Patient ${patient.name} registered (${id}).`, 'success');
@@ -829,7 +850,7 @@ export function AppProvider({ children }) {
         })
       );
       if (getClinicTokens().accessToken) {
-        clinicApi.updatePatient(id, updates).catch(() => {});
+        clinicApi.updatePatient(id, updates).catch((err) => handleSyncError('Update Patient', err));
       }
       pushToast('Patient record updated. Historical records preserved.', 'success');
     },
@@ -841,7 +862,7 @@ export function AppProvider({ children }) {
       const target = patients.find((p) => p.id === id);
       setPatients((prev) => prev.filter((p) => p.id !== id));
       if (getClinicTokens().accessToken) {
-        clinicApi.deletePatient(id).catch(() => {});
+        clinicApi.deletePatient(id).catch((err) => handleSyncError('Delete Patient', err));
       }
       addAuditLog(
         `${target?.name || id} (${id})`,
@@ -909,7 +930,7 @@ export function AppProvider({ children }) {
         `${apt.patientName} scheduled with ${apt.doctorName} on ${apt.date} at ${apt.time}.`
       );
       if (getClinicTokens().accessToken) {
-        clinicApi.createAppointment(apt).catch(() => {});
+        clinicApi.createAppointment(apt).catch((err) => handleSyncError('Create Appointment', err));
       }
       pushToast(`Appointment ${id} booked for ${apt.patientName}.`, 'success');
       return apt;
@@ -945,7 +966,7 @@ export function AppProvider({ children }) {
         )
       );
       if (getClinicTokens().accessToken) {
-        clinicApi.updateAppointment(id, updates).catch(() => {});
+        clinicApi.updateAppointment(id, updates).catch((err) => handleSyncError('Update Appointment', err));
       }
       if (updates.status === 'Cancelled' && existing) {
         addNotification(
@@ -964,7 +985,7 @@ export function AppProvider({ children }) {
     (id) => {
       setAppointments((prev) => prev.filter((a) => a.id !== id));
       if (getClinicTokens().accessToken) {
-        clinicApi.deleteAppointment(id).catch(() => {});
+        clinicApi.deleteAppointment(id).catch((err) => handleSyncError('Delete Appointment', err));
       }
       addAuditLog(id, 'Appointment Deleted', 'Removed appointment record.');
       pushToast('Appointment deleted.', 'info');
@@ -989,7 +1010,7 @@ export function AppProvider({ children }) {
         },
       }));
       if (getClinicTokens().accessToken) {
-        clinicApi.saveDentalRecord({ id: `DREC-${patientId}`, patientId, ...recordUpdates }).catch(() => {});
+        clinicApi.saveDentalRecord({ id: `DREC-${patientId}`, patientId, ...recordUpdates }).catch((err) => handleSyncError('Save Dental Chart', err));
       }
       pushToast('Dental consultation record saved.', 'success');
     },
@@ -1022,7 +1043,7 @@ export function AppProvider({ children }) {
       };
       setPrescriptions((prev) => [rx, ...prev]);
       if (getClinicTokens().accessToken) {
-        clinicApi.createPrescription(rx).catch(() => {});
+        clinicApi.createPrescription(rx).catch((err) => handleSyncError('Create Prescription', err));
       }
       pushToast(`Prescription ${id} created for ${rx.patientName}.`, 'success');
       return rx;
@@ -1034,7 +1055,7 @@ export function AppProvider({ children }) {
     (id, updates) => {
       setPrescriptions((prev) => prev.map((rx) => (rx.id === id ? { ...rx, ...updates } : rx)));
       if (getClinicTokens().accessToken) {
-        clinicApi.updatePrescription(id, updates).catch(() => {});
+        clinicApi.updatePrescription(id, updates).catch((err) => handleSyncError('Update Prescription', err));
       }
       pushToast(`Prescription ${id} updated.`, 'success');
     },
@@ -1045,7 +1066,7 @@ export function AppProvider({ children }) {
     (id) => {
       setPrescriptions((prev) => prev.filter((rx) => rx.id !== id));
       if (getClinicTokens().accessToken) {
-        clinicApi.deletePrescription(id).catch(() => {});
+        clinicApi.deletePrescription(id).catch((err) => handleSyncError('Delete Prescription', err));
       }
       addAuditLog(id, 'Prescription Deleted', 'Removed prescription record.');
       pushToast(`Prescription ${id} deleted.`, 'info');
@@ -1106,7 +1127,7 @@ export function AppProvider({ children }) {
       };
       setInvoices((prev) => [inv, ...prev]);
       if (getClinicTokens().accessToken) {
-        clinicApi.createInvoice({ ...inv, total: inv.totalAmount, paid: inv.paidAmount, balance: Math.max(0, Number(inv.totalAmount || 0) - Number(inv.paidAmount || 0)) }).catch(() => {});
+        clinicApi.createInvoice({ ...inv, total: inv.totalAmount, paid: inv.paidAmount, balance: Math.max(0, Number(inv.totalAmount || 0) - Number(inv.paidAmount || 0)) }).catch((err) => handleSyncError('Create Invoice', err));
       }
       if (paidAmount > 0) {
         addNotification(
@@ -1147,7 +1168,7 @@ export function AppProvider({ children }) {
         })
       );
       if (getClinicTokens().accessToken) {
-        clinicApi.updateInvoice(id, updates).catch(() => {});
+        clinicApi.updateInvoice(id, updates).catch((err) => handleSyncError('Update Invoice', err));
       }
       addAuditLog(id, 'Invoice Updated', 'Modified invoice line items or details.');
       pushToast(`Invoice ${id} updated.`, 'success');
@@ -1189,7 +1210,7 @@ export function AppProvider({ children }) {
         )
       );
       if (getClinicTokens().accessToken) {
-        clinicApi.recordPayment(invoiceId, { amount: applied, method, note }).catch(() => {});
+        clinicApi.recordPayment(invoiceId, { amount: applied, method, note }).catch((err) => handleSyncError('Record Payment', err));
       }
       addNotification('Payment', 'Payment Recorded', `₹${applied} recorded via ${method} for ${invoiceId}.`);
       addAuditLog(invoiceId, 'Payment Recorded', `Recorded ₹${applied} via ${method}. Status: ${newStatus}.`);
@@ -1206,7 +1227,7 @@ export function AppProvider({ children }) {
         )
       );
       if (getClinicTokens().accessToken) {
-        clinicApi.updateInvoice(invoiceId, { status: 'Cancelled', cancelReason: reason }).catch(() => {});
+        clinicApi.updateInvoice(invoiceId, { status: 'Cancelled', cancelReason: reason }).catch((err) => handleSyncError('Cancel Invoice', err));
       }
       addAuditLog(invoiceId, 'Invoice Cancelled', reason);
       pushToast(`Invoice ${invoiceId} cancelled (audit record retained).`, 'info');
@@ -1230,7 +1251,7 @@ export function AppProvider({ children }) {
       };
       setInventory((prev) => [product, ...prev]);
       if (getClinicTokens().accessToken) {
-        clinicApi.createProduct(product).catch(() => {});
+        clinicApi.createProduct(product).catch((err) => handleSyncError('Add Inventory Item', err));
       }
       pushToast(`Product ${product.name} added to inventory.`, 'success');
       return product;
@@ -1253,7 +1274,7 @@ export function AppProvider({ children }) {
         )
       );
       if (getClinicTokens().accessToken) {
-        clinicApi.updateProduct(id, updates).catch(() => {});
+        clinicApi.updateProduct(id, updates).catch((err) => handleSyncError('Update Inventory Item', err));
       }
       pushToast('Inventory item updated.', 'success');
     },
@@ -1264,7 +1285,7 @@ export function AppProvider({ children }) {
     (id) => {
       setInventory((prev) => prev.filter((p) => p.id !== id));
       if (getClinicTokens().accessToken) {
-        clinicApi.deleteProduct(id).catch(() => {});
+        clinicApi.deleteProduct(id).catch((err) => handleSyncError('Delete Inventory Item', err));
       }
       addAuditLog(id, 'Inventory Deleted', 'Removed inventory product.');
       pushToast('Product deleted from inventory.', 'info');

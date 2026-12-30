@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Megaphone, X } from 'lucide-react';
+import { Megaphone, WifiOff, X } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { useApp } from '../../context/AppContext';
@@ -10,6 +10,20 @@ export function DashboardLayout() {
   const { sidebarCollapsed, announcement } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dismissedMsg, setDismissedMsg] = useState('');
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   const showBanner = announcement?.message && announcement.active !== false && announcement.message !== dismissedMsg;
 
@@ -24,6 +38,20 @@ export function DashboardLayout() {
         )}
       >
         <Topbar onOpenMobileNav={() => setMobileOpen((v) => !v)} />
+
+        {isOffline && (
+          <div
+            role="alert"
+            className="mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-[1600px] rounded-xl border border-rose-300 bg-rose-600 px-4 py-2.5 text-white shadow-sm no-print"
+          >
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+              <WifiOff className="h-4 w-4 shrink-0" />
+              <span>
+                Network Error — No internet connection. Changes cannot be saved to the database until you reconnect.
+              </span>
+            </div>
+          </div>
+        )}
 
         {showBanner && (
           <div className="mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-[1600px] rounded-xl border border-blue-200 bg-gradient-to-r from-[#0b1930] to-[#1e3a8a] px-4 py-2.5 text-white shadow-sm no-print">

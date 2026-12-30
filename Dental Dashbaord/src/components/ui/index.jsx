@@ -25,15 +25,15 @@ export function Button({
 }) {
   const variants = {
     primary:
-      'bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] text-white hover:from-[#0284c7] hover:to-[#1d4ed8] shadow-[0_6px_16px_-4px_rgba(37,99,235,0.45)] disabled:opacity-50',
-    sky: 'bg-gradient-to-r from-[#0284c7] to-[#2563eb] text-white hover:from-[#0369a1] hover:to-[#1d4ed8] shadow-xs',
+      'bg-[#2563eb] text-white hover:bg-[#1d4ed8] shadow-none disabled:opacity-50',
+    sky: 'bg-[#0284c7] text-white hover:bg-[#0369a1] shadow-none',
     secondary:
-      'bg-white text-[#0f172a] border border-blue-200/80 hover:bg-blue-50/60 hover:border-blue-300',
-    soft: 'bg-blue-50 text-blue-800 border border-blue-200/60 hover:bg-blue-100',
-    ghost: 'bg-transparent text-slate-800 hover:bg-blue-50/70',
-    danger: 'bg-gradient-to-r from-[#ef4444] to-[#dc2626] text-white hover:from-[#dc2626] hover:to-[#b91c1c] shadow-xs',
-    dangerSoft: 'bg-rose-50 text-rose-700 border border-rose-200/60 hover:bg-rose-100',
-    success: 'bg-gradient-to-r from-[#10b981] to-[#059669] text-white hover:from-[#059669] hover:to-[#047857] shadow-xs',
+      'bg-white text-[#0f172a] border border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-none',
+    soft: 'bg-blue-50 text-blue-800 border border-blue-200/70 hover:bg-blue-100 shadow-none',
+    ghost: 'bg-transparent text-slate-800 hover:bg-slate-100 shadow-none',
+    danger: 'bg-[#dc2626] text-white hover:bg-[#b91c1c] shadow-none',
+    dangerSoft: 'bg-rose-50 text-rose-700 border border-rose-200/70 hover:bg-rose-100 shadow-none',
+    success: 'bg-[#059669] text-white hover:bg-[#047857] shadow-none',
   };
   const sizes = {
     xs: 'px-2.5 py-1.5 text-xs rounded-[8px] gap-1.5',

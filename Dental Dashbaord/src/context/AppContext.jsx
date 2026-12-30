@@ -843,6 +843,7 @@ export function AppProvider({ children }) {
           );
           return {
             ...merged,
+            id: p.id, // Permanent Patient ID — never overwritten
             firstName,
             lastName,
             name: resolvedName,

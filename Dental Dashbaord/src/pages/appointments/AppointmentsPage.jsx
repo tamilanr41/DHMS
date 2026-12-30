@@ -404,6 +404,8 @@ export function AppointmentsPage() {
   const [editingApt, setEditingApt] = useState(null);
   const [detailApt, setDetailApt] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState('Patient rescheduled');
+  const [cancelCustomNote, setCancelCustomNote] = useState('');
   const [shareState, setShareState] = useState({ open: false, apt: null });
   const [newNote, setNewNote] = useState('');
 
@@ -2850,7 +2852,9 @@ export function AppointmentsPage() {
             <table className="w-full min-w-[860px] text-left">
               <thead>
                 <tr className="border-b border-blue-100 bg-blue-50/75 text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  <th className="px-4 py-3.5">Apt ID</th>
                   <th className="px-5 py-3.5">Patient</th>
+                  <th className="px-3 py-3.5">Age</th>
                   <th className="px-4 py-3.5">Doctor</th>
                   <th className="px-4 py-3.5">Date & Time</th>
                   <th className="px-4 py-3.5">Type</th>
@@ -2861,12 +2865,19 @@ export function AppointmentsPage() {
               <tbody className="divide-y divide-blue-50 text-sm">
                 {filtered.map((apt) => {
                   const pName = resolveRowPatientName(apt);
+                  const matchedPatient = (patients || []).find((p) => p.id === apt.patientId);
+                  const patientAge = apt.age ?? matchedPatient?.age ?? '';
                   return (
                     <tr
                       key={apt.id}
                       onClick={() => openConsultationView(apt)}
                       className="cursor-pointer transition-colors hover:bg-blue-50/75"
                     >
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11.5px] font-bold text-[#1e3a8a]">
+                          {apt.id}
+                        </span>
+                      </td>
                       <td className="px-5 py-3.5 bg-blue-50/30">
                         <div className="flex items-center gap-2.5">
                           <Avatar name={pName} color="#2563eb" size="sm" />
@@ -2875,6 +2886,9 @@ export function AppointmentsPage() {
                             <p className="text-xs font-semibold text-slate-600">{apt.contact || '—'}</p>
                           </div>
                         </div>
+                      </td>
+                      <td className="px-3 py-3.5 whitespace-nowrap text-xs font-bold text-slate-700">
+                        {patientAge !== '' && Number(patientAge) > 0 ? `${patientAge} yrs` : '—'}
                       </td>
                       <td className="px-4 py-3.5 text-xs font-bold text-slate-800">{apt.doctorName}</td>
                       <td className="px-4 py-3.5">
@@ -2885,18 +2899,25 @@ export function AppointmentsPage() {
                       </td>
                       <td className="px-4 py-3.5 text-xs font-semibold text-slate-800">{apt.type}</td>
                       <td className="px-4 py-3.5">
-                        <Badge
-                          dot
-                          variant={
-                            apt.status === 'Completed'
-                              ? 'success'
-                              : apt.status === 'Cancelled'
-                              ? 'danger'
-                              : 'warning'
-                          }
-                        >
-                          {apt.status}
-                        </Badge>
+                        <div className="flex flex-col gap-0.5">
+                          <Badge
+                            dot
+                            variant={
+                              apt.status === 'Completed'
+                                ? 'success'
+                                : apt.status === 'Cancelled'
+                                ? 'danger'
+                                : 'warning'
+                            }
+                          >
+                            {apt.status}
+                          </Badge>
+                          {apt.status === 'Cancelled' && apt.cancelReason && (
+                            <span className="max-w-[160px] truncate text-[10.5px] font-medium text-rose-600" title={apt.cancelReason}>
+                              {apt.cancelReason}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <div
@@ -3578,23 +3599,78 @@ export function AppointmentsPage() {
         )}
       </Modal>
 
-      <ConfirmDialog
+      <Modal
         open={Boolean(cancelTarget)}
-        onClose={() => setCancelTarget(null)}
-        title="Cancel Appointment?"
-        description={`Cancel appointment for ${
-          cancelTarget ? resolveRowPatientName(cancelTarget) : 'this patient'
-        }?`}
-        confirmLabel="Cancel Appointment"
-        onCancel={() => setCancelTarget(null)}
-        onConfirm={() => {
-          if (cancelTarget) {
-            updateAppointment?.(cancelTarget.id, { status: 'Cancelled' });
-            showSnackbar('Appointment cancelled');
-          }
+        onClose={() => {
           setCancelTarget(null);
+          setCancelCustomNote('');
         }}
-      />
+        title="Cancel Appointment"
+        subtitle={
+          cancelTarget
+            ? `${cancelTarget.id} · ${resolveRowPatientName(cancelTarget)}`
+            : ''
+        }
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setCancelTarget(null);
+                setCancelCustomNote('');
+              }}
+            >
+              Keep Appointment
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (cancelTarget) {
+                  const finalReason = [cancelReason, cancelCustomNote.trim()]
+                    .filter(Boolean)
+                    .join(' — ');
+                  updateAppointment?.(cancelTarget.id, {
+                    status: 'Cancelled',
+                    cancelReason: finalReason || 'Cancelled by clinic staff',
+                  });
+                  showSnackbar(`Appointment ${cancelTarget.id} cancelled`);
+                }
+                setCancelTarget(null);
+                setCancelReason('Patient rescheduled');
+                setCancelCustomNote('');
+              }}
+            >
+              Confirm Cancel
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <p className="text-xs text-slate-600">
+            Please select the reason for cancelling this appointment (saved in audit trail):
+          </p>
+          <Select
+            label="Cancellation Reason *"
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            options={[
+              'Patient rescheduled',
+              'Patient no-show',
+              'Doctor unavailable',
+              'Emergency / Clinic holiday',
+              'Duplicate booking',
+              'Other',
+            ]}
+          />
+          <Textarea
+            label="Additional Note (Optional)"
+            placeholder="Type details about why the appointment is being cancelled..."
+            value={cancelCustomNote}
+            onChange={(e) => setCancelCustomNote(e.target.value)}
+          />
+        </div>
+      </Modal>
 
       <ShareModal
         open={shareState.open}

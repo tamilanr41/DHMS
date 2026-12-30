@@ -567,10 +567,11 @@ export function BillingPage() {
                         <button
                           type="button"
                           onClick={() => setShareState({ open: true, channel: 'whatsapp', inv })}
-                          title="WhatsApp Template"
-                          className="rounded-lg p-1.5 text-[#24A47F] hover:bg-[#E9F8F3] cursor-pointer"
+                          title="Send Invoice via WhatsApp"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#E9F8F3] px-2 py-1 text-[11px] font-bold text-[#147a5b] hover:bg-[#d3f2e7] cursor-pointer"
                         >
-                          <MessageCircle className="h-4 w-4" />
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          <span className="hidden xl:inline">WhatsApp</span>
                         </button>
                         <button
                           type="button"

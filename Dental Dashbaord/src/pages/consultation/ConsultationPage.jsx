@@ -134,6 +134,8 @@ export function ConsultationPage() {
   });
 
   const [rxOpen, setRxOpen] = useState(false);
+  const [visitMode, setVisitMode] = useState('general'); // 'general' | 'treatment'
+  const [showGeneralMeds, setShowGeneralMeds] = useState(false);
   const [rxMeds, setRxMeds] = useState([
     { name: 'Tab. Ibuprofen 400mg', dosage: '1 tab', frequency: 'Twice daily after food', duration: '3 days' },
   ]);
@@ -512,48 +514,108 @@ export function ConsultationPage() {
         </form>
       </Modal>
 
-      {/* Quick Prescription Modal */}
+      {/* Quick Consultation / Prescription Modal */}
       <Modal
         open={rxOpen}
         onClose={() => setRxOpen(false)}
-        title="Quick Prescription"
+        title={visitMode === 'general' ? 'General Visit Notes' : 'Quick Prescription & Treatment'}
         subtitle={`For ${patient.name} (${patient.id})`}
         size="lg"
         footer={
           <>
             <Button variant="secondary" onClick={() => setRxOpen(false)}>Cancel</Button>
-            <Button variant="primary" onClick={handleSaveRx}>Save Prescription</Button>
+            <Button variant="primary" onClick={handleSaveRx}>
+              {visitMode === 'general' && !showGeneralMeds ? 'Save Visit Notes' : 'Save Prescription'}
+            </Button>
           </>
         }
       >
-        <div className="space-y-3">
-          {rxMeds.map((m, idx) => (
-            <div key={idx} className="grid grid-cols-1 gap-2 rounded-[12px] border border-[#E7ECF2] p-3 sm:grid-cols-12">
-              <Input containerClassName="sm:col-span-4" placeholder="Medicine name" value={m.name} onChange={(e) => {
-                const next = [...rxMeds]; next[idx].name = e.target.value; setRxMeds(next);
-              }} />
-              <Input containerClassName="sm:col-span-2" placeholder="Dosage" value={m.dosage} onChange={(e) => {
-                const next = [...rxMeds]; next[idx].dosage = e.target.value; setRxMeds(next);
-              }} />
-              <Input containerClassName="sm:col-span-3" placeholder="Frequency" value={m.frequency} onChange={(e) => {
-                const next = [...rxMeds]; next[idx].frequency = e.target.value; setRxMeds(next);
-              }} />
-              <Input containerClassName="sm:col-span-2" placeholder="Duration" value={m.duration} onChange={(e) => {
-                const next = [...rxMeds]; next[idx].duration = e.target.value; setRxMeds(next);
-              }} />
-              <button
-                type="button"
-                onClick={() => setRxMeds((prev) => prev.filter((_, i) => i !== idx))}
-                className="flex items-center justify-center rounded-lg text-[#E56B70] hover:bg-[#FDEEEF]"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+        <div className="space-y-4">
+          {/* Visit Type Switcher: General Visit hides medicine/quantity/unit/injection by default */}
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setVisitMode('general');
+                setShowGeneralMeds(false);
+              }}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                visitMode === 'general'
+                  ? 'bg-white text-[#061229] shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              General Visit (Notes Only)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setVisitMode('treatment');
+                setShowGeneralMeds(true);
+              }}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                visitMode === 'treatment'
+                  ? 'bg-white text-[#061229] shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Treatment / Procedure
+            </button>
+          </div>
+
+          <Textarea
+            label="Clinical / Consultation Notes"
+            placeholder="Write checkup observations, patient complaint, oral hygiene advice..."
+            value={rxNotes}
+            onChange={(e) => setRxNotes(e.target.value)}
+          />
+
+          {visitMode === 'general' && !showGeneralMeds ? (
+            <div className="flex items-center justify-between rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3">
+              <span className="text-xs font-medium text-slate-600">
+                Medicine, anesthesia, quantity &amp; unit fields are hidden for General Visits.
+              </span>
+              <Button size="xs" variant="soft" onClick={() => setShowGeneralMeds(true)}>
+                <Plus className="h-3.5 w-3.5" /> Add Medicine (Optional)
+              </Button>
             </div>
-          ))}
-          <Button size="xs" variant="soft" onClick={() => setRxMeds([...rxMeds, { name: '', dosage: '1 tab', frequency: 'Twice daily', duration: '5 days' }])}>
-            <Plus className="h-3.5 w-3.5" /> Add Medicine
-          </Button>
-          <Textarea label="Doctor Notes / Precautions" value={rxNotes} onChange={(e) => setRxNotes(e.target.value)} />
+          ) : (
+            <div className="space-y-3">
+              {rxMeds.map((m, idx) => (
+                <div key={idx} className="grid grid-cols-1 gap-2 rounded-[12px] border border-[#E7ECF2] p-3 sm:grid-cols-12">
+                  <Input containerClassName="sm:col-span-4" placeholder="Medicine name" value={m.name} onChange={(e) => {
+                    const next = [...rxMeds]; next[idx].name = e.target.value; setRxMeds(next);
+                  }} />
+                  <Input containerClassName="sm:col-span-2" placeholder="Qty / Dosage" value={m.dosage} onChange={(e) => {
+                    const next = [...rxMeds]; next[idx].dosage = e.target.value; setRxMeds(next);
+                  }} />
+                  <Input containerClassName="sm:col-span-3" placeholder="Frequency" value={m.frequency} onChange={(e) => {
+                    const next = [...rxMeds]; next[idx].frequency = e.target.value; setRxMeds(next);
+                  }} />
+                  <Input containerClassName="sm:col-span-2" placeholder="Duration" value={m.duration} onChange={(e) => {
+                    const next = [...rxMeds]; next[idx].duration = e.target.value; setRxMeds(next);
+                  }} />
+                  <button
+                    type="button"
+                    onClick={() => setRxMeds((prev) => prev.filter((_, i) => i !== idx))}
+                    className="flex items-center justify-center rounded-lg text-[#E56B70] hover:bg-[#FDEEEF]"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              <div className="flex items-center gap-2">
+                <Button size="xs" variant="soft" onClick={() => setRxMeds([...rxMeds, { name: '', dosage: '1 tab', frequency: 'Twice daily', duration: '5 days' }])}>
+                  <Plus className="h-3.5 w-3.5" /> Add Medicine
+                </Button>
+                {visitMode === 'general' && (
+                  <Button size="xs" variant="ghost" onClick={() => setShowGeneralMeds(false)}>
+                    Hide Medicines
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </Modal>
     </div>

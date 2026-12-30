@@ -160,12 +160,17 @@ export function PatientsPage() {
 
     if (sortBy === 'name') {
       list.sort((a, b) => getPatientName(a).localeCompare(getPatientName(b)));
-    }
-    if (sortBy === 'visits') {
+    } else if (sortBy === 'visits') {
       list.sort((a, b) => (Number(b.totalVisits) || 0) - (Number(a.totalVisits) || 0));
-    }
-    if (sortBy === 'age') {
+    } else if (sortBy === 'age') {
       list.sort((a, b) => (Number(a.age) || 0) - (Number(b.age) || 0));
+    } else {
+      // Default: newest registered patient FIRST in the table
+      list.sort((a, b) => {
+        const na = Number(String(a.id || '').match(/(\d+)$/)?.[1] || 0);
+        const nb = Number(String(b.id || '').match(/(\d+)$/)?.[1] || 0);
+        return nb - na;
+      });
     }
     return list;
   }, [patients, search, globalSearch, filterGender, filterBlood, filterAge, sortBy]);

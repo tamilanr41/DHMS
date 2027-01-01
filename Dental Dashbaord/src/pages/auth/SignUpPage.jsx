@@ -15,6 +15,9 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Button, Input, Select, Badge } from '../../components/ui';
 import { formatDate, todayISO } from '../../utils/formatters';
+import { AuthSplitShell } from '../../components/auth/AuthSplitShell';
+import signupRoleHero from '../../assets/signup-role-hero.jpg';
+import zhanxOfficialLogo from '../../assets/zhanx-official-logo.png';
 
 const ADD_BRANCH_DRAFT_KEY = 'dentaflow_add_branch_draft_v1';
 
@@ -233,35 +236,35 @@ export function SignUpPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] px-4 py-8 sm:px-6 lg:py-12">
-      <div className="mx-auto max-w-3xl">
+    <AuthSplitShell
+      image={signupRoleHero}
+      imageAlt="Smiling dental team in consultation room"
+      topPill="Staff & Role Registration · Secure Access"
+      headline="Join your clinic team with"
+      headlineHighlight="role-based access."
+      subtitle="Register as a Clinic Owner, Doctor, or Receptionist. Once approved, access your branch-isolated dental workspace seamlessly."
+    >
+      <div className="w-full">
         {/* Header */}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#142B4A]">
-              <svg viewBox="0 0 32 32" className="h-5 w-5" fill="none">
-                <path
-                  d="M16 4C11.2 4 8 7.1 8 11.7c0 3.5 1.3 6.2 2 9.9.6 3 1.2 6.4 3 6.4 1.3 0 1.6-3.7 3-3.7s1.7 3.7 3 3.7c1.8 0 2.4-3.4 3-6.4.7-3.7 2-6.4 2-9.9C24 7.1 20.8 4 16 4Z"
-                  fill="#65B9E8"
-                />
-              </svg>
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-[#0B1930]">DentaFlow Registration</h1>
-              <p className="text-xs text-[#8492A6]">Request clinic or staff account approval</p>
-            </div>
+            <img
+              src={zhanxOfficialLogo}
+              alt="ZhanX DentalCare"
+              className="h-11 w-auto object-contain"
+            />
           </div>
           <Link
             to="/login"
             onClick={clearAddBranchDraft}
-            className="text-xs font-semibold text-[#142B4A] hover:text-[#65B9E8]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-[#063B7E] hover:bg-blue-50 transition"
           >
-            Already approved? Sign in →
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Login
           </Link>
         </div>
 
         {/* Stepper */}
-        <div className="mb-6 card-surface px-4 py-4 sm:px-6">
+        <div className="mb-5 rounded-[18px] border border-[#E2EAF4] bg-[#F8FBFF] px-4 py-3.5 sm:px-6">
           <div className="flex items-center justify-between gap-2 overflow-x-auto">
             {STEPS.map((s, idx) => {
               const done = step > s.num;
@@ -273,7 +276,7 @@ export function SignUpPage() {
                       done
                         ? 'bg-[#24A47F] text-white'
                         : active
-                        ? 'bg-[#142B4A] text-white ring-4 ring-[#EAF6FC]'
+                        ? 'bg-[#063B7E] text-white ring-4 ring-[#EAF6FC]'
                         : 'bg-[#EEF2F7] text-[#8492A6]'
                     }`}
                   >
@@ -300,7 +303,7 @@ export function SignUpPage() {
         </div>
 
         {/* Step Content */}
-        <div className="card-surface p-6 sm:p-8">
+        <div className="rounded-[24px] border border-slate-200/90 bg-white p-6 sm:p-7 shadow-[0_18px_45px_-16px_rgba(6,59,126,0.18)]">
           {/* STEP 1 — CHOOSE ROLE */}
           {step === 1 && (
             <div className="space-y-4">
@@ -864,6 +867,6 @@ export function SignUpPage() {
           )}
         </div>
       </div>
-    </div>
+    </AuthSplitShell>
   );
 }

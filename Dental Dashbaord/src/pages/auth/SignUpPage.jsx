@@ -42,16 +42,22 @@ export function SignUpPage() {
   const { currentClinic, submitRegistration, pushToast } = useApp();
   const location = useLocation();
 
-  const initialDraft = readAddBranchDraft(location.state);
+  const state = location.state || {};
+  const params = new URLSearchParams(location.search);
+  const isFromLoginRoleFlow =
+    params.get('flow') === 'role' || state?.flow === 'role';
+
+  const initialDraft = isFromLoginRoleFlow ? null : readAddBranchDraft(state);
+  const isAddBranchMode = Boolean(initialDraft?.addBranchMode);
   const initialCtx = initialDraft?.doctorContext || {};
 
-  const [step, setStep] = useState(() => (initialDraft?.step === 2 ? 2 : 1));
+  const [step, setStep] = useState(() => (isAddBranchMode ? 2 : 1));
   const [errors, setErrors] = useState({});
   const [submittedReq, setSubmittedReq] = useState(null);
 
   const [form, setForm] = useState({
     // Step 1: Role Selection
-    role: initialDraft?.role || 'owner', // 'owner' | 'doctor' | 'receptionist'
+    role: isAddBranchMode ? 'owner' : initialDraft?.role || 'owner', // 'owner' | 'doctor' | 'receptionist'
 
     // Step 2: Personal Info (pre-filled from old branch doctor profile when adding branch)
     firstName: initialCtx.firstName || '',
@@ -84,10 +90,16 @@ export function SignUpPage() {
   });
 
   useEffect(() => {
+    if (isFromLoginRoleFlow) {
+      clearAddBranchDraft();
+      setStep(1);
+      return;
+    }
+
     const draft = readAddBranchDraft(location.state);
     if (!draft) return;
 
-    if (draft.step === 2) {
+    if (draft.addBranchMode) {
       setStep(2);
     }
 

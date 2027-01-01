@@ -14,7 +14,12 @@ import {
   ChevronDown,
   Plus,
   Building2,
+  Trash2,
+  ArrowLeft,
+  AlertTriangle,
+  CheckCircle2,
 } from 'lucide-react';
+import sadIllustration from '../../assets/Sad pdf.svg';
 import { useApp } from '../../context/AppContext';
 import {
   PageHeader,
@@ -24,15 +29,29 @@ import {
   Avatar,
   Badge,
   Tabs,
-  Checkbox,
 } from '../../components/ui';
 import { formatDate } from '../../utils/formatters';
 
 const RX_SETTINGS_STORAGE_KEY = 'dentaflow_rx_settings_v1';
 const DOCTOR_PHOTO_STORAGE_KEY = 'dentaflow_doctor_photos_v1';
 const ADD_BRANCH_DRAFT_KEY = 'dentaflow_add_branch_draft_v1';
+const DELETED_PROFILES_STORAGE_KEY = 'dentaflow_deleted_dental_profiles_v1';
+const PENDING_DELETIONS_STORAGE_KEY = 'dentaflow_pending_deletions_v1';
+const GRACE_PERIOD_DAYS = 15;
+
+const DELETE_NOTE_TEXT =
+  'Since your account is deleted, after 15 days, your account will be deleted. If you want to use your account again, come and log in';
 
 const COLOR_SWATCHES = ['#142B4A', '#0F766E', '#1D4ED8', '#4338CA', '#0B1930'];
+
+const DELETE_REASONS = [
+  'No longer using this dental clinic platform',
+  'Missing features or workflow I need',
+  'Pricing / subscription is too high',
+  'Switching to another software',
+  'Technical issues or bugs',
+  'Privacy or data security concerns',
+];
 
 function readJsonStorage(key, fallback) {
   try {
@@ -79,6 +98,13 @@ function toBranchLabel(branch) {
   return String(branch).trim();
 }
 
+function getAccountDeletionKey(user, clinic) {
+  const email = String(user?.email || '').trim().toLowerCase();
+  const clinicId = String(clinic?.id || user?.clinicId || '').trim().toLowerCase();
+  const userId = String(user?.id || '').trim().toLowerCase();
+  return email || `${clinicId}:${userId}` || 'default_account';
+}
+
 export function SettingsPage() {
   const {
     currentUser,
@@ -96,6 +122,20 @@ export function SettingsPage() {
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
   const branchBtnRef = useRef(null);
   const branchMenuRef = useRef(null);
+
+  // Delete Dental Profile + 15-day grace period states
+  const [deleteStepOpen, setDeleteStepOpen] = useState(false);
+  const [deleteConfirmPopupOpen, setDeleteConfirmPopupOpen] = useState(false);
+  const [selectedReasons, setSelectedReasons] = useState([]);
+  const [customReason, setCustomReason] = useState('');
+  const [confirmText, setConfirmText] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Re-login within 15 days -> Cancel Delete popup
+  const [pendingDeletion, setPendingDeletion] = useState(null);
+  const [cancelDeletePopupOpen, setCancelDeletePopupOpen] = useState(false);
+  const [welcomeBackPopupOpen, setWelcomeBackPopupOpen] = useState(false);
 
   const [doctorPhotos, setDoctorPhotos] = useState(() =>
     readJsonStorage(DOCTOR_PHOTO_STORAGE_KEY, {})
@@ -144,6 +184,15 @@ export function SettingsPage() {
     }
   );
 
+  const roleKey = String(currentUser?.role || '').toLowerCase();
+  const isClinicOwner = Boolean(
+    currentUser &&
+      (roleKey === 'owner' ||
+        roleKey === 'clinic_owner' ||
+        roleKey === 'clinicowner' ||
+        currentUser.isClinicAdmin)
+  );
+
   useEffect(() => {
     if (!currentUser) return;
     const storedPhoto = doctorPhotos[currentUser.id] || currentUser.photoUrl || '';
@@ -164,6 +213,28 @@ export function SettingsPage() {
     });
     if (currentUser.notificationPrefs) setPrefs(currentUser.notificationPrefs);
   }, [currentUser, currentClinic, doctorPhotos]);
+
+  // Check if user logged back in during the 15-day grace window
+  useEffect(() => {
+    if (!currentUser) return;
+    const key = getAccountDeletionKey(currentUser, currentClinic);
+    const pendingMap = readJsonStorage(PENDING_DELETIONS_STORAGE_KEY, {});
+    const record = pendingMap[key];
+    if (!record || record.status !== 'pending_deletion') return;
+
+    const scheduledMs = new Date(record.scheduledDeletionAt).getTime();
+    const nowMs = Date.now();
+    if (Number.isFinite(scheduledMs) && nowMs < scheduledMs) {
+      setPendingDeletion(record);
+      setCancelDeletePopupOpen(true);
+    }
+  }, [currentUser, currentClinic]);
+
+  useEffect(() => {
+    if (!isClinicOwner) {
+      setBranchMenuOpen(false);
+    }
+  }, [isClinicOwner]);
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -194,19 +265,20 @@ export function SettingsPage() {
     toBranchLabel(profile.assignedBranch) ||
     toBranchLabel(currentUser.assignedBranch) ||
     toBranchLabel(currentClinic?.branches?.[0]) ||
-    '';
+    'Current Branch';
 
-  const rawBranches = [
-    currentBranch,
-    ...(Array.isArray(currentUser.authorizedBranches) ? currentUser.authorizedBranches : []),
-    ...(Array.isArray(currentClinic?.branches) ? currentClinic.branches : []),
-  ];
-
-  const allBranches = Array.from(
-    new Set(rawBranches.map(toBranchLabel).filter(Boolean))
-  );
+  const daysRemaining = pendingDeletion?.scheduledDeletionAt
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(pendingDeletion.scheduledDeletionAt).getTime() - Date.now()) /
+            (1000 * 60 * 60 * 24)
+        )
+      )
+    : 0;
 
   const toggleBranchMenu = () => {
+    if (!isClinicOwner) return;
     if (branchMenuOpen) {
       setBranchMenuOpen(false);
       return;
@@ -214,24 +286,17 @@ export function SettingsPage() {
     const rect = branchBtnRef.current?.getBoundingClientRect();
     if (rect) {
       const menuWidth = 256;
-      const left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth));
+      const left = Math.max(
+        12,
+        Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth)
+      );
       setMenuPos({ top: rect.bottom + 8, left });
     }
     setBranchMenuOpen(true);
   };
 
-  const handleSelectBranch = (branchName) => {
-    const cleanBranch = toBranchLabel(branchName);
-    if (!cleanBranch) return;
-    setProfile((prev) => ({ ...prev, assignedBranch: cleanBranch }));
-    if (typeof updateStaffMember === 'function') {
-      updateStaffMember(currentUser.id, { assignedBranch: cleanBranch });
-    }
-    setBranchMenuOpen(false);
-    pushToast?.(`Switched branch to ${cleanBranch}.`, 'success');
-  };
-
   const handleAddMoreBranch = () => {
+    if (!isClinicOwner) return;
     setBranchMenuOpen(false);
 
     const nameParts = String(currentUser.name || '')
@@ -244,7 +309,7 @@ export function SettingsPage() {
       clinicId: profile.clinicId || currentClinic?.id || '',
       hospitalName: profile.hospitalName || currentClinic?.name || '',
       currentBranch,
-      authorizedBranches: allBranches,
+      authorizedBranches: [currentBranch],
       firstName: profile.firstName || nameParts[0] || '',
       lastName: profile.lastName || nameParts.slice(1).join(' ') || '',
       qualification: profile.qualification || '',
@@ -261,11 +326,97 @@ export function SettingsPage() {
     };
 
     writeJsonStorage(ADD_BRANCH_DRAFT_KEY, payload);
+    navigate('/signup', { replace: true, state: payload });
+  };
 
-    navigate('/signup', {
-      replace: true,
-      state: payload,
+  const toggleDeleteReason = (reason) => {
+    setDeleteError('');
+    setSelectedReasons((prev) =>
+      prev.includes(reason) ? prev.filter((item) => item !== reason) : [...prev, reason]
+    );
+  };
+
+  const handleOpenDeleteConfirmPopup = (e) => {
+    e.preventDefault();
+    setDeleteError('');
+
+    const trimmedCustom = customReason.trim();
+    if (selectedReasons.length === 0 && !trimmedCustom) {
+      setDeleteError('Please select at least one reason or enter your feedback.');
+      return;
+    }
+
+    if (confirmText.trim().toUpperCase() !== 'PASSWORD' && confirmText.trim().toUpperCase() !== 'DELETE') {
+      setDeleteError('Type DELETE or PASSWORD to confirm dental profile deletion.');
+      return;
+    }
+
+    setDeleteConfirmPopupOpen(true);
+  };
+
+  const handleScheduleAccountDeletion = () => {
+    setIsDeleting(true);
+
+    const key = getAccountDeletionKey(currentUser, currentClinic);
+    const requestedAt = new Date();
+    const scheduledDeletionAt = new Date(
+      requestedAt.getTime() + GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000
+    );
+
+    const deletionRecord = {
+      key,
+      userId: currentUser.id,
+      clinicId: currentClinic?.id || profile.clinicId || '',
+      email: currentUser.email || '',
+      hospitalName: profile.hospitalName || currentClinic?.name || '',
+      reasons: selectedReasons,
+      feedback: customReason.trim(),
+      status: 'pending_deletion',
+      requestedAt: requestedAt.toISOString(),
+      scheduledDeletionAt: scheduledDeletionAt.toISOString(),
+      snapshot: {
+        profile,
+        rxSettings,
+        prefs,
+      },
+    };
+
+    const pendingMap = readJsonStorage(PENDING_DELETIONS_STORAGE_KEY, {});
+    pendingMap[key] = deletionRecord;
+    writeJsonStorage(PENDING_DELETIONS_STORAGE_KEY, pendingMap);
+
+    const deletedHistory = readJsonStorage(DELETED_PROFILES_STORAGE_KEY, []);
+    deletedHistory.push(deletionRecord);
+    writeJsonStorage(DELETED_PROFILES_STORAGE_KEY, deletedHistory);
+
+    // Keep account & clinic data stored in local DB/storage for the 15-day window
+    updateStaffMember?.(currentUser.id, {
+      deletionStatus: 'pending_deletion',
+      scheduledDeletionAt: scheduledDeletionAt.toISOString(),
     });
+
+    clearAddBranchDraft();
+    setDeleteConfirmPopupOpen(false);
+    pushToast?.('Account scheduled for deletion after 15 days.', 'success');
+    logout?.();
+    navigate('/login', { replace: true });
+  };
+
+  const handleCancelScheduledDeletion = () => {
+    if (!pendingDeletion) return;
+    const key = pendingDeletion.key || getAccountDeletionKey(currentUser, currentClinic);
+    const pendingMap = readJsonStorage(PENDING_DELETIONS_STORAGE_KEY, {});
+    delete pendingMap[key];
+    writeJsonStorage(PENDING_DELETIONS_STORAGE_KEY, pendingMap);
+
+    updateStaffMember?.(currentUser.id, {
+      deletionStatus: 'active',
+      scheduledDeletionAt: null,
+    });
+
+    setPendingDeletion(null);
+    setCancelDeletePopupOpen(false);
+    setWelcomeBackPopupOpen(true);
   };
 
   const handleDoctorPhotoUpload = (e) => {
@@ -289,10 +440,7 @@ export function SettingsPage() {
   const handleSaveProfile = (e) => {
     e.preventDefault();
     const fullName = `${profile.firstName} ${profile.lastName}`.trim() || currentUser.name;
-    updateStaffMember(currentUser.id, {
-      ...profile,
-      name: fullName,
-    });
+    updateStaffMember(currentUser.id, { ...profile, name: fullName });
 
     if (typeof updateClinic === 'function') {
       updateClinic({
@@ -311,7 +459,6 @@ export function SettingsPage() {
     setRxSettings(syncedRx);
     writeJsonStorage(RX_SETTINGS_STORAGE_KEY, syncedRx);
     window.dispatchEvent(new CustomEvent('dentaflow:rx-settings-updated', { detail: syncedRx }));
-
     pushToast?.('Profile & clinic details saved.', 'success');
   };
 
@@ -362,6 +509,197 @@ export function SettingsPage() {
     pushToast?.('Notification preferences saved.', 'success');
   };
 
+  if (deleteStepOpen) {
+    return (
+      <div className="mx-auto max-w-6xl space-y-5 py-2">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteStepOpen(false);
+              setDeleteConfirmPopupOpen(false);
+              setDeleteError('');
+            }}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#0B1930] hover:bg-slate-50 cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Settings
+          </button>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
+            <AlertTriangle className="h-3.5 w-3.5" />
+            15-Day Grace Period
+          </span>
+        </div>
+
+        <form
+          onSubmit={handleOpenDeleteConfirmPopup}
+          className="card-surface grid grid-cols-1 gap-8 p-6 sm:p-8 lg:grid-cols-12 items-center"
+        >
+          <div className="space-y-6 lg:col-span-7">
+            <div className="space-y-2">
+              <h1 className="flex flex-wrap items-baseline gap-2.5 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0B1930]">
+                <span>Why do you want to delete your account?😢</span>
+                <span
+                  className="inline-block translate-y-[2px] text-3xl sm:text-4xl leading-none shrink-0"
+                  aria-hidden="true"
+                >
+                 
+                </span>
+              </h1>
+              <p className="text-sm text-[#5B6B82]">
+                We&apos;re sorry to see{' '}
+                <span className="font-semibold text-[#0B1930]">
+                  {profile.hospitalName || currentClinic?.name || currentUser.name}
+                </span>{' '}
+                go. Tell us what made you decide so we can improve.
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#5B6B82]">
+                Select reasons
+              </p>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {DELETE_REASONS.map((reason) => {
+                  const active = selectedReasons.includes(reason);
+                  return (
+                    <button
+                      key={reason}
+                      type="button"
+                      onClick={() => toggleDeleteReason(reason)}
+                      className={`rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition cursor-pointer ${
+                        active
+                          ? 'border-[#142B4A] bg-[#EEF4FF] text-[#142B4A]'
+                          : 'border-[#E7ECF2] bg-white text-[#0B1930] hover:bg-slate-50'
+                      }`}
+                    >
+                      {reason}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-[#5B6B82]">
+                Additional feedback
+              </label>
+              <textarea
+                rows={3}
+                value={customReason}
+                onChange={(e) => {
+                  setCustomReason(e.target.value);
+                  setDeleteError('');
+                }}
+                placeholder="Type your reason or suggestions for our team..."
+                className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0B1930] focus:border-[#142B4A] focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5 rounded-2xl border border-rose-200 bg-rose-50/50 p-4">
+              <label className="block text-xs font-semibold text-rose-900">
+                Type your <span className="font-bold">Account Password</span> to continue
+              </label>
+              <input
+                type="text"
+                value={confirmText}
+                onChange={(e) => {
+                  setConfirmText(e.target.value);
+                  setDeleteError('');
+                }}
+                placeholder="Password"
+                className="w-full rounded-xl border border-rose-300 bg-white px-3.5 py-2 text-sm font-semibold tracking-wider text-[#0B1930] focus:border-rose-600 focus:outline-none"
+              />
+              <label className="block text-xs font-semibold text-rose-900">
+               
+               <span className="font-bold">Note: Since your account is deleted, after 15 days, your account will be deleted. If you want to use your account again, come and log in</span>
+              </label>
+              
+            </div>
+
+            {deleteError && (
+              <p className="text-xs font-semibold text-rose-600">{deleteError}</p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setDeleteStepOpen(false);
+                  setDeleteConfirmPopupOpen(false);
+                  setDeleteError('');
+                }}
+              >
+                Keep My Account
+              </Button>
+              <button
+                type="submit"
+                disabled={isDeleting}
+                className="inline-flex items-center gap-2 rounded-xl border border-rose-600 bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4 text-white" />
+                Confirm delete account
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E7ECF2] bg-[#F7F9FC] p-6 lg:col-span-5">
+            <img
+              src={sadIllustration}
+              alt="Sad illustration"
+              className="max-h-80 w-full object-contain"
+            />
+            <p className="mt-3 text-center text-xs text-[#5B6B82]">
+              Your account data remains safely stored for 15 days before permanent deletion.
+            </p>
+          </div>
+        </form>
+
+        {/* Confirm Delete Popup with Red Note */}
+        {deleteConfirmPopupOpen && (
+          <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4">
+            <div className="w-full max-w-md rounded-2xl border border-[#E7ECF2] bg-white p-6 shadow-2xl space-y-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                  <AlertTriangle className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="text-base font-bold text-[#0B1930]">Confirm Account Deletion</h3>
+                  <p className="text-xs text-[#5B6B82]">15-day recovery window applies</p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-sm leading-relaxed">
+                <span className="font-bold text-rose-700">Note: </span>
+                <span className="font-semibold text-rose-700">{DELETE_NOTE_TEXT}</span>
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirmPopupOpen(false)}
+                  className="rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#0B1930] hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={handleScheduleAccountDeletion}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-white" />
+                  {isDeleting ? 'Scheduling...' : 'Confirm Delete'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -369,7 +707,6 @@ export function SettingsPage() {
         subtitle="Manage your profile, doctor photo, clinic contact details, and prescription branding."
       />
 
-      {/* Summary Banner */}
       <div className="card-surface p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           {activeAvatarPhoto ? (
@@ -385,7 +722,10 @@ export function SettingsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-bold text-[#0B1930]">{currentUser.name}</h2>
               <Badge variant="info">{profile.staffId || currentUser.staffId}</Badge>
-              {currentUser.isClinicAdmin && <Badge variant="navy">Clinic Admin</Badge>}
+              {isClinicOwner && <Badge variant="navy">Clinic Admin</Badge>}
+              {pendingDeletion && (
+                <Badge variant="warning">Deletion in {daysRemaining}d</Badge>
+              )}
             </div>
             <p className="text-sm text-[#5B6B82] capitalize">
               {currentUser.role} · {profile.hospitalName || currentUser.hospitalName} (
@@ -398,45 +738,34 @@ export function SettingsPage() {
           </div>
         </div>
 
-        {/* Center Branch Dropdown + Logout */}
-        <div className="flex items-center gap-3">
-          <button
-            ref={branchBtnRef}
-            type="button"
-            onClick={toggleBranchMenu}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#0B1930] hover:bg-slate-50 cursor-pointer"
-          >
-            <Building2 className="h-4 w-4 text-[#142B4A]" />
-            <span>{currentBranch || 'Select Branch'}</span>
-            <ChevronDown className="h-4 w-4 text-slate-500" />
-          </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isClinicOwner && (
+            <button
+              ref={branchBtnRef}
+              type="button"
+              onClick={toggleBranchMenu}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#0B1930] hover:bg-slate-50 cursor-pointer"
+            >
+              <Building2 className="h-4 w-4 text-[#142B4A]" />
+              <span>{currentBranch}</span>
+              <ChevronDown className="h-4 w-4 text-slate-500" />
+            </button>
+          )}
 
-          {branchMenuOpen && (
+          {isClinicOwner && branchMenuOpen && (
             <div
               ref={branchMenuRef}
               style={{ top: menuPos.top, left: menuPos.left, width: 256 }}
               className="fixed z-[9999] rounded-xl border border-[#E7ECF2] bg-white p-1.5 shadow-xl"
             >
-              {allBranches.map((branch, idx) => (
-                <button
-                  key={`${branch}-${idx}`}
-                  type="button"
-                  onClick={() => handleSelectBranch(branch)}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium cursor-pointer ${
-                    branch === currentBranch
-                      ? 'bg-[#EEF4FF] font-semibold text-[#142B4A]'
-                      : 'text-[#0B1930] hover:bg-slate-50'
-                  }`}
-                >
-                  <span className="truncate">{branch}</span>
-                  {idx === 0 && (
-                    <span className="ml-2 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
-                      Current
-                    </span>
-                  )}
-                </button>
-              ))}
-              {allBranches.length > 0 && <div className="my-1 border-t border-[#E7ECF2]" />}
+              <div className="flex w-full items-center justify-between rounded-lg bg-[#EEF4FF] px-3 py-2 text-left text-xs font-semibold text-[#142B4A]">
+                <span className="truncate">{currentBranch}</span>
+                <span className="ml-2 shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] text-slate-600">
+                  Current
+                </span>
+              </div>
+
+              <div className="my-1 border-t border-[#E7ECF2]" />
               <button
                 type="button"
                 onClick={handleAddMoreBranch}
@@ -447,6 +776,20 @@ export function SettingsPage() {
               </button>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteError('');
+              setConfirmText('');
+              setDeleteConfirmPopupOpen(false);
+              setDeleteStepOpen(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl border border-rose-600 bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
+          >
+            <Trash2 className="h-4 w-4 text-white" />
+            Delete dental profile
+          </button>
 
           <Button
             variant="dangerSoft"
@@ -616,7 +959,7 @@ export function SettingsPage() {
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <div className="card-surface p-6 space-y-4 lg:col-span-7">
               <h3 className="text-base font-bold text-[#0B1930]">
-                Prescription Header & Clinic Info
+                Prescription Header &amp; Clinic Info
               </h3>
               <p className="text-xs text-[#5B6B82]">
                 Prescriptions automatically pull clinic name, contact number, address, logo, color, and signature from here.
@@ -662,35 +1005,38 @@ export function SettingsPage() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-[13px] font-semibold text-[#0B1930]">
-                  Prescription Color Theme
-                </label>
-                <div className="flex flex-wrap items-center gap-3">
-                  <input
-                    type="color"
-                    disabled={!canEdit}
-                    value={rxSettings.accentColor}
-                    onChange={(e) => setRxSettings({ ...rxSettings, accentColor: e.target.value })}
-                    className="h-10 w-14 cursor-pointer rounded-xl border border-[#CBD5E1] bg-white p-1"
-                  />
-                  {COLOR_SWATCHES.map((swatch) => (
-                    <button
-                      key={swatch}
-                      type="button"
-                      disabled={!canEdit}
-                      onClick={() => setRxSettings({ ...rxSettings, accentColor: swatch })}
-                      style={{ backgroundColor: swatch }}
-                      className={`h-8 w-8 rounded-full border-2 transition cursor-pointer ${
-                        rxSettings.accentColor === swatch
-                          ? 'border-slate-900 scale-110'
-                          : 'border-white shadow'
-                      }`}
-                      title={swatch}
-                    />
-                  ))}
-                </div>
-              </div>
+
+             <div className="space-y-4"> {/* Title-kum colors-kum idayala vertical gap */}
+ <h3 className="text-base font-bold text-[#0B1930]">
+                Prescription Color Theme
+              </h3>
+
+  <div className="flex flex-wrap items-center gap-5"> {/* Circles-ku idayala horizontal gap */}
+    <input
+      type="color"
+      disabled={!canEdit}
+      value={rxSettings.accentColor}
+      onChange={(e) => setRxSettings({ ...rxSettings, accentColor: e.target.value })}
+      className="h-10 w-14 cursor-pointer rounded-xl border border-[#CBD5E1] bg-white p-1"
+    />
+    {COLOR_SWATCHES.map((swatch) => (
+      <button
+        key={swatch}
+        type="button"
+        disabled={!canEdit}
+        onClick={() => setRxSettings({ ...rxSettings, accentColor: swatch })}
+        style={{ backgroundColor: swatch }}
+        className={`h-8 w-8 rounded-full border-2 transition cursor-pointer ${
+          rxSettings.accentColor === swatch
+            ? 'border-slate-900 scale-110'
+            : 'border-white shadow'
+        }`}
+        title={swatch}
+      />
+    ))}
+  </div>
+</div>
+
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
                 <div className="rounded-xl border border-[#E7ECF2] bg-[#F7F9FC] p-3.5 space-y-2.5">
@@ -785,53 +1131,69 @@ export function SettingsPage() {
               )}
             </div>
 
+            {/* Restored Prescription Preview Card */}
             <div className="card-surface p-6 space-y-4 lg:col-span-5">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Live Prescription Preview
-              </p>
-              <div className="rounded-2xl border border-[#E7ECF2] bg-white p-5 space-y-4">
-                <div
-                  className="flex items-start justify-between gap-3 pb-3 border-b-2"
-                  style={{ borderColor: rxSettings.accentColor }}
-                >
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-[#0B1930]">Prescription Preview</h3>
+                <Badge variant="info">Live</Badge>
+              </div>
+
+              <div className="rounded-2xl border border-[#E7ECF2] bg-white p-4 space-y-4">
+                <div className="flex items-start justify-between gap-3 border-b pb-3" style={{ borderColor: rxSettings.accentColor }}>
                   <div className="flex items-start gap-2.5">
-                    {rxSettings.logoUrl && (
+                    {rxSettings.logoUrl ? (
                       <img
                         src={rxSettings.logoUrl}
-                        alt="Logo"
-                        className="h-11 w-11 rounded-lg border border-slate-200 object-contain p-0.5"
+                        alt="Clinic Logo"
+                        className="h-11 w-11 rounded-lg object-cover border border-slate-200"
                       />
+                    ) : (
+                      <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">
+                        Rx
+                      </div>
                     )}
                     <div>
-                      <h4
-                        className="text-sm font-bold"
-                        style={{ color: rxSettings.accentColor }}
-                      >
-                        {rxSettings.clinicName || 'Clinic Name'}
-                      </h4>
-                      <p className="text-[11px] text-slate-500">{rxSettings.tagline}</p>
+                      <p className="text-sm font-bold" style={{ color: rxSettings.accentColor }}>
+                        {rxSettings.clinicName || 'Dental Clinic'}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {rxSettings.tagline || 'Multi-Specialty Dental Studio'}
+                      </p>
                       <p className="text-[10px] text-slate-400">
-                        {rxSettings.address} · {rxSettings.phone}
+                        {[rxSettings.address, rxSettings.phone, rxSettings.email].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                   </div>
+                  <div className="text-right text-[10px] text-slate-500">
+                    
+                    <p className="font-semibold text-slate-800">{currentUser.name}</p>
+                    <p>ID: {profile.staffId || currentUser.staffId}</p>
+                  </div>
                 </div>
 
-                <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-                  <p className="font-semibold text-slate-900">℞ Sample Medicine Row</p>
-                  <p className="text-[11px] text-slate-500">Tab. Zerodol-SP — 1 tab · 5 days</p>
+            
+                <div className="space-y-1.5 text-[11px]">
+                  <p className="font-semibold" style={{ color: rxSettings.accentColor }}>
+                    Medications
+                  </p>
+            
+                  {rxSettings.defaultNotes && (
+                    <p className="text-[10px] text-slate-500">{rxSettings.defaultNotes}</p>
+                  )}
                 </div>
 
-                <div className="flex justify-end pt-4">
-                  <div className="border-t border-slate-700 px-5 pt-1 text-center">
-                    {rxSettings.signatureUrl && (
+                <div className="flex justify-end pt-2">
+                  <div className="text-right">
+                    {rxSettings.signatureUrl ? (
                       <img
                         src={rxSettings.signatureUrl}
-                        alt="Signature"
-                        className="mx-auto mb-1 h-9 object-contain"
+                        alt="Signature Preview"
+                        className="ml-auto h-10 object-contain"
                       />
+                    ) : (
+                      <div className="ml-auto h-8 w-24 border-b border-slate-400" />
                     )}
-                    <p className="text-xs font-bold text-slate-900">{currentUser.name}</p>
+                    <p className="text-[11px] font-semibold text-slate-800">{currentUser.name}</p>
                     <p className="text-[10px] text-slate-400">Authorized Signature</p>
                   </div>
                 </div>
@@ -842,31 +1204,26 @@ export function SettingsPage() {
       )}
 
       {tab === 'security' && (
-        <form onSubmit={handlePasswordChange} className="card-surface max-w-lg p-6 space-y-4">
-          {pwdErr && (
-            <div className="rounded-[10px] bg-[#FDEEEF] p-3 text-xs text-[#C84349]">{pwdErr}</div>
-          )}
+        <form onSubmit={handlePasswordChange} className="card-surface p-6 space-y-4 max-w-lg">
           <Input
             label="Current Password"
             type="password"
-            required
             value={pwd.current}
             onChange={(e) => setPwd({ ...pwd, current: e.target.value })}
           />
           <Input
             label="New Password"
             type="password"
-            required
             value={pwd.next}
             onChange={(e) => setPwd({ ...pwd, next: e.target.value })}
           />
           <Input
             label="Confirm New Password"
             type="password"
-            required
             value={pwd.confirm}
             onChange={(e) => setPwd({ ...pwd, confirm: e.target.value })}
           />
+          {pwdErr && <p className="text-xs font-medium text-rose-600">{pwdErr}</p>}
           <Button type="submit" variant="primary">
             Update Password
           </Button>
@@ -874,54 +1231,123 @@ export function SettingsPage() {
       )}
 
       {tab === 'notifications' && (
-        <div className="card-surface max-w-xl p-6 space-y-4">
+        <div className="card-surface p-6 space-y-4 max-w-xl">
           {[
-            { key: 'appointments', label: 'New Appointment Alerts', desc: 'Notify when a patient books or checks in.' },
-            { key: 'cancellations', label: 'Appointment Cancellations', desc: 'Immediate alert on cancelled slots.' },
-            { key: 'payments', label: 'Payments & Pending Bills', desc: 'Daily updates on collected and overdue invoices.' },
-            { key: 'inventoryAlerts', label: 'Low Stock & Expiry Warnings', desc: 'Alert when supplies fall below threshold.' },
-            { key: 'approvals', label: 'Registration Approvals', desc: 'Notify when new staff request clinic access.' },
-            { key: 'emailDigest', label: 'Daily Email Summary Digest', desc: 'Integration-ready summary report toggle.' },
-          ].map((item) => (
-            <div key={item.key} className="rounded-[12px] border border-[#E7ECF2] p-3.5">
-              <Checkbox
-                label={item.label}
-                description={item.desc}
-                checked={prefs[item.key]}
-                onChange={() => setPrefs({ ...prefs, [item.key]: !prefs[item.key] })}
+            ['appointments', 'New appointment bookings & reminders'],
+            ['cancellations', 'Appointment cancellations & no-shows'],
+            ['payments', 'Invoices, bills & payment receipts'],
+            ['inventoryAlerts', 'Low stock & expiry alerts'],
+            ['approvals', 'Pending staff & expense approvals'],
+            ['emailDigest', 'Daily summary email digest'],
+          ].map(([key, label]) => (
+            <label
+              key={key}
+              className="flex items-center justify-between rounded-xl border border-[#E7ECF2] px-4 py-3 cursor-pointer"
+            >
+              <span className="text-sm font-medium text-[#0B1930]">{label}</span>
+              <input
+                type="checkbox"
+                checked={Boolean(prefs[key])}
+                onChange={(e) => setPrefs({ ...prefs, [key]: e.target.checked })}
+                className="h-4 w-4 accent-[#142B4A]"
               />
-            </div>
+            </label>
           ))}
-          <Button variant="primary" onClick={handleSavePrefs}>
-            Save Preferences
+          <Button type="button" variant="primary" onClick={handleSavePrefs}>
+            <Save className="h-4 w-4" /> Save Preferences
           </Button>
         </div>
       )}
 
       {tab === 'account' && (
-        <div className="card-surface max-w-xl p-6 space-y-3 text-sm">
-          <div className="flex justify-between border-b border-[#E7ECF2] pb-2.5">
-            <span className="text-[#8492A6]">Account Role</span>
-            <strong className="capitalize">{currentUser.role}</strong>
+        <div className="card-surface p-6 space-y-3 max-w-xl text-sm">
+          <div className="flex justify-between border-b border-[#E7ECF2] py-2">
+            <span className="text-[#5B6B82]">Clinic</span>
+            <span className="font-semibold text-[#0B1930]">
+              {profile.hospitalName || currentClinic?.name}
+            </span>
           </div>
-          <div className="flex justify-between border-b border-[#E7ECF2] pb-2.5">
-            <span className="text-[#8492A6]">Account Status</span>
-            <Badge variant="success" dot>
-              {currentUser.status}
-            </Badge>
+          <div className="flex justify-between border-b border-[#E7ECF2] py-2">
+            <span className="text-[#5B6B82]">Branch</span>
+            <span className="font-semibold text-[#0B1930]">{currentBranch}</span>
           </div>
-          <div className="flex justify-between border-b border-[#E7ECF2] pb-2.5">
-            <span className="text-[#8492A6]">Permission Source</span>
-            <strong>{currentUser.customPermissions ? 'Individual Override' : 'Role Default'}</strong>
+          <div className="flex justify-between border-b border-[#E7ECF2] py-2">
+            <span className="text-[#5B6B82]">Role</span>
+            <span className="font-semibold text-[#0B1930] capitalize">{currentUser.role}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-[#8492A6]">Authorized Branches</span>
-            <strong>
-              {(currentUser.authorizedBranches || [currentUser.assignedBranch])
-                .map(toBranchLabel)
-                .filter(Boolean)
-                .join(', ')}
-            </strong>
+          <div className="flex justify-between py-2">
+            <span className="text-[#5B6B82]">Staff / Doctor ID</span>
+            <span className="font-semibold text-[#0B1930]">
+              {profile.staffId || currentUser.staffId}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Re-login within 15 days -> Cancel Delete Popup */}
+      {cancelDeletePopupOpen && pendingDeletion && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#E7ECF2] bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <AlertTriangle className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="text-base font-bold text-[#0B1930]">Account Deletion Pending</h3>
+                <p className="text-xs text-[#5B6B82]">
+                  {daysRemaining} day{daysRemaining === 1 ? '' : 's'} left before permanent deletion
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs leading-relaxed text-[#5B6B82]">
+              Your account is scheduled for deletion on{' '}
+              <span className="font-semibold text-[#0B1930]">
+                {formatDate(pendingDeletion.scheduledDeletionAt)}
+              </span>
+              . Click Cancel Delete to keep your account and all stored data.
+            </p>
+
+            <div className="flex justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setCancelDeletePopupOpen(false)}
+                className="rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#0B1930] hover:bg-slate-50 cursor-pointer"
+              >
+                Keep Pending
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelScheduledDeletion}
+                className="rounded-xl bg-[#142B4A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B1930] cursor-pointer"
+              >
+                Cancel Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Welcome Back Popup after Cancelling Delete */}
+      {welcomeBackPopupOpen && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-[#E7ECF2] bg-white p-6 shadow-2xl text-center space-y-4">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <CheckCircle2 className="h-6 w-6" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-[#0B1930]">Deletion Cancelled</h3>
+              <p className="text-sm font-medium text-[#142B4A]">
+                Thank you for coming, you are welcome
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setWelcomeBackPopupOpen(false)}
+              className="w-full rounded-xl bg-[#142B4A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B1930] cursor-pointer"
+            >
+              Continue to Settings
+            </button>
           </div>
         </div>
       )}

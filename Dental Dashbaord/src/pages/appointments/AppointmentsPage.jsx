@@ -3243,164 +3243,10 @@ export function AppointmentsPage() {
               })()}
           </div>
 
-          {/* 2. Schedule & Doctor */}
-          <div ref={slotBoxRef} className="space-y-3 rounded-xl border border-[#E7ECF2] bg-[#FAFBFD] p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-[#142B4A]">
-              2. Schedule & Consulting Doctor
-            </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Select
-                label="Doctor *"
-                value={form.doctorId}
-                onChange={(e) => setForm((p) => ({ ...p, doctorId: e.target.value }))}
-              >
-                {doctors.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                label="Visit Type"
-                value={form.type}
-                onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))}
-              >
-                {(form.category === 'Others' ? OTHER_VISIT_TYPES : APPOINTMENT_TYPES).map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                label="Status"
-                value={form.status}
-                onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
-              >
-                {APPOINTMENT_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Input
-                type="date"
-                label="Date *"
-                min={editingApt ? undefined : todayISO()}
-                value={form.date}
-                onChange={(e) => {
-                  const newDate = e.target.value;
-                  setForm((p) => ({
-                    ...p,
-                    date: newDate,
-                    time: pickFirstAvailableSlot(newDate, p.doctorId, p.time),
-                  }));
-                }}
-                required
-              />
-              <Select
-                label="Duration"
-                value={String(form.duration)}
-                onChange={(e) => setForm((p) => ({ ...p, duration: Number(e.target.value) }))}
-              >
-                {DURATIONS.map((d) => (
-                  <option key={d} value={String(d)}>
-                    {d} min
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            {/* Visual Time Slot Picker with Booked Patient Name + Past-Time Block */}
-            <div className="space-y-2.5 rounded-xl border border-blue-200 bg-white p-3.5 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#061229]">
-                  Select Time Slot *{' '}
-                  <span className="font-medium text-slate-600">
-                    ({form.date ? formatDate(form.date) : 'Pick date'})
-                  </span>
-                </p>
-                <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-2 py-0.5 text-slate-700">
-                    <span className="h-2 w-2 rounded-full bg-blue-500" /> Available
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-50 px-2 py-0.5 text-rose-800">
-                    <span className="h-2 w-2 rounded-full bg-rose-500" /> Booked
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-slate-500">
-                    <span className="h-2 w-2 rounded-full bg-slate-400" /> Past
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {TIME_SLOTS.map((s) => {
-                  const bookedApt = bookedSlotsMap.get(s);
-                  const isBooked = Boolean(bookedApt);
-                  const isPast = !editingApt && isPastTimeSlot(form.date, s);
-                  const isSelected = form.time === s && !isBooked && !isPast;
-                  const bookedPatientName = isBooked ? resolveRowPatientName(bookedApt) : '';
-
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      disabled={isBooked || isPast}
-                      onClick={() => {
-                        setFormError('');
-                        setForm((p) => ({ ...p, time: s }));
-                      }}
-                      title={
-                        isBooked
-                          ? `Booked for ${bookedPatientName}`
-                          : isPast
-                          ? 'Past time slot cannot be selected'
-                          : `Select ${formatAmPm(s)}`
-                      }
-                      className={`flex flex-col items-start justify-center rounded-xl border px-2.5 py-2 text-left transition ${
-                        isBooked
-                          ? 'cursor-not-allowed border-rose-300 bg-rose-50 text-rose-900'
-                          : isPast
-                          ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-75'
-                          : isSelected
-                          ? 'cursor-pointer border-blue-600 bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] text-white shadow-md shadow-blue-500/25'
-                          : 'cursor-pointer border-blue-100 bg-white text-slate-800 hover:border-blue-400 hover:bg-blue-50'
-                      }`}
-                    >
-                      <span className={`text-xs font-bold ${isPast ? 'line-through' : ''}`}>
-                        {formatAmPm(s)}
-                      </span>
-                      {isBooked ? (
-                        <span className="mt-0.5 flex w-full items-center gap-1 truncate text-[10px] font-bold text-rose-700">
-                          <Ban className="h-2.5 w-2.5 shrink-0" />
-                          <span className="truncate">{bookedPatientName}</span>
-                        </span>
-                      ) : isPast ? (
-                        <span className="mt-0.5 text-[10px] font-semibold text-slate-400">
-                          Past time
-                        </span>
-                      ) : isSelected ? (
-                        <span className="mt-0.5 text-[10px] font-semibold text-sky-100">
-                          Selected ✓
-                        </span>
-                      ) : (
-                        <span className="mt-0.5 text-[10px] font-medium text-emerald-700">
-                          Open
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* 3. Medical History & Complaint */}
+          {/* 2. Medical History & Complaint */}
           <div className="space-y-3 rounded-xl border border-[#E7ECF2] bg-[#FAFBFD] p-4">
             <p className="text-xs font-bold uppercase tracking-wide text-[#142B4A]">
-              3. Medical History & Complaint
+              2. Medical History & Complaint
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Select
@@ -3515,6 +3361,133 @@ export function AppointmentsPage() {
               value={form.complaintDetails}
               onChange={(e) => setForm((p) => ({ ...p, complaintDetails: e.target.value }))}
             />
+          </div>
+
+          {/* 3. Schedule & Consulting Doctor */}
+          <div ref={slotBoxRef} className="space-y-3 rounded-xl border border-[#E7ECF2] bg-[#FAFBFD] p-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#142B4A]">
+              3. Schedule & Consulting Doctor
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Select
+                label="Doctor *"
+                value={form.doctorId}
+                onChange={(e) => setForm((p) => ({ ...p, doctorId: e.target.value }))}
+              >
+                {doctors.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="Visit Type"
+                value={form.type}
+                onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))}
+              >
+                {(form.category === 'Others' ? OTHER_VISIT_TYPES : APPOINTMENT_TYPES).map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="Status"
+                value={form.status}
+                onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
+              >
+                {APPOINTMENT_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                type="date"
+                label="Date *"
+                min={editingApt ? undefined : todayISO()}
+                value={form.date}
+                onChange={(e) => {
+                  const newDate = e.target.value;
+                  setForm((p) => ({
+                    ...p,
+                    date: newDate,
+                    time: pickFirstAvailableSlot(newDate, p.doctorId, p.time),
+                  }));
+                }}
+                required
+              />
+              <Select
+                label="Duration"
+                value={String(form.duration)}
+                onChange={(e) => setForm((p) => ({ ...p, duration: Number(e.target.value) }))}
+              >
+                {DURATIONS.map((d) => (
+                  <option key={d} value={String(d)}>
+                    {d} min
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            {/* Compact Available-Only Time Slot Picker (Booked slots hidden) */}
+            <div className="space-y-2 rounded-xl border border-blue-200 bg-white p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[#061229]">
+                  Available Time Slots *{' '}
+                  <span className="font-medium text-slate-600">
+                    ({form.date ? formatDate(form.date) : 'Pick date'})
+                  </span>
+                </p>
+                <span className="text-[10px] font-semibold text-emerald-700">
+                  Only open slots shown
+                </span>
+              </div>
+
+              {(() => {
+                const openSlots = TIME_SLOTS.filter((s) => {
+                  const isBooked = bookedSlotsMap.has(s);
+                  const isPast = !editingApt && isPastTimeSlot(form.date, s);
+                  return !isBooked && !isPast;
+                });
+
+                if (openSlots.length === 0) {
+                  return (
+                    <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center text-xs font-semibold text-slate-500">
+                      No available slots left for this date. Please pick another date or doctor.
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+                    {openSlots.map((s) => {
+                      const isSelected = form.time === s;
+                      return (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => {
+                            setFormError('');
+                            setForm((p) => ({ ...p, time: s }));
+                          }}
+                          className={`flex items-center justify-center rounded-lg border px-2 py-1.5 text-[11.5px] font-bold transition cursor-pointer ${
+                            isSelected
+                              ? 'border-[#2563eb] bg-[#2563eb] text-white'
+                              : 'border-slate-200 bg-white text-slate-800 hover:border-blue-400 hover:bg-blue-50'
+                          }`}
+                        >
+                          {formatAmPm(s)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
           </div>
 
           <div className="flex justify-end gap-2">

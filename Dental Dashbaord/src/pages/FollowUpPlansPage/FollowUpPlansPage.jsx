@@ -58,6 +58,14 @@ const ANAESTHESIA_OPTIONS = [
   '0.5% Bupivacaine',
   'Benzocaine Topical',
 ];
+const CONSULTATION_OPTIONS = [
+  'General Visit',
+  'Treatment',
+  'Follow-up',
+  'Root Canal',
+  'Cleaning / Scaling',
+  'Extraction',
+];
 
 function cleanText(val) {
   if (val === null || val === undefined) return '';
@@ -1272,6 +1280,7 @@ export function FollowUpPlansPage() {
                 onChange={(e) => setEditPlanForm((p) => ({ ...p, estCost: e.target.value }))}
               />
             </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 
             <Input
               label="Diagnosis"
@@ -1279,18 +1288,9 @@ export function FollowUpPlansPage() {
               onChange={(e) => setEditPlanForm((p) => ({ ...p, diagnosis: e.target.value }))}
             />
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-              <Input
-                type="number"
-                min="0"
-                max="20"
-                label="Completed Visits"
-                value={editPlanForm.completedVisitsCount}
-                onChange={(e) =>
-                  setEditPlanForm((p) => ({ ...p, completedVisitsCount: e.target.value }))
-                }
-              />
-              <Input
+           
+             
+             <Input
                 type="number"
                 min="0"
                 max="20"
@@ -1298,14 +1298,7 @@ export function FollowUpPlansPage() {
                 value={editPlanForm.plannedVisitsCount}
                 onChange={(e) => handleEditPlanVisitCountChange(e.target.value)}
               />
-              <Input
-                type="time"
-                label="Default Time"
-                value={editPlanForm.followUpTime}
-                onChange={(e) =>
-                  setEditPlanForm((p) => ({ ...p, followUpTime: e.target.value }))
-                }
-              />
+             
               <Select
                 label="Status"
                 value={editPlanForm.status}
@@ -1437,6 +1430,7 @@ export function FollowUpPlansPage() {
                     {opt}
                   </option>
                 ))}
+                
               </Select>
               <Select
                 label="Status"
@@ -1486,6 +1480,18 @@ export function FollowUpPlansPage() {
               ))}
             </Select>
 
+<Select
+  label="Consultation"
+  value={form.consultation}
+  onChange={(e) => setForm((p) => ({ ...p, consultation: e.target.value }))}
+>
+  <option value="">Select Consultation</option>
+  {CONSULTATION_OPTIONS.map((opt) => (
+    <option key={opt} value={opt}>
+      {opt}
+    </option>
+  ))}
+</Select>
             <Input
               label="Medicine / Tablet"
               list="followup-medicine-options"
@@ -1530,6 +1536,7 @@ export function FollowUpPlansPage() {
                 ))}
               </Select>
             </div>
+            
 
             <Select
               label="Injection Type"
@@ -1791,50 +1798,92 @@ export function FollowUpPlansPage() {
             onChange={(e) => setForm((p) => ({ ...p, diagnosis: e.target.value }))}
           />
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Input
-              type="date"
-              label="Follow-Up Date"
-              value={form.followUpDate}
-              onChange={(e) => setForm((p) => ({ ...p, followUpDate: e.target.value }))}
-            />
-            <Input
-              type="time"
-              label="Time"
-              value={form.followUpTime}
-              onChange={(e) => setForm((p) => ({ ...p, followUpTime: e.target.value }))}
-            />
-            <Select
-              label="Planned Visits"
-              value={form.plannedVisitsSelect}
-              onChange={(e) => handlePlannedSelectChange(e.target.value)}
-            >
-              <option value="1">1 Visit</option>
-              <option value="2">2 Visits</option>
-              <option value="3">3 Visits</option>
-              <option value="4">4 Visits</option>
-              <option value="Other">Other</option>
-            </Select>
-          </div>
+          
+            
+           
+     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                type="number"
+                min="0"
+                max="20"
+                label="Total Planned Visits"
+                value={editPlanForm.plannedVisitsCount}
+                onChange={(e) => handleEditPlanVisitCountChange(e.target.value)}
+              />
+              
+              <Select
+                label="Status"
+                value={editPlanForm.status}
+                onChange={(e) => setEditPlanForm((p) => ({ ...p, status: e.target.value }))}
+              >
+                <option value="Pending">Pending</option>
+                <option value="Completed">Completed</option>
+              </Select>
+            </div>
 
-          {form.plannedVisitsSelect === 'Other' && (
-            <Input
-              type="number"
-              min="1"
-              max="20"
-              label="Custom Planned Visits Count"
-              value={form.customPlannedVisitsCount}
-              onChange={(e) => handleCustomPlannedCountChange(e.target.value)}
-              required
-            />
-          )}
+            {editPlanForm.schedules.length > 0 && (
+              <div className="space-y-2 rounded-xl border border-[#E7ECF2] bg-[#F7F9FC] p-3">
+                <p className="text-xs font-semibold text-[#0B1930]">
+                  Scheduled Visits ({editPlanForm.schedules.length})
+                </p>
+                <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                  {editPlanForm.schedules.map((sv, idx) => (
+                    <div
+                      key={sv.id || idx}
+                      className="grid grid-cols-1 gap-2 rounded-lg border border-[#E7ECF2] bg-white p-2.5 sm:grid-cols-12"
+                    >
+                      <div className="sm:col-span-4">
+                        <Input
+                          type="date"
+                          value={sv.date || ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setEditPlanForm((p) => ({
+                              ...p,
+                              schedules: p.schedules.map((item, i) =>
+                                i === idx ? { ...item, date: val } : item
+                              ),
+                            }));
+                          }}
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <Input
+                          type="time"
+                          value={sv.time || editPlanForm.followUpTime || '11:30'}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setEditPlanForm((p) => ({
+                              ...p,
+                              schedules: p.schedules.map((item, i) =>
+                                i === idx ? { ...item, time: val } : item
+                              ),
+                            }));
+                          }}
+                        />
+                      </div>
+                      <div className="sm:col-span-5">
+                        <Input
+                          placeholder={`Planned Sitting ${idx + 1}`}
+                          value={sv.purpose || ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setEditPlanForm((p) => ({
+                              ...p,
+                              schedules: p.schedules.map((item, i) =>
+                                i === idx ? { ...item, purpose: val } : item
+                              ),
+                            }));
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          
 
-          <Textarea
-            label="Notes"
-            rows={2}
-            value={form.notes}
-            onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
-          />
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setModalOpen(false)}>

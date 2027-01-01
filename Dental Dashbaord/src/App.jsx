@@ -26,8 +26,6 @@ import { SubscriptionsPage } from './pages/subscriptions/SubscriptionsPage';
 import { NotificationsPage } from './pages/notifications/NotificationsPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
 import ClinicSupportTickets from './pages/Support ticket/support ticket.jsx';
-import { WhatsAppPage } from './pages/whatsapp/WhatsAppPage';
-import { BackupsPage } from './pages/backups/BackupsPage';
 
 class RouteErrorBoundary extends Component {
   constructor(props) {
@@ -79,11 +77,7 @@ function AppRoutes() {
         <Route path="/register-clinic" element={<RegisterClinicPage />} />
         <Route
           path="/signup"
-          element={
-            <ProtectedRoute allowAddBranch>
-              <SignUpPage />
-            </ProtectedRoute>
-          }
+          element={<SignUpPage />}
         />
 
         {/* Protected Clinic Shell */}
@@ -123,8 +117,6 @@ function AppRoutes() {
           <Route path="notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
           <Route path="settings" element={<ProtectedRoute moduleKey="settings"><SettingsPage /></ProtectedRoute>} />
           <Route path="support-tickets" element={<ProtectedRoute><ClinicSupportTickets /></ProtectedRoute>} />
-          <Route path="whatsapp" element={<ProtectedRoute><WhatsAppPage /></ProtectedRoute>} />
-          <Route path="backups" element={<ProtectedRoute><BackupsPage /></ProtectedRoute>} />
         </Route>
 
         {/* Catch-all */}

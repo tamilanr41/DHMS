@@ -12,46 +12,57 @@ import {
   ShieldCheck,
   CreditCard,
   LifeBuoy,
-  MessageCircle,
-  Database,
   Settings,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   X,
 } from 'lucide-react';
+import zhankLogo from '../../assets/Zhank logo.png';
 import { useApp } from '../../context/AppContext';
 import { cn } from '../../utils/formatters';
 import { Avatar } from '../ui';
-import zhanxBrandLockup from '../../assets/dhms/zhanx-brand-lockup.png';
 
 const NAV_GROUPS = [
   {
-    label: 'MAIN MENU',
+    label: 'OVERVIEW',
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, module: 'dashboard' },
-      { to: '/appointments', label: 'Appointments', icon: CalendarDays, module: 'appointments' },
-      { to: '/follow-ups', label: 'Follow-Up', icon: Repeat, module: 'appointments' },
-      { to: '/patients', label: 'Patients', icon: Users, module: 'patients' },
-      { to: '/prescriptions', label: 'Prescriptions', icon: FileText, module: 'prescriptions' },
-      { to: '/billing', label: 'Invoices & Billing', icon: Receipt, module: 'billing' },
-      { to: '/revenue', label: 'Revenue Management', icon: TrendingUp, module: 'revenue' },
     ],
   },
   {
-    label: 'CLINIC MANAGEMENT',
+    label: 'SCHEDULING',
     items: [
-      { to: '/doctors', label: 'Doctors', icon: Stethoscope, module: 'doctors' },
-      { to: '/inventory', label: 'Inventory Management', icon: Package, module: 'inventory' },
+      { to: '/appointments', label: 'Appointments', icon: CalendarDays, module: 'appointments' },
+      { to: '/follow-ups', label: 'Follow-Ups', icon: Repeat, module: 'appointments', badgeKey: 'followUp' },
+    ],
+  },
+  {
+    label: 'CLINICAL CARE',
+    items: [
+      { to: '/patients', label: 'Patients', icon: Users, module: 'patients' },
+      { to: '/prescriptions', label: 'Prescriptions', icon: FileText, module: 'prescriptions' },
+    ],
+  },
+  {
+    label: 'BILLING & FINANCE',
+    items: [
+      { to: '/billing', label: 'Invoices & Billing', icon: Receipt, module: 'billing' },
+      { to: '/revenue', label: 'Revenue & Analytics', icon: TrendingUp, module: 'revenue' },
+    ],
+  },
+  {
+    label: 'CLINIC OPS',
+    items: [
+      { to: '/doctors', label: 'Doctors', icon: Stethoscope, module: 'doctors', badgeKey: 'doctors' },
+      { to: '/inventory', label: 'Inventory', icon: Package, module: 'inventory' },
       { to: '/roles-permissions', label: 'Roles & Permissions', icon: ShieldCheck, module: 'roles' },
     ],
   },
   {
-    label: 'OTHER',
+    label: 'ACCOUNT & SUPPORT',
     items: [
-      { to: '/subscriptions', label: 'Subscription Management', icon: CreditCard, module: 'subscriptions' },
-      { to: '/whatsapp', label: 'WhatsApp Automation', icon: MessageCircle, module: 'appointments' },
-      { to: '/backups', label: 'Daily Backups', icon: Database, module: 'settings' },
+      { to: '/subscriptions', label: 'Subscription', icon: CreditCard, module: 'subscriptions' },
       { to: '/support-tickets', label: 'Support Tickets', icon: LifeBuoy, module: 'settings' },
       { to: '/settings', label: 'Profile & Settings', icon: Settings, module: 'settings' },
     ],
@@ -66,17 +77,25 @@ function isFollowUpStatus(status) {
 function BrandLogo({ collapsed }) {
   if (collapsed) {
     return (
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 shadow-[0_0_16px_rgba(56,189,248,0.45)] ring-1 ring-sky-300/40">
-        <span className="text-lg font-black leading-none text-white">ழ</span>
+      <div
+        title="Zhanx Dentalcare"
+        className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden"
+      >
+        <img
+          src={zhankLogo}
+          alt="Zhanx Dentalcare logo"
+          className="h-full w-full scale-110 object-cover object-left mix-blend-lighten brightness-110 contrast-110 drop-shadow-[0_2px_10px_rgba(12,22,48,0.65)]"
+        />
       </div>
     );
   }
+
   return (
-    <div className="flex items-center px-1 min-w-0">
+    <div className="flex min-w-0 flex-1 items-center pr-2">
       <img
-        src={zhanxBrandLockup}
-        alt="ZhanX DentalCare"
-        className="h-11 w-auto max-w-[172px] object-contain drop-shadow-[0_0_12px_rgba(56,189,248,0.35)] select-none"
+        src={zhankLogo}
+        alt="Zhanx Dentalcare — Healthy Smile... Happy Life..."
+        className="h-[54px] w-full max-w-[205px] object-contain object-left mix-blend-lighten brightness-110 contrast-110 drop-shadow-[0_2px_12px_rgba(12,22,48,0.65)]"
       />
     </div>
   );
@@ -102,19 +121,44 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     navigate('/login');
   };
 
+  const getBadge = (item) => {
+    if (item.badgeKey === 'followUp' && followUpCount > 0) {
+      return {
+        value: followUpCount,
+        className: 'bg-[#65B9E8]/25 text-[#A8E0FF]',
+      };
+    }
+    if (item.badgeKey === 'doctors' && pendingApprovals > 0 && can('doctors', 'edit')) {
+      return {
+        value: pendingApprovals,
+        className: 'bg-[#F2B84B] text-[#0C1630]',
+      };
+    }
+    return null;
+  };
+
   const renderContent = (isMobile = false) => {
     const collapsed = isMobile ? false : sidebarCollapsed;
+
     return (
-      <div className="flex h-full flex-col bg-gradient-to-b from-[#07142b] via-[#0b1c3d] to-[#0f172a] text-[#dbeafe]">
+      <div
+        className="flex h-full flex-col bg-gradient-to-b from-[#112E77] to-[#0C1630] text-[#D7E3F2]"
+        style={{ backgroundImage: 'linear-gradient(180deg, #112E77 0%, #0C1630 100%)' }}
+      >
         {/* Header */}
-        <div className={cn('flex h-[70px] items-center border-b border-white/10 px-4', collapsed ? 'justify-center' : 'justify-between')}>
+        <div
+          className={cn(
+            'flex h-[78px] shrink-0 items-center border-b border-white/12 px-3.5',
+            collapsed ? 'justify-center' : 'justify-between gap-2'
+          )}
+        >
           <BrandLogo collapsed={collapsed} />
           {isMobile ? (
             <button
               type="button"
               onClick={onCloseMobile}
               aria-label="Close navigation"
-              className="rounded-lg p-1.5 text-[#8FA8C8] hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1.5 text-[#9BB4D6] hover:bg-white/10 hover:text-white"
             >
               <X className="h-5 w-5" />
             </button>
@@ -125,7 +169,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 onClick={() => setSidebarCollapsed(true)}
                 title="Collapse sidebar"
                 aria-label="Collapse sidebar"
-                className="rounded-lg p-1.5 text-[#8FA8C8] hover:bg-white/10 hover:text-white btn-transition"
+                className="rounded-lg p-1.5 text-[#9BB4D6] hover:bg-white/10 hover:text-white btn-transition"
               >
                 <PanelLeftClose className="h-4 w-4" />
               </button>
@@ -134,14 +178,14 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto no-scrollbar px-3 py-4 space-y-5">
+        <nav aria-label="Primary" className="flex-1 space-y-4 overflow-y-auto px-3 py-3.5">
           {collapsed && !isMobile && (
             <button
               type="button"
               onClick={() => setSidebarCollapsed(false)}
               title="Expand sidebar"
               aria-label="Expand sidebar"
-              className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg text-[#8FA8C8] hover:bg-white/10 hover:text-white btn-transition"
+              className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg text-[#9BB4D6] hover:bg-white/10 hover:text-white btn-transition"
             >
               <PanelLeftOpen className="h-4 w-4" />
             </button>
@@ -150,19 +194,22 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
           {NAV_GROUPS.map((group) => {
             const visibleItems = group.items.filter((item) => can(item.module, 'view'));
             if (visibleItems.length === 0) return null;
+
             return (
               <div key={group.label}>
-                {!collapsed && (
-                  <p className="mb-2 px-3 text-[10px] font-semibold tracking-wider text-[#6D86A8]">
+                {!collapsed ? (
+                  <p className="mb-1.5 px-3 text-[10px] font-semibold tracking-wider text-[#8CA6CA]">
                     {group.label}
                   </p>
+                ) : (
+                  <div className="my-2 border-t border-white/12" />
                 )}
-                <ul className="space-y-1">
+
+                <ul className="space-y-0.5">
                   {visibleItems.map((item) => {
                     const Icon = item.icon;
-                    const showDoctorBadge =
-                      item.module === 'doctors' && pendingApprovals > 0 && can('doctors', 'edit');
-                    const showFollowUpBadge = item.to === '/follow-ups' && followUpCount > 0;
+                    const badge = getBadge(item);
+
                     return (
                       <li key={item.to}>
                         <NavLink
@@ -171,11 +218,11 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                           title={collapsed ? item.label : undefined}
                           className={({ isActive }) =>
                             cn(
-                              'group relative flex items-center gap-3 rounded-[11px] px-3 py-2.5 text-[13.5px] font-medium btn-transition',
+                              'group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-[13px] font-medium btn-transition',
                               collapsed && 'justify-center px-0',
                               isActive
-                                ? 'bg-[#65B9E8]/18 text-white ring-1 ring-[#65B9E8]/35'
-                                : 'text-[#A9BCD5] hover:bg-white/8 hover:text-white'
+                                ? 'bg-white/14 text-white ring-1 ring-[#65B9E8]/45'
+                                : 'text-[#C2D2E8] hover:bg-white/10 hover:text-white'
                             )
                           }
                         >
@@ -186,19 +233,19 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                               )}
                               <Icon
                                 className={cn(
-                                  'h-[18px] w-[18px] shrink-0 transition-colors',
-                                  isActive ? 'text-[#65B9E8]' : 'text-[#84A0C2] group-hover:text-white'
+                                  'h-[17px] w-[17px] shrink-0 transition-colors',
+                                  isActive ? 'text-[#65B9E8]' : 'text-[#9BB4D6] group-hover:text-white'
                                 )}
                               />
-                              {!collapsed && <span className="truncate flex-1">{item.label}</span>}
-                              {!collapsed && showFollowUpBadge && (
-                                <span className="rounded-full bg-[#65B9E8]/25 px-1.5 py-0.5 text-[10px] font-bold text-[#9BD8FA]">
-                                  {followUpCount}
-                                </span>
-                              )}
-                              {!collapsed && showDoctorBadge && (
-                                <span className="rounded-full bg-[#F2B84B] px-1.5 py-0.5 text-[10px] font-bold text-[#0B1930]">
-                                  {pendingApprovals}
+                              {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                              {!collapsed && badge && (
+                                <span
+                                  className={cn(
+                                    'rounded-full px-1.5 py-0.5 text-[10px] font-bold',
+                                    badge.className
+                                  )}
+                                >
+                                  {badge.value}
                                 </span>
                               )}
                             </>
@@ -211,35 +258,20 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
               </div>
             );
           })}
-
-          {/* Logout in nav list matching prompt section 4.1 */}
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={handleLogout}
-              title={collapsed ? 'Logout' : undefined}
-              className={cn(
-                'flex w-full items-center gap-3 rounded-[11px] px-3 py-2.5 text-[13.5px] font-medium text-[#E8A0A4] hover:bg-[#E56B70]/15 hover:text-[#FFD2D4] btn-transition',
-                collapsed && 'justify-center px-0'
-              )}
-            >
-              <LogOut className="h-[18px] w-[18px] shrink-0" />
-              {!collapsed && <span>Logout</span>}
-            </button>
-          </div>
         </nav>
 
-        {/* Bottom User Profile */}
-        {currentUser && (
-          <div className="border-t border-white/10 p-3">
+        {/* Bottom Account Footer */}
+        <div className="shrink-0 space-y-2 border-t border-white/12 bg-[#0C1630]/60 p-3">
+          {currentUser && (
             <button
               type="button"
               onClick={() => {
                 navigate('/settings');
                 if (isMobile) onCloseMobile?.();
               }}
+              title={collapsed ? `${currentUser.name} · Profile & Settings` : undefined}
               className={cn(
-                'flex w-full items-center gap-2.5 rounded-[12px] bg-white/6 p-2 text-left hover:bg-white/12 btn-transition',
+                'flex w-full items-center gap-2.5 rounded-[12px] bg-white/8 p-2 text-left hover:bg-white/14 btn-transition',
                 collapsed && 'justify-center p-1.5'
               )}
             >
@@ -247,24 +279,37 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
               {!collapsed && (
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-semibold text-white">{currentUser.name}</p>
-                  <p className="truncate text-[11px] text-[#8FA8C8] capitalize">
+                  <p className="truncate text-[11px] text-[#9BB4D6] capitalize">
                     {currentUser.isClinicAdmin ? 'Doctor · Clinic Admin' : currentUser.role}
                   </p>
                 </div>
               )}
             </button>
-          </div>
-        )}
+          )}
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            title={collapsed ? 'Logout' : undefined}
+            className={cn(
+              'flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13px] font-medium text-[#F3B0B4] hover:bg-[#E56B70]/18 hover:text-white btn-transition',
+              collapsed && 'justify-center px-0'
+            )}
+          >
+            <LogOut className="h-[17px] w-[17px] shrink-0" />
+            {!collapsed && <span>Logout</span>}
+          </button>
+        </div>
       </div>
     );
   };
 
   return (
     <>
-      {/* Always-Visible Desktop Sidebar */}
+      {/* Desktop Sidebar */}
       <aside
         className={cn(
-          'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col transition-all duration-200 no-print shadow-xl shadow-slate-950/15',
+          'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col transition-all duration-200 no-print',
           sidebarCollapsed ? 'lg:w-[78px]' : 'lg:w-[258px]'
         )}
       >
@@ -274,11 +319,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden no-print">
-          <div
-            className="fixed inset-0 bg-[#07142b]/55 backdrop-blur-[3px] transition-opacity"
-            onClick={onCloseMobile}
-          />
-          <div className="relative z-10 flex w-[274px] max-w-[85vw] flex-col shadow-2xl">
+          <div className="fixed inset-0 bg-[#0C1630]/65 backdrop-blur-[2px]" onClick={onCloseMobile} />
+          <div className="relative z-10 flex w-[270px] max-w-[85vw] flex-col shadow-2xl">
             {renderContent(true)}
           </div>
         </div>

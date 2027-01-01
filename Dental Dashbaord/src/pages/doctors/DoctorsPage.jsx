@@ -77,6 +77,7 @@ export function DoctorsPage() {
   };
 
   return (
+    
     <div className="space-y-5">
       <PageHeader
         title="Doctors & Staff Management"
@@ -95,9 +96,10 @@ export function DoctorsPage() {
 
       {tab === 'staff' && (
         <>
+        
           <div className="card-surface p-4 flex flex-wrap gap-3">
             <SearchBar value={search} onChange={setSearch} placeholder="Search staff name, ID, email, branch..." className="flex-1 min-w-[240px]" />
-            <Select containerClassName="w-[180px]" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+            <Select containerClassName="w-[200px]" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
               <option value="">All Roles</option>
               <option value="doctor">Doctors</option>
               <option value="receptionist">Receptionists</option>
@@ -109,8 +111,8 @@ export function DoctorsPage() {
               <table className="w-full min-w-[1000px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-[#E7ECF2] bg-[#F7F9FC] text-[11px] font-semibold uppercase text-[#8492A6]">
-                    <th className="px-5 py-3.5">Staff Name</th>
                     <th className="px-4 py-3.5">ID</th>
+                    <th className="px-5 py-3.5">Staff Name</th>
                     <th className="px-4 py-3.5">Role / Type</th>
                     <th className="px-4 py-3.5">Qualification</th>
                     <th className="px-4 py-3.5">Clinic & Branch</th>
@@ -122,6 +124,7 @@ export function DoctorsPage() {
                 <tbody className="divide-y divide-[#F1F5F9]">
                   {filteredStaff.map((s) => (
                     <tr key={s.id} className="hover:bg-[#F7F9FC]">
+                      <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#142B4A]">{s.staffId}</td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2.5">
                           <Avatar name={s.name} color={s.avatarColor || '#142B4A'} size="sm" />
@@ -131,7 +134,7 @@ export function DoctorsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#142B4A]">{s.staffId}</td>
+                
                       <td className="px-4 py-3.5">
                         <p className="capitalize font-medium text-[#172B4D]">{s.role}</p>
                         {s.doctorType && <p className="text-xs text-[#8492A6]">{s.doctorType}</p>}
@@ -184,7 +187,9 @@ export function DoctorsPage() {
         </>
       )}
 
+
       {tab === 'approvals' && (
+        
         <div className="card-surface overflow-hidden">
           <div className="flex items-center justify-between border-b border-[#E7ECF2] px-5 py-4">
             <div className="flex items-center gap-2">
@@ -198,8 +203,8 @@ export function DoctorsPage() {
             <table className="w-full min-w-[980px] text-left text-sm">
               <thead>
                 <tr className="border-b border-[#E7ECF2] bg-[#F7F9FC] text-[11px] font-semibold uppercase text-[#8492A6]">
-                  <th className="px-5 py-3.5">Applicant Name</th>
                   <th className="px-4 py-3.5">Reg. ID</th>
+                  <th className="px-5 py-3.5">Applicant Name</th>
                   <th className="px-4 py-3.5">Role & Type</th>
                   <th className="px-4 py-3.5">Clinic ID</th>
                   <th className="px-4 py-3.5">Contact & Email</th>
@@ -211,8 +216,8 @@ export function DoctorsPage() {
               <tbody className="divide-y divide-[#F1F5F9]">
                 {registrationRequests.map((r) => (
                   <tr key={r.id} className="hover:bg-[#F7F9FC]">
-                    <td className="px-5 py-3.5 font-semibold text-[#0B1930]">{r.name}</td>
                     <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#142B4A]">{r.id}</td>
+                    <td className="px-5 py-3.5 font-semibold text-[#0B1930]">{r.name}</td>
                     <td className="px-4 py-3.5">
                       <p className="capitalize font-medium">{r.role}</p>
                       {r.doctorType && <p className="text-xs text-[#8492A6]">{r.doctorType}</p>}

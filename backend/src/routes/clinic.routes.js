@@ -72,6 +72,7 @@ router.get('/bootstrap', async (req, res, next) => {
       invRes,
       stockRes,
       subRes,
+      txnRes,
       notifRes,
       auditRes,
       platformSetRes,
@@ -87,6 +88,7 @@ router.get('/bootstrap', async (req, res, next) => {
       query('SELECT * FROM invoices WHERE clinic_id = $1 ORDER BY created_at DESC', [clinicId]),
       query('SELECT * FROM inventory_items WHERE clinic_id = $1 ORDER BY created_at DESC', [clinicId]),
       query('SELECT * FROM saas_subscriptions WHERE clinic_id = $1 ORDER BY updated_at DESC LIMIT 1', [clinicId]),
+      query('SELECT * FROM saas_transactions WHERE clinic_id = $1 ORDER BY date DESC, created_at DESC LIMIT 50', [clinicId]),
       query('SELECT * FROM clinic_notifications WHERE clinic_id = $1 ORDER BY created_at DESC LIMIT 100', [clinicId]),
       query(
         `SELECT * FROM audit_logs WHERE scope = 'clinic' AND clinic_id = $1 ORDER BY created_at DESC LIMIT 100`,
@@ -113,7 +115,40 @@ router.get('/bootstrap', async (req, res, next) => {
         prescriptions: rxRes.rows.map((r) => ({ id: r.id, patientId: r.patient_id, doctorId: r.doctor_id, date: r.date, ...(r.data || {}) })),
         invoices: invRes.rows.map((r) => ({ id: r.id, patientId: r.patient_id, total: r.total, paid: r.paid, balance: r.balance, status: r.status, date: r.date, ...(r.data || {}) })),
         inventory: stockRes.rows.map((r) => ({ id: r.id, name: r.name, category: r.category, quantity: r.quantity, minStock: r.min_stock, expiryDate: r.expiry_date, ...(r.data || {}) })),
-        subscription: subRes.rows[0] ? { id: subRes.rows[0].id, status: subRes.rows[0].status, ...(subRes.rows[0].data || {}) } : null,
+        subscription: (() => {
+          const row = subRes.rows[0];
+          const txns = (txnRes?.rows || []).map((t) => {
+            const td = t.data || {};
+            return {
+              id: t.id,
+              planId: td.planId || '',
+              planName: td.planName || td.plan || 'Subscription Plan',
+              amount: Number(t.amount ?? td.amount ?? 0),
+              upiRef: td.razorpayPaymentId || td.upiRef || td.paymentMethod || 'Online',
+              date: td.paymentDate || (t.date ? String(t.date).slice(0, 10) : ''),
+              status: t.status === 'Successful' || t.status === 'Paid' ? 'Verified' : t.status || 'Verified',
+              invoiceId: td.invoiceNo || td.invoiceId || t.id,
+              features: td.features || undefined,
+            };
+          });
+          if (!row && txns.length === 0) return null;
+          const sd = row?.data || {};
+          const startDate = sd.startDate || (row?.start_date ? String(row.start_date).slice(0, 10) : '');
+          const expiryDate = sd.expiryDate || sd.endDate || (row?.end_date ? String(row.end_date).slice(0, 10) : '');
+          return {
+            id: row?.id || 'SUB-ACTIVE',
+            status: row?.status || sd.status || 'Active',
+            currentPlanId: sd.planId || sd.currentPlanId || row?.plan_id || txns[0]?.planId || 'PLAN-TRIAL',
+            currentPlanName: sd.planName || sd.currentPlanName || txns[0]?.planName || 'Free Trial',
+            paidAmount: Number(sd.billingAmount ?? sd.paidAmount ?? txns[0]?.amount ?? 0),
+            startDate,
+            expiryDate,
+            nextRenewalDate: sd.nextRenewalDate || expiryDate,
+            razorpayPaymentId: sd.razorpayPaymentId || '',
+            paymentRequests: txns,
+            ...sd,
+          };
+        })(),
         notifications: notifRes.rows.map((r) => ({ id: r.id, title: r.title, message: r.message, type: r.type, read: r.read, createdAt: r.created_at, ...(r.data || {}) })),
         auditLogs: auditRes.rows.map((r) => ({
           id: `AUD-${r.id}`,

@@ -9,14 +9,23 @@ import {
   Clock,
   AlertCircle,
   ShieldCheck,
+  Cloud,
+  Zap,
+  Headphones,
   Building2,
   UserPlus,
   LogIn,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Button, Input, Modal } from '../../components/ui';
-import ZHANK_LOGO from '../../assets/Zhank logo.png';
-import LOGIN_WAVE_HERO from '../../assets/login-wave-hero.jpg';
+import ZHANK_LOGO from '../../assets/zhanx-official-logo.png';
+import DENTAL_HERO_IMAGE from '../../assets/dental-hero-hd.jpg';
+
+const TRUST_BADGES = [
+  { icon: ShieldCheck, line1: 'Secure', line2: '& Reliable' },
+  { icon: Zap, line1: 'Fast', line2: '& Efficient' },
+  { icon: Headphones, line1: 'Dedicated', line2: 'Support' },
+];
 
 export function LoginPage() {
   const { login, pushToast } = useApp();
@@ -86,18 +95,99 @@ export function LoginPage() {
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-white">
-      {/* LEFT EXACT VISUAL HERO PANEL (~62%) */}
-      <div className="relative hidden h-full overflow-hidden bg-[#EEF5FF] lg:block lg:w-[62%]">
+      {/* LEFT CLEAN PHOTO PANEL WITH REAL HTML TEXT & SINGLE SMOOTH ARC (~60%) */}
+      <div className="relative hidden h-full overflow-hidden bg-[#EAF3FF] lg:block lg:w-[60%]">
         <img
-          src={LOGIN_WAVE_HERO}
-          alt="ZhanX DentalCare — Calm, connected dental care for every chair"
-          className="h-full w-full select-none object-cover object-right"
-          draggable="false"
+          src={DENTAL_HERO_IMAGE}
+          alt="Modern dental clinic care"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+          style={{
+            filter: 'brightness(1.04) contrast(1.04) saturate(0.88)',
+          }}
         />
+
+        {/* Cool light-blue clinical color grade (removes yellow warmth) */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(135deg, rgba(186,230,253,0.34) 0%, rgba(125,211,252,0.22) 50%, rgba(219,234,254,0.38) 100%)',
+            mixBlendMode: 'multiply',
+          }}
+        />
+
+        {/* Crisp light-blue top/bottom fade for text readability */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(219,238,255,0.62) 0%, rgba(219,238,255,0.08) 26%, rgba(219,238,255,0.12) 56%, rgba(224,242,254,0.88) 80%, rgba(235,246,255,0.98) 100%)',
+          }}
+        />
+
+        {/* Single smooth graceful arc divider */}
+        <svg
+          viewBox="0 0 120 900"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute -right-[1px] top-0 z-10 h-full w-[72px] xl:w-[92px]"
+          aria-hidden="true"
+        >
+          <path
+            d="M92,0 Q-12,450 92,900 L120,900 L120,0 Z"
+            fill="#FFFFFF"
+          />
+        </svg>
+
+        {/* REAL HTML: Top Floating Pills */}
+        <div className="relative z-20 flex items-center justify-between pl-10 pt-6 pr-[95px] xl:pl-14 xl:pr-[115px]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/90 bg-white/88 px-4 py-1.5 text-xs font-bold text-[#0F172A] shadow-sm backdrop-blur-md">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#0EA5E9]" />
+            ZhanX DentalCare · Multi-Branch Cloud
+          </div>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-[#EFF6FF]/92 px-4 py-1.5 text-xs font-bold text-[#1E3A8A] shadow-sm backdrop-blur-md">
+            <Cloud className="h-3.5 w-3.5 text-[#0284C7]" />
+            SaaS Edition 2.4
+          </div>
+        </div>
+
+        {/* REAL HTML: Handwritten Tagline Accent */}
+        <div className="pointer-events-none absolute right-[105px] top-[18%] z-20 hidden -rotate-3 text-center xl:block">
+          <p className="font-serif text-[25px] italic font-semibold leading-tight text-[#1E4F9A] drop-shadow-sm">
+            Healthy Smiles...
+            <br />
+            Happier Lives...
+          </p>
+          <div className="mx-auto mt-1 h-0.5 w-28 rounded-full bg-[#38BDF8]/80" />
+        </div>
+
+        {/* REAL HTML: Bottom-Left Headline, Subtitle & Trust Badges */}
+        <div className="absolute bottom-8 left-10 right-[120px] z-20 max-w-[560px] xl:left-14">
+          <h1 className="text-[34px] xl:text-[42px] font-extrabold leading-[1.12] tracking-[-0.025em] text-[#0B1930]">
+            Calm, connected dental care for{' '}
+            <span className="text-[#0284C7]">every chair.</span>
+          </h1>
+          <p className="mt-3 max-w-[460px] text-[13.5px] font-medium leading-relaxed text-[#334155]">
+            One intelligent workspace for patient records, chairside charting, prescriptions, GST billing, and branch-isolated operations.
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-6">
+            {TRUST_BADGES.map((b) => (
+              <div key={b.line1} className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-blue-200 bg-white text-[#063B7E] shadow-sm">
+                  <b.icon className="h-[18px] w-[18px]" />
+                </span>
+                <div className="leading-tight">
+                  <span className="block text-[11.5px] font-bold text-[#0B1930]">{b.line1}</span>
+                  <span className="block text-[11px] font-medium text-[#475569]">{b.line2}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {/* RIGHT PURE WHITE INTERACTIVE LOGIN FORM (~38%) */}
-      <div className="relative flex h-full w-full flex-col justify-between bg-white px-6 py-5 sm:px-10 lg:w-[38%] lg:px-10 xl:px-12 lg:py-6">
+      {/* RIGHT PURE WHITE INTERACTIVE LOGIN FORM (~40%, shifted slightly left) */}
+      <div className="relative flex h-full w-full flex-col justify-between bg-white px-8 py-5 sm:px-12 lg:w-[40%] lg:pl-4 lg:pr-14 xl:pl-6 xl:pr-20 lg:py-6">
         {/* Top-right Encrypted Sign-In pill */}
         <div className="flex items-center justify-end">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-[#ECFDF5] px-3.5 py-1 text-[11px] font-bold text-[#047857]">
@@ -108,12 +198,12 @@ export function LoginPage() {
         </div>
 
         {/* Center Form Block */}
-        <div className="mx-auto my-auto w-full max-w-[380px]">
+        <div className="mx-auto my-auto w-full max-w-[380px] lg:mx-0 lg:ml-1 xl:ml-3">
           <div className="mb-5 flex flex-col items-center text-center">
             <img
               src={ZHANK_LOGO}
-              alt="ZhanX DentalCare"
-              className="mb-2.5 h-14 w-auto object-contain sm:h-16"
+              alt="ZhanX DentalCare — Healthy Smile... Happy Life..."
+              className="mb-3 h-16 w-auto max-w-[290px] object-contain sm:h-[72px]"
             />
             <h2 className="text-[30px] sm:text-[33px] font-extrabold tracking-[-0.03em] text-[#0B1930]">
               Welcome back
@@ -280,7 +370,10 @@ export function LoginPage() {
         </div>
 
         <p className="text-center text-[11px] font-medium text-[#64748B]">
-          © {new Date().getFullYear()} ZNS Solution - ZhanX DentalCare
+          <Link to="/terms" className="hover:text-[#063B7E] hover:underline">Terms</Link>
+          {' · '}
+          <Link to="/privacy" className="hover:text-[#063B7E] hover:underline">Privacy Policy</Link>
+          {' · '}© {new Date().getFullYear()} ZNS Solution
         </p>
       </div>
 

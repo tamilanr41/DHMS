@@ -13,6 +13,7 @@ export function RegisterClinicPage() {
   const [submitted, setSubmitted] = useState(null);
   const [regDoc, setRegDoc] = useState(null);
   const [dciDoc, setDciDoc] = useState(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [form, setForm] = useState({
     clinicName: '',
     doctorName: '',
@@ -67,6 +68,10 @@ export function RegisterClinicPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!acceptedTerms) {
+      setError('Please accept the Terms & Conditions and Privacy Policy to continue.');
+      return;
+    }
     setError('');
     setSubmitting(true);
     try {
@@ -416,6 +421,26 @@ export function RegisterClinicPage() {
                     className="w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-sky-400 focus:outline-none resize-none"
                   />
                 </div>
+
+                <label className="flex items-start gap-2.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs text-white/85 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-white/30 bg-white/10 accent-sky-400 cursor-pointer"
+                  />
+                  <span>
+                    I agree to the{' '}
+                    <Link to="/terms" target="_blank" className="font-semibold text-sky-300 underline hover:text-sky-200">
+                      Terms &amp; Conditions
+                    </Link>{' '}
+                    and{' '}
+                    <Link to="/privacy" target="_blank" className="font-semibold text-sky-300 underline hover:text-sky-200">
+                      Privacy Policy
+                    </Link>{' '}
+                    of ZhanX DentalCare (ZNS Solution).
+                  </span>
+                </label>
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
                   <p className="inline-flex items-center gap-1.5 text-xs text-white/65">

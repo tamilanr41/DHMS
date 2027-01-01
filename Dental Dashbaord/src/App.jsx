@@ -9,6 +9,8 @@ import { ToastContainer } from './components/ui';
 import { LoginPage } from './pages/auth/LoginPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
 import { RegisterClinicPage } from './pages/auth/RegisterClinicPage';
+import { TermsPage } from './pages/legal/TermsPage';
+import { PrivacyPage } from './pages/legal/PrivacyPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { AppointmentsPage } from './pages/appointments/AppointmentsPage';
 import { FollowUpPlansPage } from './pages/FollowUpPlansPage/FollowUpPlansPage';
@@ -75,6 +77,8 @@ function AppRoutes() {
           element={currentUser && !addBranchActive ? <Navigate to="/dashboard" replace /> : <LoginPage />}
         />
         <Route path="/register-clinic" element={<RegisterClinicPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route
           path="/signup"
           element={<SignUpPage />}

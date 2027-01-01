@@ -3104,7 +3104,7 @@ export function AppointmentsPage() {
             <p className="text-xs font-bold uppercase tracking-wide text-[#142B4A]">
               1. Patient Details
             </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <Select
                 label="Category"
                 value={form.category}
@@ -3125,13 +3125,24 @@ export function AppointmentsPage() {
                 onChange={(e) => setForm((p) => ({ ...p, contact: e.target.value }))}
               />
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Input
                 label="Age"
                 type="number"
                 value={form.age}
                 onChange={(e) => setForm((p) => ({ ...p, age: e.target.value }))}
               />
+              <Select
+                label="Visit Type"
+                value={form.type}
+                onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))}
+              >
+                {(form.category === 'Others' ? OTHER_VISIT_TYPES : APPOINTMENT_TYPES).map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </Select>
               <Select
                 label="Blood Group"
                 value={form.bloodGroup}
@@ -3243,10 +3254,10 @@ export function AppointmentsPage() {
               })()}
           </div>
 
-          {/* 2. Medical History & Complaint */}
+          {/* Medical History & Complaint */}
           <div className="space-y-3 rounded-xl border border-[#E7ECF2] bg-[#FAFBFD] p-4">
             <p className="text-xs font-bold uppercase tracking-wide text-[#142B4A]">
-              2. Medical History & Complaint
+              Medical History & Complaint
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Select
@@ -3325,50 +3336,53 @@ export function AppointmentsPage() {
               </div>
             )}
 
-            <div className="space-y-2">
-              <Select
-                label="Chief Complaint"
-                value={form.chiefComplaint}
-                onChange={(e) =>
-                  setForm((p) => ({
-                    ...p,
-                    chiefComplaint: e.target.value,
-                    customChiefComplaint: e.target.value === 'Other' ? p.customChiefComplaint : '',
-                  }))
-                }
-              >
-                {CHIEF_COMPLAINTS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </Select>
-              {form.chiefComplaint === 'Other' && (
-                <Input
-                  placeholder="Type custom chief complaint..."
-                  value={form.customChiefComplaint}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Select
+                  label="Chief Complaint"
+                  value={form.chiefComplaint}
                   onChange={(e) =>
-                    setForm((p) => ({ ...p, customChiefComplaint: e.target.value }))
+                    setForm((p) => ({
+                      ...p,
+                      chiefComplaint: e.target.value,
+                      customChiefComplaint: e.target.value === 'Other' ? p.customChiefComplaint : '',
+                    }))
                   }
-                  required
-                />
-              )}
-            </div>
+                >
+                  {CHIEF_COMPLAINTS.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </Select>
+                {form.chiefComplaint === 'Other' && (
+                  <Input
+                    placeholder="Type custom chief complaint..."
+                    value={form.customChiefComplaint}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, customChiefComplaint: e.target.value }))
+                    }
+                    required
+                  />
+                )}
+              </div>
 
-            <Textarea
-              label="Complaint Details"
-              rows={2}
-              value={form.complaintDetails}
-              onChange={(e) => setForm((p) => ({ ...p, complaintDetails: e.target.value }))}
-            />
+              <Textarea
+                label="Complaint Details"
+                rows={1}
+                value={form.complaintDetails}
+                onChange={(e) => setForm((p) => ({ ...p, complaintDetails: e.target.value }))}
+              />
+            </div>
           </div>
 
-          {/* 3. Schedule & Consulting Doctor */}
+          {/* 2. Schedule & Consulting Doctor */}
           <div ref={slotBoxRef} className="space-y-3 rounded-xl border border-[#E7ECF2] bg-[#FAFBFD] p-4">
             <p className="text-xs font-bold uppercase tracking-wide text-[#142B4A]">
-              3. Schedule & Consulting Doctor
+              2. Schedule & Consulting Doctor{' '}
+              <span className="text-blue-600">(*Should Be Filled By Receptionist)</span>
             </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Select
                 label="Doctor *"
                 value={form.doctorId}
@@ -3377,17 +3391,6 @@ export function AppointmentsPage() {
                 {doctors.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                label="Visit Type"
-                value={form.type}
-                onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))}
-              >
-                {(form.category === 'Others' ? OTHER_VISIT_TYPES : APPOINTMENT_TYPES).map((t) => (
-                  <option key={t} value={t}>
-                    {t}
                   </option>
                 ))}
               </Select>

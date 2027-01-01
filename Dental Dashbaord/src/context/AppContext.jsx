@@ -150,7 +150,22 @@ export function AppProvider({ children }) {
       if (Array.isArray(d.prescriptions)) setPrescriptions(d.prescriptions);
       if (Array.isArray(d.invoices)) setInvoices(d.invoices);
       if (Array.isArray(d.inventory)) setInventory(d.inventory);
-      if (d.subscription) setSubscription(d.subscription);
+      if (d.subscription) {
+        const s = d.subscription;
+        setSubscription((prev) => ({
+          ...prev,
+          ...s,
+          currentPlanId: s.currentPlanId || s.planId || prev.currentPlanId,
+          currentPlanName: s.currentPlanName || s.planName || prev.currentPlanName,
+          paidAmount: Number(s.paidAmount ?? s.billingAmount ?? prev.paidAmount ?? 0),
+          startDate: s.startDate || prev.startDate,
+          expiryDate: s.expiryDate || s.endDate || prev.expiryDate,
+          nextRenewalDate: s.nextRenewalDate || s.expiryDate || s.endDate || prev.nextRenewalDate,
+          paymentRequests: Array.isArray(s.paymentRequests) && s.paymentRequests.length > 0
+            ? s.paymentRequests
+            : prev.paymentRequests || [],
+        }));
+      }
       if (Array.isArray(d.notifications)) setNotifications(d.notifications);
       if (Array.isArray(d.auditLogs)) setAuditLogs(d.auditLogs);
       if (d.announcement) setAnnouncement(d.announcement);
@@ -1410,6 +1425,7 @@ export function AppProvider({ children }) {
       switchBranch,
       addBranch,
       subscription,
+      setSubscription,
       announcement,
       setAnnouncement,
       notifications,
@@ -1485,6 +1501,7 @@ export function AppProvider({ children }) {
       invoices,
       inventory,
       subscription,
+      setSubscription,
       announcement,
       setAnnouncement,
       notifications,

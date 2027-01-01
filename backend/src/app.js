@@ -15,6 +15,7 @@ import adminRoutes from './routes/admin.routes.js';
 import whatsappRoutes from './routes/whatsapp.routes.js';
 import backupsRoutes from './routes/backups.routes.js';
 import publicRoutes from './routes/public.routes.js';
+import paymentsRoutes from './routes/payments.routes.js';
 
 export const logger = pino({
   level: config.env === 'test' ? 'silent' : process.env.LOG_LEVEL || 'info',
@@ -75,6 +76,9 @@ export function createApp() {
       });
     }
   });
+
+  // Razorpay Payments & Resend Email Receipts
+  app.use('/api/v1/payments', paymentsRoutes);
 
   // Public onboarding & plans (rate-limited, no auth required)
   app.use('/api/v1/public', publicRoutes);

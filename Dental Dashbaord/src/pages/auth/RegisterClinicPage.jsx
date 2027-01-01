@@ -33,8 +33,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 const STORAGE_KEY = 'zhanx_pending_clinic_req';
 
 const ROLE_OPTIONS = [
-  { value: 'Clinic Admin', label: 'Clinic Admin (Owner — Full Access)' },
-  { value: 'Doctor', label: 'Doctor (Clinical & Prescriptions)' },
+  { value: 'Doctor', label: 'Doctor (Admin — Full Access)' },
   { value: 'Branch Manager', label: 'Branch Manager' },
   { value: 'Receptionist', label: 'Receptionist (Appointments & Billing)' },
 ];
@@ -71,7 +70,7 @@ export function RegisterClinicPage() {
   const [credForm, setCredForm] = useState({
     fullName: '',
     email: '',
-    role: 'Clinic Admin',
+    role: 'Doctor',
     password: '',
     confirmPassword: '',
   });
@@ -241,7 +240,7 @@ export function RegisterClinicPage() {
       setCredForm({
         fullName: json.data.doctorName || form.doctorName,
         email: json.data.email || form.email,
-        role: 'Clinic Admin',
+        role: 'Doctor',
         password: '',
         confirmPassword: '',
       });

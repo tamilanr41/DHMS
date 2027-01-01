@@ -260,7 +260,7 @@ router.get('/clinic-request/:id/status', async (req, res, next) => {
 const setupCredentialsSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(150),
   email: z.string().trim().email('Valid login email is required').max(160),
-  role: z.enum(['Clinic Admin', 'Doctor', 'Branch Manager', 'Receptionist']).default('Clinic Admin'),
+  role: z.enum(['Doctor', 'Branch Manager', 'Receptionist', 'doctor', 'receptionist']).default('Doctor'),
   password: z.string().min(8, 'Password must be at least 8 characters').max(200),
 });
 
@@ -308,7 +308,9 @@ router.post('/clinic-request/:id/setup', requestLimiter, async (req, res, next) 
       const userId = generateId('USR');
       const staffId = generateId('STF');
       const passwordHash = await hashPassword(password);
-      const isClinicAdmin = role === 'Clinic Admin';
+      const roleNormalized = String(role || 'Doctor').trim().toLowerCase();
+      const dbRole = roleNormalized === 'receptionist' ? 'receptionist' : roleNormalized === 'branch manager' ? 'doctor' : 'doctor';
+      const isClinicAdmin = dbRole === 'doctor';
       const nameParts = fullName.trim().split(/\s+/);
       const firstName = nameParts[0] || fullName;
       const lastName = nameParts.slice(1).join(' ');
@@ -329,13 +331,13 @@ router.post('/clinic-request/:id/setup', requestLimiter, async (req, res, next) 
           firstName,
           lastName,
           fullName,
-          role,
+          dbRole,
           isClinicAdmin,
           emailLower,
           passwordHash,
           d.phone || d.contact || '',
           d.doctorInfo?.regNumber || '',
-          isClinicAdmin || role === 'Doctor' ? 'Consulting Doctor' : '',
+          dbRole === 'doctor' ? 'Consulting Doctor' : '',
           specialty,
           assignedBranch,
           d.city || '',

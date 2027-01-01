@@ -1,8 +1,9 @@
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { query } from '../database/db.js';
-import { badRequest } from '../utils/errors.js';
+import { query, withTransaction } from '../database/db.js';
+import { badRequest, notFoundErr } from '../utils/errors.js';
+import { hashPassword, generateId } from '../utils/password.js';
 import { logAudit } from '../services/audit.service.js';
 
 const router = express.Router();
@@ -42,6 +43,16 @@ const clinicRequestSchema = z.object({
   requestedPlanId: z.string().max(80).optional(),
   notes: z.string().max(1000).optional(),
   documents: z.array(documentItemSchema).max(6).optional(),
+  paymentInfo: z
+    .object({
+      method: z.string().max(60).optional(),
+      referenceId: z.string().max(120).optional(),
+      invoiceNo: z.string().max(80).optional(),
+      amount: z.coerce.number().optional(),
+      planName: z.string().max(100).optional(),
+      status: z.string().max(40).optional(),
+    })
+    .optional(),
 });
 
 // Public endpoint to list active SaaS subscription plans (read-only)
@@ -158,6 +169,7 @@ router.post('/clinic-request', requestLimiter, async (req, res, next) => {
       branches: Number(input.branches || 1),
       gst: (input.gst || '').trim(),
       requestedPlanId: input.requestedPlanId || 'PLAN-TRIAL',
+      paymentInfo: input.paymentInfo || null,
       notes: (input.notes || '').trim(),
       submittedDate: today,
       registrationDate: today,
@@ -196,10 +208,177 @@ router.post('/clinic-request', requestLimiter, async (req, res, next) => {
       data: {
         id,
         clinicName: data.clinicName,
+        doctorName: data.doctorName,
+        email: data.email,
         status: 'Pending',
         submittedDate: today,
+        accountSetupCompleted: false,
       },
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Public endpoint to check a submitted clinic onboarding request's live approval status
+router.get('/clinic-request/:id/status', async (req, res, next) => {
+  try {
+    const reqId = String(req.params.id || '').trim().toUpperCase();
+    if (!reqId) throw badRequest('Request ID is required');
+
+    const { rows } = await query(
+      'SELECT id, clinic_name, status, data, updated_at FROM saas_clinic_requests WHERE UPPER(id) = $1 LIMIT 1',
+      [reqId]
+    );
+    const row = rows[0];
+    if (!row) throw notFoundErr(`No clinic request found for ID ${reqId}`);
+
+    const d = row.data || {};
+    res.json({
+      ok: true,
+      data: {
+        id: row.id,
+        clinicName: row.clinic_name || d.clinicName || '',
+        doctorName: d.doctorName || d.ownerName || '',
+        email: d.email || '',
+        status: row.status || d.requestStatus || 'Pending',
+        clinicId: d.clinicId || '',
+        submittedDate: d.submittedDate || d.registrationDate || '',
+        requestedPlanId: d.requestedPlanId || 'PLAN-TRIAL',
+        accountSetupCompleted: Boolean(d.accountSetupCompleted),
+        accountEmail: d.accountEmail || '',
+        accountRole: d.accountRole || '',
+        rejectionReason: d.rejectionReason || d.rejectReason || '',
+        updatedAt: row.updated_at,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const setupCredentialsSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name is required').max(150),
+  email: z.string().trim().email('Valid login email is required').max(160),
+  role: z.enum(['Clinic Admin', 'Doctor', 'Branch Manager', 'Receptionist']).default('Clinic Admin'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(200),
+});
+
+// Public endpoint to create the first login account for an Approved clinic request (like C:\DHMS SetupPage)
+router.post('/clinic-request/:id/setup', requestLimiter, async (req, res, next) => {
+  try {
+    const reqId = String(req.params.id || '').trim().toUpperCase();
+    if (!reqId) throw badRequest('Request ID is required');
+
+    const parsed = setupCredentialsSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      throw badRequest(parsed.error.issues[0]?.message || 'Invalid account credentials');
+    }
+    const { fullName, email, role, password } = parsed.data;
+    const emailLower = email.toLowerCase();
+
+    const result = await withTransaction(async (client) => {
+      const { rows } = await client.query(
+        'SELECT * FROM saas_clinic_requests WHERE UPPER(id) = $1 LIMIT 1 FOR UPDATE',
+        [reqId]
+      );
+      const row = rows[0];
+      if (!row) throw notFoundErr(`Clinic request ${reqId} not found`);
+
+      const d = row.data || {};
+      if (row.status !== 'Approved') {
+        throw badRequest('Your clinic request is not approved yet. Please wait for Super Admin approval.');
+      }
+      if (d.accountSetupCompleted) {
+        throw badRequest('Account setup has already been completed for this clinic request. Please sign in.');
+      }
+      const clinicId = d.clinicId;
+      if (!clinicId) {
+        throw badRequest('Clinic workspace ID is missing. Please contact support.');
+      }
+
+      const dupUser = await client.query(
+        'SELECT id FROM users WHERE LOWER(email) = $1 LIMIT 1',
+        [emailLower]
+      );
+      if (dupUser.rows.length > 0) {
+        throw badRequest(`An account with email ${emailLower} already exists. Please use a different email.`);
+      }
+
+      const userId = generateId('USR');
+      const passwordHash = await hashPassword(password);
+      const isClinicAdmin = role === 'Clinic Admin';
+      const userData = {
+        id: userId,
+        clinicId,
+        name: fullName,
+        email: emailLower,
+        role,
+        isClinicAdmin,
+        phone: d.phone || d.contact || '',
+        specialty: d.doctorInfo?.specialization || 'General Dentistry',
+        branch: 'Main Branch',
+        status: 'Active',
+        createdFromRequest: row.id,
+      };
+
+      await client.query(
+        `INSERT INTO users (id, clinic_id, name, email, password_hash, role, is_clinic_admin, status, specialty, data)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,'Active',$8,$9)`,
+        [
+          userId,
+          clinicId,
+          fullName,
+          emailLower,
+          passwordHash,
+          role,
+          isClinicAdmin,
+          userData.specialty,
+          userData,
+        ]
+      );
+
+      const updatedData = {
+        ...d,
+        accountSetupCompleted: true,
+        accountUserId: userId,
+        accountEmail: emailLower,
+        accountRole: role,
+        history: [
+          {
+            date: new Date().toISOString(),
+            action: `Clinic login account created (${emailLower} · ${role})`,
+            by: fullName,
+          },
+          ...(Array.isArray(d.history) ? d.history : []),
+        ],
+      };
+      await client.query(
+        'UPDATE saas_clinic_requests SET data = $1, updated_at = NOW() WHERE id = $2',
+        [updatedData, row.id]
+      );
+
+      return {
+        requestId: row.id,
+        clinicId,
+        clinicName: row.clinic_name,
+        userId,
+        name: fullName,
+        email: emailLower,
+        role,
+      };
+    });
+
+    await logAudit({
+      scope: 'clinic',
+      clinicId: result.clinicId,
+      actorId: result.userId,
+      actorName: result.name,
+      module: 'Onboarding',
+      action: `Created initial login account (${result.email} · ${result.role}) from ${result.requestId}`,
+    });
+
+    res.status(201).json({ ok: true, data: result });
   } catch (err) {
     next(err);
   }

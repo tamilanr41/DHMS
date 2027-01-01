@@ -1190,6 +1190,207 @@ router.post('/subscriptions/run-expiry-check', requireAdminPermission('subscript
   }
 });
 
+// ---- CLINIC SUPPORT & USER TROUBLESHOOTING (Roles, Status, Password Reset, Create User) ----
+router.get('/clinics/:clinicId/users', async (req, res, next) => {
+  try {
+    const { clinicId } = req.params;
+    const { rows } = await query(
+      `SELECT id, staff_id, clinic_id, first_name, last_name, name, email, role,
+              is_clinic_admin, phone, qualification, doctor_type, specialty,
+              assigned_branch, branch_location, authorized_branches, status, created_at
+       FROM users
+       WHERE clinic_id = $1
+       ORDER BY is_clinic_admin DESC, created_at ASC`,
+      [clinicId]
+    );
+    res.json({
+      ok: true,
+      data: rows.map((u) => ({
+        id: u.id,
+        staffId: u.staff_id || u.id,
+        clinicId: u.clinic_id,
+        name: u.name,
+        firstName: u.first_name || '',
+        lastName: u.last_name || '',
+        email: u.email,
+        role: u.role,
+        isClinicAdmin: Boolean(u.is_clinic_admin),
+        phone: u.phone || '',
+        qualification: u.qualification || '',
+        doctorType: u.doctor_type || '',
+        specialty: u.specialty || '',
+        assignedBranch: u.assigned_branch || 'Main Branch',
+        status: u.status || 'Active',
+        createdAt: u.created_at,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/clinics/:clinicId/users', async (req, res, next) => {
+  try {
+    const { clinicId } = req.params;
+    const schema = z.object({
+      name: z.string().trim().min(2).max(150),
+      email: z.string().trim().email().max(160),
+      role: z.enum(['doctor', 'receptionist', 'Doctor', 'Receptionist']).default('doctor'),
+      isClinicAdmin: z.boolean().optional(),
+      phone: z.string().max(40).optional(),
+      specialty: z.string().max(120).optional(),
+      password: z.string().min(8).max(200),
+    });
+    const parsed = schema.safeParse(req.body || {});
+    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message || 'Invalid user details');
+
+    const { name, email, role, isClinicAdmin, phone, specialty, password } = parsed.data;
+    const emailLower = email.toLowerCase();
+    const dbRole = String(role).toLowerCase() === 'receptionist' ? 'receptionist' : 'doctor';
+    const dup = await query('SELECT id FROM users WHERE LOWER(email) = $1 LIMIT 1', [emailLower]);
+    if (dup.rows.length > 0) throw badRequest(`Email ${emailLower} is already in use.`);
+
+    const userId = generateId('USR');
+    const staffId = generateId('STF');
+    const passwordHash = await hashPassword(password);
+    const parts = name.split(/\s+/);
+    const firstName = parts[0] || name;
+    const lastName = parts.slice(1).join(' ');
+
+    await query(
+      `INSERT INTO users (
+         id, staff_id, clinic_id, first_name, last_name, name, role, is_clinic_admin,
+         email, password_hash, phone, qualification, doctor_type, specialty,
+         assigned_branch, branch_location, authorized_branches, gender, status, avatar_color
+       )
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'',$12,$13,'Main Branch','', $14,'','Active',$15)`,
+      [
+        userId,
+        staffId,
+        clinicId,
+        firstName,
+        lastName,
+        name,
+        dbRole,
+        dbRole === 'doctor' ? Boolean(isClinicAdmin) : false,
+        emailLower,
+        passwordHash,
+        phone || '',
+        dbRole === 'doctor' ? 'Consulting Doctor' : '',
+        specialty || (dbRole === 'doctor' ? 'General Dentistry' : 'Front Desk'),
+        JSON.stringify(['Main Branch']),
+        dbRole === 'doctor' ? '#063B7E' : '#2563EB',
+      ]
+    );
+
+    await logAudit({
+      scope: 'admin',
+      clinicId,
+      actorId: req.admin.id,
+      actorName: req.admin.name,
+      module: 'Clinic Support',
+      action: `Created ${dbRole} account (${emailLower}${isClinicAdmin && dbRole === 'doctor' ? ' · Admin' : ''}) for clinic ${clinicId}`,
+    });
+
+    res.status(201).json({ ok: true, data: { id: userId, staffId, email: emailLower, role: dbRole } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/clinics/:clinicId/users/:userId', async (req, res, next) => {
+  try {
+    const { clinicId, userId } = req.params;
+    const schema = z.object({
+      name: z.string().trim().min(2).max(150).optional(),
+      role: z.enum(['doctor', 'receptionist', 'Doctor', 'Receptionist']).optional(),
+      isClinicAdmin: z.boolean().optional(),
+      status: z.enum(['Active', 'Pending Approval', 'Inactive', 'Suspended']).optional(),
+      phone: z.string().max(40).optional(),
+      assignedBranch: z.string().max(100).optional(),
+    });
+    const parsed = schema.safeParse(req.body || {});
+    if (!parsed.success) throw badRequest(parsed.error.issues[0]?.message || 'Invalid update fields');
+
+    const existingRes = await query(
+      'SELECT * FROM users WHERE id = $1 AND clinic_id = $2 LIMIT 1',
+      [userId, clinicId]
+    );
+    const u = existingRes.rows[0];
+    if (!u) throw notFoundErr('User not found in this clinic');
+
+    const nextName = parsed.data.name ?? u.name;
+    const parts = nextName.split(/\s+/);
+    const nextRole = parsed.data.role ? String(parsed.data.role).toLowerCase() : u.role;
+    const nextIsAdmin =
+      parsed.data.isClinicAdmin !== undefined
+        ? Boolean(parsed.data.isClinicAdmin)
+        : Boolean(u.is_clinic_admin);
+    const nextStatus = parsed.data.status ?? u.status;
+    const nextPhone = parsed.data.phone ?? u.phone;
+    const nextBranch = parsed.data.assignedBranch ?? u.assigned_branch;
+
+    await query(
+      `UPDATE users
+       SET name=$1, first_name=$2, last_name=$3, role=$4, is_clinic_admin=$5,
+           status=$6, phone=$7, assigned_branch=$8, updated_at=NOW()
+       WHERE id=$9 AND clinic_id=$10`,
+      [nextName, parts[0] || nextName, parts.slice(1).join(' '), nextRole, nextIsAdmin, nextStatus, nextPhone, nextBranch, userId, clinicId]
+    );
+
+    await logAudit({
+      scope: 'admin',
+      clinicId,
+      actorId: req.admin.id,
+      actorName: req.admin.name,
+      module: 'Clinic Support',
+      action: `Updated user ${u.email}: role=${nextRole}, admin=${nextIsAdmin}, status=${nextStatus}`,
+    });
+
+    res.json({
+      ok: true,
+      data: { id: userId, name: nextName, role: nextRole, isClinicAdmin: nextIsAdmin, status: nextStatus, phone: nextPhone, assignedBranch: nextBranch },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/clinics/:clinicId/users/:userId/reset-password', async (req, res, next) => {
+  try {
+    const { clinicId, userId } = req.params;
+    const password = String(req.body?.password || '');
+    if (password.length < 8) throw badRequest('Temporary password must be at least 8 characters.');
+
+    const existingRes = await query(
+      'SELECT id, email FROM users WHERE id = $1 AND clinic_id = $2 LIMIT 1',
+      [userId, clinicId]
+    );
+    const u = existingRes.rows[0];
+    if (!u) throw notFoundErr('User not found in this clinic');
+
+    const passwordHash = await hashPassword(password);
+    await query('UPDATE users SET password_hash=$1, updated_at=NOW() WHERE id=$2 AND clinic_id=$3', [
+      passwordHash,
+      userId,
+      clinicId,
+    ]);
+
+    await logAudit({
+      scope: 'admin',
+      clinicId,
+      actorId: req.admin.id,
+      actorName: req.admin.name,
+      module: 'Clinic Support',
+      action: `Reset temporary password for clinic user ${u.email}`,
+    });
+
+    res.json({ ok: true, data: { id: userId, email: u.email } });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ---- PLATFORM SETTINGS ----
 router.put('/settings', requireAdminPermission('settings.view'), async (req, res, next) => {
   try {

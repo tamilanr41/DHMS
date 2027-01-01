@@ -1,4 +1,4 @@
-import { useState, useContext, useEffect } from 'react';
+import { useState, useContext, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -11,13 +11,23 @@ import {
   LayoutGrid,
   ShieldCheck,
   CalendarPlus,
+  KeyRound,
+  UserPlus,
+  Edit3,
+  CheckCircle2,
+  RefreshCw,
 } from 'lucide-react';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { Tabs } from '../../components/common/Tabs';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Button } from '../../components/common/Button';
+import { Modal } from '../../components/common/Modal';
+import { Input } from '../../components/common/Input';
+import { Select } from '../../components/common/Select';
 import { AppDataContext } from '../../context/AppDataContext';
+import { NotificationContext } from '../../context/NotificationContext';
 import { useAuth } from '../../hooks/useAuth';
+import { adminApiRequest } from '../../services/api';
 import { formatDate, getRemainingDays } from '../../utils/dateUtils';
 import { formatCurrency } from '../../utils/formatCurrency';
 
@@ -26,6 +36,7 @@ export function ClinicProfile() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const { addToast } = useContext(NotificationContext) || {};
   const {
     clinics = [],
     subscriptions = [],
@@ -36,10 +47,44 @@ export function ClinicProfile() {
   const clinic = clinics.find((c) => c.id === id) || clinics[0];
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'overview');
 
+  // Live Clinic Users & Support Troubleshooting State
+  const [clinicUsers, setClinicUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [editUser, setEditUser] = useState(null);
+  const [editForm, setEditForm] = useState({ name: '', role: 'doctor', isClinicAdmin: false, status: 'Active', phone: '' });
+  const [resetUser, setResetUser] = useState(null);
+  const [tempPassword, setTempPassword] = useState('');
+  const [addUserOpen, setAddUserOpen] = useState(false);
+  const [newUserForm, setNewUserForm] = useState({ name: '', email: '', role: 'doctor', isClinicAdmin: false, phone: '', password: '' });
+  const [saving, setSaving] = useState(false);
+
+  const notify = (msg, type = 'success') => {
+    if (addToast) addToast(msg, type);
+  };
+
+  const loadClinicUsers = useCallback(async () => {
+    if (!clinic?.id) return;
+    setUsersLoading(true);
+    try {
+      const res = await adminApiRequest(`/admin/clinics/${clinic.id}/users`);
+      if (res?.ok && Array.isArray(res.data)) {
+        setClinicUsers(res.data);
+      }
+    } catch {
+      // keep existing state
+    } finally {
+      setUsersLoading(false);
+    }
+  }, [clinic?.id]);
+
   useEffect(() => {
     const nextTab = searchParams.get('tab');
     if (nextTab) setActiveTab(nextTab);
   }, [searchParams]);
+
+  useEffect(() => {
+    if (clinic?.id) loadClinicUsers();
+  }, [clinic?.id, loadClinicUsers]);
 
   if (!clinic) {
     return (
@@ -61,12 +106,101 @@ export function ClinicProfile() {
   const tabs = [
     { id: 'overview', label: 'Overview', icon: LayoutGrid },
     { id: 'details', label: 'Clinic Details', icon: Building2 },
-    { id: 'doctors', label: 'Doctors & Members', icon: Users },
+    { id: 'doctors', label: 'Users, Roles & Support', icon: Users, count: clinicUsers.length || clinic.membersCount || 0 },
     { id: 'subscription', label: 'Subscription', icon: CreditCard },
     { id: 'payments', label: 'Payment History', icon: Receipt, count: clinicTxns.length },
     { id: 'documents', label: 'Documents', icon: FileText, count: clinic.documents?.length || 0 },
     { id: 'activity', label: 'Activity History', icon: History },
   ];
+
+  const openEditUser = (u) => {
+    setEditUser(u);
+    setEditForm({
+      name: u.name || '',
+      role: String(u.role || 'doctor').toLowerCase() === 'receptionist' ? 'receptionist' : 'doctor',
+      isClinicAdmin: Boolean(u.isClinicAdmin),
+      status: u.status || 'Active',
+      phone: u.phone || '',
+    });
+  };
+
+  const handleSaveUserEdit = async (e) => {
+    e.preventDefault();
+    if (!editUser) return;
+    setSaving(true);
+    try {
+      await adminApiRequest(`/admin/clinics/${clinic.id}/users/${editUser.id}`, {
+        method: 'PATCH',
+        body: editForm,
+      });
+      notify(`Updated ${editUser.email} successfully.`, 'success');
+      setEditUser(null);
+      loadClinicUsers();
+    } catch (err) {
+      notify(err.message || 'Could not update user.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleQuickActivate = async (u) => {
+    try {
+      await adminApiRequest(`/admin/clinics/${clinic.id}/users/${u.id}`, {
+        method: 'PATCH',
+        body: { status: 'Active' },
+      });
+      notify(`${u.email} activated.`, 'success');
+      loadClinicUsers();
+    } catch (err) {
+      notify(err.message || 'Could not activate user.', 'error');
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    if (!resetUser) return;
+    if (tempPassword.length < 8) {
+      notify('Temporary password must be at least 8 characters.', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      await adminApiRequest(`/admin/clinics/${clinic.id}/users/${resetUser.id}/reset-password`, {
+        method: 'POST',
+        body: { password: tempPassword },
+      });
+      notify(`Password reset for ${resetUser.email}. Share temporary password securely.`, 'success');
+      setResetUser(null);
+      setTempPassword('');
+    } catch (err) {
+      notify(err.message || 'Password reset failed.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    if (newUserForm.password.length < 8) {
+      notify('Password must be at least 8 characters.', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      await adminApiRequest(`/admin/clinics/${clinic.id}/users`, {
+        method: 'POST',
+        body: newUserForm,
+      });
+      notify(`Created account ${newUserForm.email} for ${clinic.name}.`, 'success');
+      setAddUserOpen(false);
+      setNewUserForm({ name: '', email: '', role: 'doctor', isClinicAdmin: false, phone: '', password: '' });
+      loadClinicUsers();
+    } catch (err) {
+      notify(err.message || 'Could not create user.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <DashboardLayout
@@ -99,22 +233,32 @@ export function ClinicProfile() {
               </p>
             </div>
           </div>
-          {sub && (
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
-              icon={CalendarPlus}
-              onClick={() => extendSubscription(sub.id, 30, user?.name)}
+              icon={Users}
+              onClick={() => setActiveTab('doctors')}
             >
-              Extend +30 Days
+              Manage Users &amp; Roles
             </Button>
-          )}
+            {sub && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={CalendarPlus}
+                onClick={() => extendSubscription(sub.id, 30, user?.name)}
+              >
+                Extend +30 Days
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="mt-4 px-3.5 py-2.5 rounded-[10px] bg-[#EAF6FC]/65 border border-[#65B9E8]/30 flex items-center gap-2.5 text-xs text-[#142B4A]">
           <ShieldCheck className="h-4 w-4 text-[#65B9E8] shrink-0" />
           <span>
-            <strong>Privacy Safeguard:</strong> Super Admin access is scoped to clinic account, billing, and compliance metadata. Confidential patient records remain isolated inside the clinic dashboard.
+            <strong>Support Safeguard:</strong> Super Admin can inspect clinic users, fix wrong roles, toggle full Doctor Admin access, activate/suspend logins, and reset forgotten passwords. All actions are recorded in <strong>Audit Logs</strong> while confidential patient clinical records stay isolated.
           </span>
         </div>
       </div>
@@ -132,8 +276,8 @@ export function ClinicProfile() {
                 <p className="text-2xl font-bold text-[#0B1930] mt-1">{clinic.doctorsCount}</p>
               </div>
               <div className="p-4 rounded-[14px] bg-[#F7F9FC] border border-[#E7ECF2]">
-                <p className="text-xs text-[#8492A6]">Total Staff & Members</p>
-                <p className="text-2xl font-bold text-[#0B1930] mt-1">{clinic.membersCount}</p>
+                <p className="text-xs text-[#8492A6]">Total Staff &amp; Members</p>
+                <p className="text-2xl font-bold text-[#0B1930] mt-1">{clinicUsers.length || clinic.membersCount}</p>
               </div>
               <div className="p-4 rounded-[14px] bg-[#F7F9FC] border border-[#E7ECF2]">
                 <p className="text-xs text-[#8492A6]">Lifetime Paid Revenue</p>
@@ -163,29 +307,92 @@ export function ClinicProfile() {
           )}
 
           {activeTab === 'doctors' && (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="bg-[#F7F9FC] border-b border-[#E7ECF2] text-xs uppercase text-[#8492A6]">
-                    <th className="px-4 py-3">Doctor ID</th>
-                    <th className="px-4 py-3">Name</th>
-                    <th className="px-4 py-3">Specialization</th>
-                    <th className="px-4 py-3">DCI Reg. No</th>
-                    <th className="px-4 py-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E7ECF2]">
-                  {(clinic.doctors || []).map((doc) => (
-                    <tr key={doc.id}>
-                      <td className="px-4 py-3 font-mono text-xs text-[#142B4A]">{doc.id}</td>
-                      <td className="px-4 py-3 font-semibold text-[#0B1930]">{doc.name}</td>
-                      <td className="px-4 py-3">{doc.specialization}</td>
-                      <td className="px-4 py-3 font-mono text-xs">{doc.regNo}</td>
-                      <td className="px-4 py-3"><StatusBadge status={doc.status} /></td>
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-bold text-[#0B1930]">Clinic Login Accounts &amp; Role Troubleshooting</h3>
+                  <p className="text-xs text-[#8492A6]">
+                    Fix wrong roles, grant Doctor Admin access, unlock suspended accounts, or reset forgotten passwords.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" icon={RefreshCw} onClick={loadClinicUsers} disabled={usersLoading}>
+                    Refresh
+                  </Button>
+                  <Button variant="primary" size="sm" icon={UserPlus} onClick={() => setAddUserOpen(true)}>
+                    Add Clinic User
+                  </Button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-[12px] border border-[#E7ECF2]">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-[#F7F9FC] border-b border-[#E7ECF2] text-[11px] font-semibold uppercase text-[#8492A6]">
+                      <th className="px-4 py-3">Staff ID</th>
+                      <th className="px-4 py-3">Name &amp; Login Email</th>
+                      <th className="px-4 py-3">Role</th>
+                      <th className="px-4 py-3">Branch</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Support Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#E7ECF2]">
+                    {usersLoading && clinicUsers.length === 0 ? (
+                      <tr><td colSpan={6} className="px-4 py-8 text-center text-xs text-[#8492A6]">Loading clinic accounts…</td></tr>
+                    ) : clinicUsers.length === 0 ? (
+                      <tr><td colSpan={6} className="px-4 py-8 text-center text-xs text-[#8492A6]">No login accounts found yet. Click <strong>Add Clinic User</strong> to create one.</td></tr>
+                    ) : (
+                      clinicUsers.map((u) => (
+                        <tr key={u.id} className="hover:bg-[#F7F9FC]">
+                          <td className="px-4 py-3 font-mono text-xs text-[#142B4A]">{u.staffId || u.id}</td>
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-[#0B1930]">{u.name}</p>
+                            <p className="text-xs text-[#8492A6]">{u.email}</p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="capitalize rounded-full bg-[#EAF6FC] px-2.5 py-0.5 text-xs font-semibold text-[#142B4A]">
+                                {u.role}
+                              </span>
+                              {u.isClinicAdmin && (
+                                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                                  Admin
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#5B6B82]">{u.assignedBranch || 'Main Branch'}</td>
+                          <td className="px-4 py-3"><StatusBadge status={u.status} /></td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {u.status !== 'Active' && (
+                                <Button size="sm" variant="secondary" icon={CheckCircle2} onClick={() => handleQuickActivate(u)}>
+                                  Activate
+                                </Button>
+                              )}
+                              <Button size="sm" variant="outline" icon={Edit3} onClick={() => openEditUser(u)}>
+                                Fix Role
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                icon={KeyRound}
+                                onClick={() => {
+                                  setResetUser(u);
+                                  setTempPassword('');
+                                }}
+                              >
+                                Reset Pwd
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
@@ -293,6 +500,149 @@ export function ClinicProfile() {
           )}
         </div>
       </div>
+
+      {/* Edit Role / Status / Fix User Modal */}
+      <Modal
+        isOpen={Boolean(editUser)}
+        onClose={() => setEditUser(null)}
+        title={`Fix Account — ${editUser?.email || ''}`}
+      >
+        <form onSubmit={handleSaveUserEdit} className="space-y-4">
+          <Input
+            label="Full Name"
+            value={editForm.name}
+            onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
+            required
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Select
+              label="Role"
+              value={editForm.role}
+              onChange={(e) => setEditForm((p) => ({ ...p, role: e.target.value }))}
+              options={[
+                { value: 'doctor', label: 'Doctor' },
+                { value: 'receptionist', label: 'Receptionist' },
+              ]}
+            />
+            <Select
+              label="Account Status"
+              value={editForm.status}
+              onChange={(e) => setEditForm((p) => ({ ...p, status: e.target.value }))}
+              options={[
+                { value: 'Active', label: 'Active' },
+                { value: 'Pending Approval', label: 'Pending Approval' },
+                { value: 'Inactive', label: 'Inactive' },
+                { value: 'Suspended', label: 'Suspended' },
+              ]}
+            />
+          </div>
+          <label className="flex items-center gap-2.5 rounded-xl border border-[#E7ECF2] bg-[#F7F9FC] p-3 text-xs font-semibold text-[#0B1930] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={editForm.isClinicAdmin}
+              onChange={(e) => setEditForm((p) => ({ ...p, isClinicAdmin: e.target.checked }))}
+              className="h-4 w-4 accent-[#0B1930]"
+            />
+            Grant Full Clinic Admin Access (all modules &amp; settings)
+          </label>
+          <Input
+            label="Phone"
+            value={editForm.phone}
+            onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))}
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setEditUser(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Reset Temporary Password Modal */}
+      <Modal
+        isOpen={Boolean(resetUser)}
+        onClose={() => setResetUser(null)}
+        title={`Reset Password — ${resetUser?.name || ''}`}
+      >
+        <form onSubmit={handleResetPassword} className="space-y-4">
+          <p className="text-xs text-[#5B6B82]">
+            Set a temporary password for <strong>{resetUser?.email}</strong>. Share it securely with the clinic doctor/staff.
+          </p>
+          <Input
+            label="New Temporary Password (min 8 chars)"
+            type="text"
+            value={tempPassword}
+            onChange={(e) => setTempPassword(e.target.value)}
+            placeholder="e.g., TempPass@2027"
+            required
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setResetUser(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={saving}>{saving ? 'Resetting…' : 'Set Password'}</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Add Clinic User Modal */}
+      <Modal
+        isOpen={addUserOpen}
+        onClose={() => setAddUserOpen(false)}
+        title={`Add Login User — ${clinic.name}`}
+      >
+        <form onSubmit={handleCreateUser} className="space-y-4">
+          <Input
+            label="Full Name *"
+            value={newUserForm.name}
+            onChange={(e) => setNewUserForm((p) => ({ ...p, name: e.target.value }))}
+            required
+          />
+          <Input
+            label="Email *"
+            type="email"
+            value={newUserForm.email}
+            onChange={(e) => setNewUserForm((p) => ({ ...p, email: e.target.value }))}
+            required
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Select
+              label="Role"
+              value={newUserForm.role}
+              onChange={(e) => setNewUserForm((p) => ({ ...p, role: e.target.value }))}
+              options={[
+                { value: 'doctor', label: 'Doctor' },
+                { value: 'receptionist', label: 'Receptionist' },
+              ]}
+            />
+            <Input
+              label="Phone"
+              value={newUserForm.phone}
+              onChange={(e) => setNewUserForm((p) => ({ ...p, phone: e.target.value }))}
+            />
+          </div>
+          <Input
+            label="Initial Password (min 8 chars) *"
+            type="text"
+            value={newUserForm.password}
+            onChange={(e) => setNewUserForm((p) => ({ ...p, password: e.target.value }))}
+            placeholder="e.g., Welcome@2027"
+            required
+          />
+          {newUserForm.role === 'doctor' && (
+            <label className="flex items-center gap-2.5 rounded-xl border border-[#E7ECF2] bg-[#F7F9FC] p-3 text-xs font-semibold text-[#0B1930] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={newUserForm.isClinicAdmin}
+                onChange={(e) => setNewUserForm((p) => ({ ...p, isClinicAdmin: e.target.checked }))}
+                className="h-4 w-4 accent-[#0B1930]"
+              />
+              Grant Full Clinic Admin Access
+            </label>
+          )}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setAddUserOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={saving}>{saving ? 'Creating…' : 'Create Account'}</Button>
+          </div>
+        </form>
+      </Modal>
     </DashboardLayout>
   );
 }

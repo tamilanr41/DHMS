@@ -128,14 +128,27 @@ export function clonePermissions(perms) {
 
 export function getEffectivePermissions(user, rolePermissions) {
   if (!user) return {};
-  if (user.customPermissions) {
+  const roleKey = String(user.role || '').trim().toLowerCase();
+  if (user.isClinicAdmin || roleKey === 'clinic admin' || roleKey === 'admin' || roleKey === 'owner') {
+    return FULL_ADMIN_PERMISSIONS;
+  }
+  if (user.customPermissions && Object.keys(user.customPermissions).length > 0) {
     return user.customPermissions;
   }
-  return rolePermissions?.[user.role] || DEFAULT_ROLE_PERMISSIONS[user.role] || {};
+  return (
+    rolePermissions?.[user.role] ||
+    rolePermissions?.[roleKey] ||
+    DEFAULT_ROLE_PERMISSIONS[roleKey] ||
+    {}
+  );
 }
 
 export function hasPermission(user, rolePermissions, moduleKey, action = 'view') {
   if (!user || user.status !== 'Active') return false;
+  const roleKey = String(user.role || '').trim().toLowerCase();
+  if (user.isClinicAdmin || roleKey === 'clinic admin' || roleKey === 'admin' || roleKey === 'owner') {
+    return true;
+  }
   const effective = getEffectivePermissions(user, rolePermissions);
   return Boolean(effective?.[moduleKey]?.[action]);
 }

@@ -23,10 +23,11 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import dentalHeroHd from '../../assets/dental-hero-hd.jpg';
+import registerClinicHero from '../../assets/register-clinic-hero.jpg';
 import zhanxOfficialLogo from '../../assets/zhanx-official-logo.png';
 import PHONEPE_QR from '../../assets/phonepe-qr.jpg';
 import { openRazorpayPlanCheckout } from '../../utils/razorpay';
+import { AuthSplitShell } from '../../components/auth/AuthSplitShell';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 const STORAGE_KEY = 'zhanx_pending_clinic_req';
@@ -291,40 +292,35 @@ export function RegisterClinicPage() {
   };
 
   const inputCls =
-    'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0B1930] placeholder:text-slate-400 focus:border-[#0284C7] focus:ring-2 focus:ring-sky-100 focus:outline-none transition';
-  const labelCls = 'block text-xs font-semibold text-[#1E3A5F] mb-1.5';
+    'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-[#0B1930] placeholder:text-slate-400 shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus:border-[#063B7E] focus:ring-2 focus:ring-[#063B7E]/15 focus:outline-none transition';
+  const labelCls = 'block text-xs font-bold text-[#0F2744] mb-1.5';
 
   return (
-    <main className="relative flex min-h-screen overflow-y-auto bg-[#EEF5FC] text-[#0B1930] px-4 py-8 sm:px-8">
-      <img
-        src={dentalHeroHd}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-25"
-        style={{ filter: 'saturate(0.85) hue-rotate(8deg) brightness(1.06)' }}
-      />
-      <div
-        className="pointer-events-none fixed inset-0 bg-gradient-to-br from-[#F4F9FF]/90 via-[#EAF3FC]/85 to-[#DCEBFF]/92"
-        aria-hidden="true"
-      />
-
-      <div className="relative z-10 mx-auto w-full max-w-2xl my-auto">
-        <div className="flex items-center justify-between mb-6">
+    <AuthSplitShell
+      image={registerClinicHero}
+      imageAlt="Modern minimalist dental clinic reception"
+      topPill="New Clinic Onboarding · Cloud Setup"
+      headline="Launch your modern dental clinic"
+      headlineHighlight="in minutes."
+      subtitle="Submit your clinic details once, track approval live right on this page, and activate your multi-branch workspace securely."
+    >
+      <div className="w-full">
+        <div className="flex items-center justify-between mb-5">
           <img
             src={zhanxOfficialLogo}
             alt="ZhanX DentalCare"
-            className="h-12 w-auto object-contain"
+            className="h-11 w-auto object-contain"
           />
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-4 py-2 text-xs font-semibold text-[#063B7E] shadow-xs hover:bg-blue-50 transition"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-[#063B7E] hover:bg-blue-50 transition"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Login
           </Link>
         </div>
 
-        <div className="rounded-[24px] border border-[#D8E6F6] bg-white/95 backdrop-blur-md p-6 sm:p-8 shadow-[0_20px_50px_-15px_rgba(6,59,126,0.14)]">
+        <div className="rounded-[24px] border border-slate-200/90 bg-white p-6 sm:p-7 shadow-[0_18px_45px_-16px_rgba(6,59,126,0.18)]">
           {/* STEP 4: Account Created Successfully */}
           {setupDone ? (
             <div className="py-6 text-center space-y-4">
@@ -1085,6 +1081,6 @@ export function RegisterClinicPage() {
           </div>
         </div>
       )}
-    </main>
+    </AuthSplitShell>
   );
 }

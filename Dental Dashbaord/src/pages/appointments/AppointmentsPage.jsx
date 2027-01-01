@@ -377,6 +377,11 @@ export function AppointmentsPage() {
 
   const [search, setSearch] = useState('');
   const [filterDate, setFilterDate] = useState('');
+  const [periodMode, setPeriodMode] = useState('all'); // 'all' | 'month' | 'year' | 'range'
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [filterDoctor, setFilterDoctor] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [filterBranch, setFilterBranch] = useState('');
@@ -1433,6 +1438,12 @@ export function AppointmentsPage() {
         if (filterCategory === 'Patient' && cat !== 'Patient') return false;
         if (filterCategory === 'Others' && cat !== 'Others') return false;
         if (filterDate && a.date !== filterDate) return false;
+        if (periodMode === 'month' && !String(a.date || '').startsWith(currentMonthPrefix)) return false;
+        if (periodMode === 'year' && !String(a.date || '').startsWith(String(new Date().getFullYear()))) return false;
+        if (periodMode === 'range') {
+          if (fromDate && a.date < fromDate) return false;
+          if (toDate && a.date > toDate) return false;
+        }
         if (filterDoctor && a.doctorId !== filterDoctor) return false;
         if (filterStatus && a.status !== filterStatus) return false;
         if (filterBranch && a.branch !== filterBranch) return false;
@@ -1459,6 +1470,9 @@ export function AppointmentsPage() {
     search,
     globalSearch,
     filterDate,
+    periodMode,
+    fromDate,
+    toDate,
     filterDoctor,
     filterStatus,
     filterBranch,
@@ -1541,6 +1555,10 @@ export function AppointmentsPage() {
   const clearFilters = () => {
     setSearch('');
     setFilterDate('');
+    setPeriodMode('all');
+    setFromDate('');
+    setToDate('');
+    setPage(1);
     setFilterDoctor('');
     setFilterStatus('');
     setFilterBranch('');
@@ -2804,12 +2822,50 @@ export function AppointmentsPage() {
           placeholder="Search patient, ID, doctor..."
           className="min-w-[220px] flex-1"
         />
-        <Input
-          type="date"
-          value={filterDate}
-          onChange={(e) => setFilterDate(e.target.value)}
-          className="w-40"
-        />
+        <Select
+          value={periodMode}
+          onChange={(e) => {
+            setPeriodMode(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="all">All Time</option>
+          <option value="month">This Month</option>
+          <option value="year">This Year</option>
+          <option value="range">Custom Date Range</option>
+        </Select>
+        {periodMode === 'range' ? (
+          <>
+            <Input
+              type="date"
+              value={fromDate}
+              onChange={(e) => {
+                setFromDate(e.target.value);
+                setPage(1);
+              }}
+              className="w-36"
+            />
+            <Input
+              type="date"
+              value={toDate}
+              onChange={(e) => {
+                setToDate(e.target.value);
+                setPage(1);
+              }}
+              className="w-36"
+            />
+          </>
+        ) : (
+          <Input
+            type="date"
+            value={filterDate}
+            onChange={(e) => {
+              setFilterDate(e.target.value);
+              setPage(1);
+            }}
+            className="w-40"
+          />
+        )}
         <Select value={filterDoctor} onChange={(e) => setFilterDoctor(e.target.value)}>
           <option value="">All Doctors</option>
           {doctors.map((d) => (
@@ -2863,7 +2919,15 @@ export function AppointmentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-blue-50 text-sm">
-                {filtered.map((apt) => {
+                {(() => {
+                  const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(filtered.length / Number(pageSize)));
+                  const safePage = Math.min(page, totalPages);
+                  const visibleRows =
+                    pageSize === 'all'
+                      ? filtered
+                      : filtered.slice((safePage - 1) * Number(pageSize), safePage * Number(pageSize));
+                  return visibleRows;
+                })().map((apt) => {
                   const pName = resolveRowPatientName(apt);
                   const matchedPatient = (patients || []).find((p) => p.id === apt.patientId);
                   const patientAge = apt.age ?? matchedPatient?.age ?? '';
@@ -2972,6 +3036,55 @@ export function AppointmentsPage() {
                 })}
               </tbody>
             </table>
+          </div>
+          {/* Pagination Bar (Default 10 per page) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7ECF2] bg-[#FAFBFD] px-5 py-3 text-xs text-[#5B6B82]">
+            <div className="flex items-center gap-2">
+              <span>Rows per page:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(e.target.value === 'all' ? 'all' : Number(e.target.value));
+                  setPage(1);
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-[#0B1930]"
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value="all">All</option>
+              </select>
+              <span className="ml-2 font-medium text-[#0B1930]">
+                {filtered.length} total appointment{filtered.length === 1 ? '' : 's'}
+              </span>
+            </div>
+            {pageSize !== 'all' && (() => {
+              const totalPages = Math.max(1, Math.ceil(filtered.length / Number(pageSize)));
+              const safePage = Math.min(page, totalPages);
+              return (
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="xs"
+                    variant="secondary"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    Prev
+                  </Button>
+                  <span className="font-semibold text-[#0B1930]">
+                    Page {safePage} / {totalPages}
+                  </span>
+                  <Button
+                    size="xs"
+                    variant="secondary"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  >
+                    Next
+                  </Button>
+                </div>
+              );
+            })()}
           </div>
           {filtered.length === 0 && (
             <div className="p-8">

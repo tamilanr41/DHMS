@@ -51,6 +51,10 @@ export function DoctorsPage() {
   const [tab, setTab] = useState('staff');
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [branchFilter, setBranchFilter] = useState('');
+  const [approvalSearch, setApprovalSearch] = useState('');
+  const [approvalStatusFilter, setApprovalStatusFilter] = useState('');
+  const [approvalRoleFilter, setApprovalRoleFilter] = useState('');
   const [viewUser, setViewUser] = useState(null);
   const [editUser, setEditUser] = useState(null);
   const [editForm, setEditForm] = useState({});
@@ -157,10 +161,21 @@ export function DoctorsPage() {
     const q = search.trim().toLowerCase();
     return staff.filter((s) => {
       if (roleFilter && s.role !== roleFilter) return false;
+      if (branchFilter && s.assignedBranch !== branchFilter) return false;
       if (q && !`${s.name} ${s.staffId} ${s.email} ${s.phone} ${s.assignedBranch}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [staff, search, roleFilter]);
+  }, [staff, search, roleFilter, branchFilter]);
+
+  const filteredApprovals = useMemo(() => {
+    const q = approvalSearch.trim().toLowerCase();
+    return registrationRequests.filter((r) => {
+      if (approvalStatusFilter && r.status !== approvalStatusFilter) return false;
+      if (approvalRoleFilter && r.role !== approvalRoleFilter) return false;
+      if (q && !`${r.id} ${r.name} ${r.email} ${r.phone} ${r.assignedBranch || ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [registrationRequests, approvalSearch, approvalStatusFilter, approvalRoleFilter]);
 
   const openEdit = (u) => {
     setEditUser(u);
@@ -231,6 +246,12 @@ export function DoctorsPage() {
               <option value="">All Roles</option>
               <option value="doctor">Doctors</option>
               <option value="receptionist">Receptionists</option>
+            </Select>
+            <Select containerClassName="w-[200px]" value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}>
+              <option value="">All Branches</option>
+              {safeBranches.map((b) => (
+                <option key={b.id || b.name} value={b.name}>{b.name}</option>
+              ))}
             </Select>
           </div>
 
@@ -319,12 +340,27 @@ export function DoctorsPage() {
       {tab === 'approvals' && (
         
         <div className="card-surface overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[#E7ECF2] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7ECF2] px-5 py-4">
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-[#F2B84B]" />
               <h3 className="text-[15px] font-semibold text-[#0B1930]">Staff Registration Approval Queue</h3>
             </div>
             <Badge variant="warning" dot>{pendingCount} awaiting review</Badge>
+          </div>
+          <div className="flex flex-wrap gap-3 border-b border-[#E7ECF2] bg-[#FAFBFD] px-5 py-3">
+            <SearchBar value={approvalSearch} onChange={setApprovalSearch} placeholder="Search applicant, ID, email..." className="flex-1 min-w-[220px]" />
+            <Select containerClassName="w-[180px]" value={approvalRoleFilter} onChange={(e) => setApprovalRoleFilter(e.target.value)}>
+              <option value="">All Roles</option>
+              <option value="doctor">Doctor</option>
+              <option value="receptionist">Receptionist</option>
+              <option value="owner">Branch Owner</option>
+            </Select>
+            <Select containerClassName="w-[190px]" value={approvalStatusFilter} onChange={(e) => setApprovalStatusFilter(e.target.value)}>
+              <option value="">All Statuses</option>
+              <option value="Pending Approval">Pending Approval</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+            </Select>
           </div>
 
           <div className="overflow-x-auto">
@@ -342,7 +378,7 @@ export function DoctorsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F5F9]">
-                {registrationRequests.map((r) => (
+                {filteredApprovals.map((r) => (
                   <tr key={r.id} className="hover:bg-[#F7F9FC]">
                     <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#142B4A]">{r.id}</td>
                     <td className="px-5 py-3.5 font-semibold text-[#0B1930]">{r.name}</td>

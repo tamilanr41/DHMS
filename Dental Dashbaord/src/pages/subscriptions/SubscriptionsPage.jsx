@@ -374,6 +374,7 @@ export function SubscriptionsPage() {
 
   const [plans, setPlans] = useState(FALLBACK_DB_PLANS);
   const [plansLoading, setPlansLoading] = useState(true);
+  const [billingToggle, setBillingToggle] = useState('monthly'); // 'monthly' | 'yearly'
   const [payingPlanId, setPayingPlanId] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [checkoutMode, setCheckoutMode] = useState('qr'); // 'qr' | 'razorpay'
@@ -624,106 +625,165 @@ export function SubscriptionsPage() {
         </div>
       </div>
 
-      {/* Pricing Cards */}
+      {/* Pricing Cards — Clean 2-Card Layout (Free Trial + Paid Plan with Monthly/Yearly Toggle) */}
       <div>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-lg font-bold text-[#0B1930]">Choose Your Plan</h3>
             <p className="text-xs text-[#64748B]">
-              All paid plans include instant activation, multi-branch isolation, and GST invoice download.
+              Start free, or switch between Monthly &amp; Yearly billing anytime.
             </p>
           </div>
           <Badge variant="info">PhonePe UPI QR · Razorpay Test Ready</Badge>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {plans.map((plan) => {
-            const isCurrent = plan.id === subscription.currentPlanId;
-            const isTrial = plan.id === 'PLAN-TRIAL' || plan.price <= 0;
-            const isPaying = payingPlanId === plan.id;
-            return (
-              <div
-                key={plan.id}
-                className={`relative flex flex-col justify-between gap-5 rounded-[20px] border bg-white p-6 transition ${
-                  plan.popular
-                    ? 'border-2 border-[#0B5CC8] shadow-[0_12px_30px_rgba(11,92,200,0.12)]'
-                    : 'border-[#E2E8F0] hover:border-slate-300'
-                }`}
-              >
-                {plan.popular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#0B5CC8] px-3.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                    Recommended
-                  </div>
-                )}
+        {(() => {
+          const trialPlan = plans.find((p) => p.id === 'PLAN-TRIAL' || p.price <= 0) || FALLBACK_DB_PLANS[0];
+          const monthlyPlan = plans.find((p) => p.id === 'PLAN-MONTHLY') || FALLBACK_DB_PLANS[1];
+          const yearlyPlan = plans.find((p) => p.id === 'PLAN-YEARLY') || FALLBACK_DB_PLANS[3];
+          const activePaidPlan = billingToggle === 'yearly' ? yearlyPlan : monthlyPlan;
+          const isTrialCurrent = trialPlan.id === subscription.currentPlanId;
+          const isPaidCurrent = activePaidPlan.id === subscription.currentPlanId;
+          const isPaying = payingPlanId === activePaidPlan.id;
+          const yearlySavings = Math.max(0, Number(monthlyPlan.price) * 12 - Number(yearlyPlan.price));
 
+          return (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              {/* Card 1: Free Trial */}
+              <div className="flex flex-col justify-between gap-6 rounded-[22px] border border-[#E2E8F0] bg-white p-7">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <Badge variant={plan.popular ? 'navy' : isTrial ? 'neutral' : 'info'}>
-                      {plan.badge}
-                    </Badge>
-                    {isCurrent && (
+                    <Badge variant="neutral">Starter Trial</Badge>
+                    {isTrialCurrent && (
                       <Badge variant="success" dot>
-                        Active
+                        Active Plan
                       </Badge>
                     )}
                   </div>
-                  <h4 className="mt-4 text-xl font-extrabold text-[#0B1930]">{plan.name}</h4>
-                  <p className="text-xs text-[#8492A6]">{plan.duration} billing cycle</p>
-                  <p className="mt-4 text-[32px] font-extrabold tracking-tight text-[#0B1930]">
-                    {isTrial ? 'Free' : formatCurrency(plan.price)}
-                    <span className="text-xs font-medium text-[#8492A6]">
-                      {isTrial ? ' / trial' : ` / ${plan.duration.toLowerCase()}`}
+                  <h4 className="mt-4 text-2xl font-extrabold text-[#0B1930]">{trialPlan.name}</h4>
+                  <p className="text-xs text-[#8492A6]">Explore ZhanX DentalCare risk-free</p>
+                  <p className="mt-5 text-[40px] font-extrabold tracking-tight text-[#0B1930]">
+                    Free
+                    <span className="text-sm font-medium text-[#8492A6]"> / 14 days</span>
+                  </p>
+                  <ul className="mt-6 space-y-3 text-sm text-[#475569]">
+                    {trialPlan.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2.5">
+                        <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                          <Check className="h-3 w-3 stroke-[3]" />
+                        </span>
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <Button variant="secondary" disabled className="w-full">
+                  {isTrialCurrent ? 'Current Free Trial' : '14-Day Free Trial'}
+                </Button>
+              </div>
+
+              {/* Card 2: Paid Plan with Monthly / Yearly Switch */}
+              <div className="relative flex flex-col justify-between gap-6 rounded-[22px] border-2 border-[#063B7E] bg-white p-7 shadow-[0_14px_34px_rgba(6,59,126,0.12)]">
+                <div className="absolute -top-3.5 right-6 rounded-full bg-[#063B7E] px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                  Recommended
+                </div>
+
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="inline-flex items-center rounded-full border border-[#DCE6F3] bg-[#F4F8FD] p-1">
+                      <button
+                        type="button"
+                        onClick={() => setBillingToggle('monthly')}
+                        className={`rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
+                          billingToggle === 'monthly'
+                            ? 'bg-[#063B7E] text-white'
+                            : 'text-[#475569] hover:text-[#0B1930]'
+                        }`}
+                      >
+                        Monthly
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBillingToggle('yearly')}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
+                          billingToggle === 'yearly'
+                            ? 'bg-[#063B7E] text-white'
+                            : 'text-[#475569] hover:text-[#0B1930]'
+                        }`}
+                      >
+                        Yearly
+                        {yearlySavings > 0 && (
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                              billingToggle === 'yearly'
+                                ? 'bg-emerald-400 text-[#063B7E]'
+                                : 'bg-emerald-100 text-emerald-700'
+                            }`}
+                          >
+                            Save {formatCurrency(yearlySavings)}
+                          </span>
+                        )}
+                      </button>
+                    </div>
+                    {isPaidCurrent && (
+                      <Badge variant="success" dot>
+                        Active Plan
+                      </Badge>
+                    )}
+                  </div>
+
+                  <h4 className="mt-4 text-2xl font-extrabold text-[#0B1930]">{activePaidPlan.name}</h4>
+                  <p className="text-xs text-[#8492A6]">
+                    {billingToggle === 'yearly' ? 'Billed annually · Best value' : 'Billed monthly · Flexible cancel anytime'}
+                  </p>
+                  <p className="mt-5 text-[40px] font-extrabold tracking-tight text-[#0B1930]">
+                    {formatCurrency(activePaidPlan.price)}
+                    <span className="text-sm font-medium text-[#8492A6]">
+                      {billingToggle === 'yearly' ? ' / year' : ' / month'}
                     </span>
                   </p>
-                  <ul className="mt-5 space-y-2.5 text-sm text-[#475569]">
-                    {plan.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2">
-                        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                  <ul className="mt-6 space-y-3 text-sm text-[#475569]">
+                    {activePaidPlan.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2.5">
+                        <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                          <Check className="h-3 w-3 stroke-[3]" />
                         </span>
-                        <span className="leading-snug">{f}</span>
+                        <span>{f}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                {isTrial ? (
-                  <Button variant="secondary" disabled className="w-full">
-                    {isCurrent ? 'Current Free Trial' : '14-Day Free Trial'}
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <Button
+                    variant="primary"
+                    className="w-full"
+                    disabled={Boolean(payingPlanId) || plansLoading}
+                    onClick={() => openUpiModal(activePaidPlan)}
+                  >
+                    <QrCode className="h-4 w-4" /> Pay via UPI QR
                   </Button>
-                ) : (
-                  <div className="space-y-2">
-                    <Button
-                      variant="primary"
-                      className="w-full"
-                      disabled={Boolean(payingPlanId) || plansLoading}
-                      onClick={() => openUpiModal(plan)}
-                    >
-                      <QrCode className="h-4 w-4" /> Pay via UPI QR
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="w-full"
-                      disabled={Boolean(payingPlanId) || plansLoading}
-                      onClick={() => handleRazorpayPopup(plan)}
-                    >
-                      {isPaying ? (
-                        <>
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Opening Razorpay...
-                        </>
-                      ) : (
-                        <>
-                          <CreditCard className="h-3.5 w-3.5" /> Pay Online (Razorpay)
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                )}
+                  <Button
+                    variant="secondary"
+                    className="w-full"
+                    disabled={Boolean(payingPlanId) || plansLoading}
+                    onClick={() => handleRazorpayPopup(activePaidPlan)}
+                  >
+                    {isPaying ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" /> Opening Razorpay...
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard className="h-4 w-4" /> Pay Online (Razorpay)
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
-            );
-          })}
-        </div>
+            </div>
+          );
+        })()}
 
         <p className="mt-3 text-center text-xs text-[#64748B]">
           By proceeding with a subscription payment, you agree to our{' '}

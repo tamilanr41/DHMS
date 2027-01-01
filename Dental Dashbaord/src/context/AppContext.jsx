@@ -140,34 +140,34 @@ export function AppProvider({ children }) {
       const res = await clinicApi.bootstrap();
       const d = res?.data;
       if (!d) return;
-      if (Array.isArray(d.clinics) && d.clinics.length) setClinics(d.clinics);
-      if (Array.isArray(d.staff) && d.staff.length) setStaff(d.staff);
+      if (Array.isArray(d.clinics)) setClinics(d.clinics);
+      if (Array.isArray(d.staff)) setStaff(d.staff);
       if (Array.isArray(d.registrationRequests)) setRegistrationRequests(d.registrationRequests);
       if (d.rolePermissions && Object.keys(d.rolePermissions).length) setRolePermissions(d.rolePermissions);
-      if (Array.isArray(d.patients)) setPatients(sanitizePatientsList(d.patients));
-      if (Array.isArray(d.appointments)) setAppointments(sanitizeAppointmentsList(d.appointments));
-      if (Array.isArray(d.dentalRecords)) setDentalRecords(d.dentalRecords);
-      if (Array.isArray(d.prescriptions)) setPrescriptions(d.prescriptions);
-      if (Array.isArray(d.invoices)) setInvoices(d.invoices);
-      if (Array.isArray(d.inventory)) setInventory(d.inventory);
+      setPatients(Array.isArray(d.patients) ? sanitizePatientsList(d.patients) : []);
+      setAppointments(Array.isArray(d.appointments) ? sanitizeAppointmentsList(d.appointments) : []);
+      setDentalRecords(Array.isArray(d.dentalRecords) ? d.dentalRecords : []);
+      setPrescriptions(Array.isArray(d.prescriptions) ? d.prescriptions : []);
+      setInvoices(Array.isArray(d.invoices) ? d.invoices : []);
+      setInventory(Array.isArray(d.inventory) ? d.inventory : []);
       if (d.subscription) {
         const s = d.subscription;
-        setSubscription((prev) => ({
-          ...prev,
+        setSubscription({
+          ...INITIAL_SUBSCRIPTION,
           ...s,
-          currentPlanId: s.currentPlanId || s.planId || prev.currentPlanId,
-          currentPlanName: s.currentPlanName || s.planName || prev.currentPlanName,
-          paidAmount: Number(s.paidAmount ?? s.billingAmount ?? prev.paidAmount ?? 0),
-          startDate: s.startDate || prev.startDate,
-          expiryDate: s.expiryDate || s.endDate || prev.expiryDate,
-          nextRenewalDate: s.nextRenewalDate || s.expiryDate || s.endDate || prev.nextRenewalDate,
-          paymentRequests: Array.isArray(s.paymentRequests) && s.paymentRequests.length > 0
-            ? s.paymentRequests
-            : prev.paymentRequests || [],
-        }));
+          currentPlanId: s.currentPlanId || s.planId || 'PLAN-TRIAL',
+          currentPlanName: s.currentPlanName || s.planName || 'Free Trial',
+          paidAmount: Number(s.paidAmount ?? s.billingAmount ?? 0),
+          startDate: s.startDate || '',
+          expiryDate: s.expiryDate || s.endDate || '',
+          nextRenewalDate: s.nextRenewalDate || s.expiryDate || s.endDate || '',
+          paymentRequests: Array.isArray(s.paymentRequests) ? s.paymentRequests : [],
+        });
+      } else {
+        setSubscription({ ...INITIAL_SUBSCRIPTION, paymentRequests: [] });
       }
-      if (Array.isArray(d.notifications)) setNotifications(d.notifications);
-      if (Array.isArray(d.auditLogs)) setAuditLogs(d.auditLogs);
+      setNotifications(Array.isArray(d.notifications) ? d.notifications : []);
+      setAuditLogs(Array.isArray(d.auditLogs) ? d.auditLogs : []);
       if (d.announcement) setAnnouncement(d.announcement);
     } catch {
       // Backend unreachable; keep current state
@@ -313,10 +313,13 @@ export function AppProvider({ children }) {
     [availableBranches, currentUser]
   );
 
-  // Strict zero-data-loss branch matcher:
-  // Legacy records without a branchId/branch safely belong to primaryBranch (BR-01) so nothing disappears.
+  // Strict zero-data-loss multi-tenant + branch matcher:
+  // ALWAYS isolate by clinicId first, then by active branchId/branch.
   const matchesActiveBranch = useCallback(
     (record) => {
+      if (record?.clinicId && currentClinic?.id && record.clinicId !== currentClinic.id) {
+        return false;
+      }
       if (activeBranch?.id === 'ALL' && currentUser?.isClinicAdmin) return true;
       const targetId = activeBranch?.id || primaryBranch.id;
       const targetName = String(activeBranch?.name || primaryBranch.name || '').trim().toLowerCase();
@@ -332,7 +335,7 @@ export function AppProvider({ children }) {
       }
       return false;
     },
-    [activeBranch, primaryBranch, currentUser]
+    [activeBranch, primaryBranch, currentUser, currentClinic?.id]
   );
 
   const branchPatients = useMemo(() => patients.filter(matchesActiveBranch), [patients, matchesActiveBranch]);
@@ -463,17 +466,38 @@ export function AppProvider({ children }) {
     [currentUser]
   );
 
+  // Wipe all cached clinic domain records to guarantee zero cross-clinic data leakage
+  const clearAllClinicData = useCallback(() => {
+    setClinics([]);
+    setStaff([]);
+    setRegistrationRequests([]);
+    setPatients([]);
+    setAppointments([]);
+    setDentalRecords([]);
+    setPrescriptions([]);
+    setInvoices([]);
+    setInventory([]);
+    setNotifications([]);
+    setAuditLogs([]);
+    setSubscription({ ...INITIAL_SUBSCRIPTION, paymentRequests: [] });
+    setActiveBranchId('BR-01');
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('dentaflow_active_branch_v1');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   // Auth (PostgreSQL-backed bcrypt + JWT)
   const login = useCallback(
     async (email, password) => {
       try {
         const res = await authService.login(email.trim().toLowerCase(), password);
         if (res?.accessToken && res?.user) {
+          clearAllClinicData();
           setClinicTokens(res);
-          setStaff((prev) => {
-            const exists = prev.some((s) => s.id === res.user.id);
-            return exists ? prev.map((s) => (s.id === res.user.id ? { ...s, ...res.user } : s)) : [...prev, res.user];
-          });
+          setStaff([res.user]);
           setCurrentUserId(res.user.id);
           await hydrateFromBackend();
           pushToast(`Welcome back, ${res.user.name}!`, 'success');
@@ -487,15 +511,16 @@ export function AppProvider({ children }) {
         };
       }
     },
-    [hydrateFromBackend, pushToast]
+    [clearAllClinicData, hydrateFromBackend, pushToast]
   );
 
   const logout = useCallback(() => {
     authService.logout();
+    clearAllClinicData();
     setCurrentUserId(null);
     setGlobalSearch('');
     pushToast('You have been signed out safely.', 'info');
-  }, [pushToast]);
+  }, [clearAllClinicData, pushToast]);
 
   const submitRegistration = useCallback(
     (formData) => {

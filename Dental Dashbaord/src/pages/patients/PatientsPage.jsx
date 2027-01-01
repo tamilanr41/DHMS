@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Eye, Edit3, Trash2, Users, ArrowUpDown } from 'lucide-react';
+import { Plus, Eye, Edit3, Trash2, Users, ArrowUpDown, MessageCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
   PageHeader,
@@ -331,6 +331,22 @@ export function PatientsPage() {
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center justify-end gap-1">
+                        {(() => {
+                          const rawDigits = String(p.phone || p.contact || '').replace(/\D/g, '');
+                          const waDigits = rawDigits.length === 10 ? `91${rawDigits}` : rawDigits;
+                          if (waDigits.length < 10) return null;
+                          return (
+                            <a
+                              href={`https://wa.me/${waDigits}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Send WhatsApp Message"
+                              className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50"
+                            >
+                              <MessageCircle className="h-4 w-4" />
+                            </a>
+                          );
+                        })()}
                         <button
                           type="button"
                           onClick={() => navigate(`/patients/${p.id}`)}

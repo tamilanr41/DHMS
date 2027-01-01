@@ -306,35 +306,42 @@ router.post('/clinic-request/:id/setup', requestLimiter, async (req, res, next) 
       }
 
       const userId = generateId('USR');
+      const staffId = generateId('STF');
       const passwordHash = await hashPassword(password);
       const isClinicAdmin = role === 'Clinic Admin';
-      const userData = {
-        id: userId,
-        clinicId,
-        name: fullName,
-        email: emailLower,
-        role,
-        isClinicAdmin,
-        phone: d.phone || d.contact || '',
-        specialty: d.doctorInfo?.specialization || 'General Dentistry',
-        branch: 'Main Branch',
-        status: 'Active',
-        createdFromRequest: row.id,
-      };
+      const nameParts = fullName.trim().split(/\s+/);
+      const firstName = nameParts[0] || fullName;
+      const lastName = nameParts.slice(1).join(' ');
+      const specialty = d.doctorInfo?.specialization || 'General Dentistry';
+      const assignedBranch = 'Main Branch';
 
       await client.query(
-        `INSERT INTO users (id, clinic_id, name, email, password_hash, role, is_clinic_admin, status, specialty, data)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,'Active',$8,$9)`,
+        `INSERT INTO users (
+           id, staff_id, clinic_id, first_name, last_name, name, role, is_clinic_admin,
+           email, password_hash, phone, qualification, doctor_type, specialty,
+           assigned_branch, branch_location, authorized_branches, gender, status, avatar_color
+         )
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'Active',$19)`,
         [
           userId,
+          staffId,
           clinicId,
+          firstName,
+          lastName,
           fullName,
-          emailLower,
-          passwordHash,
           role,
           isClinicAdmin,
-          userData.specialty,
-          userData,
+          emailLower,
+          passwordHash,
+          d.phone || d.contact || '',
+          d.doctorInfo?.regNumber || '',
+          isClinicAdmin || role === 'Doctor' ? 'Consulting Doctor' : '',
+          specialty,
+          assignedBranch,
+          d.city || '',
+          JSON.stringify([assignedBranch]),
+          '',
+          '#063B7E',
         ]
       );
 

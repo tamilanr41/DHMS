@@ -54,7 +54,7 @@ const NAV_GROUPS = [
   {
     label: 'CLINIC OPS',
     items: [
-      { to: '/doctors', label: 'Doctors', icon: Stethoscope, module: 'doctors', badgeKey: 'doctors' },
+      { to: '/doctors', label: 'Users & Branches', icon: Users, module: 'doctors', badgeKey: 'doctors' },
       { to: '/inventory', label: 'Inventory', icon: Package, module: 'inventory' },
       { to: '/roles-permissions', label: 'Roles & Permissions', icon: ShieldCheck, module: 'roles' },
     ],

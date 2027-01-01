@@ -115,10 +115,15 @@ function mapTransaction(row, clinicNameMap = {}) {
     status: row.status || 'Successful',
     date: row.date || d.paymentDate || '',
     paymentDate: row.date || d.paymentDate || '',
+    paidAt: d.paidAt || row.created_at || row.date || '',
     paymentMethod: d.paymentMethod || 'UPI',
+    upiRef: d.upiRef || d.razorpayPaymentId || d.referenceId || '',
     planId: d.planId || '',
     planName: d.planName || 'Subscription',
     invoiceNo: d.invoiceNo || `INV-${row.id}`,
+    invoiceSent: Boolean(d.invoiceSent),
+    payerName: d.payerName || '',
+    payerEmail: d.payerEmail || '',
     gstAmount: Number(d.gstAmount || 0),
   };
 }
@@ -444,23 +449,50 @@ router.post('/requests/:id/approve', requireAdminPermission('clinics.approve'), 
         ]
       );
 
+      const chosenPlanId = d.requestedPlanId || 'PLAN-TRIAL';
+      const hasPaidOnboarding = Boolean(d.paymentInfo && Number(d.paymentInfo.amount || 0) > 0);
+      const planRes = await client.query('SELECT * FROM saas_plans WHERE id = $1', [chosenPlanId]);
+      const chosenPlan = planRes.rows[0];
+      const finalPlanId = chosenPlan?.id || 'PLAN-TRIAL';
+      const finalPlanName = chosenPlan?.name || (hasPaidOnboarding ? d.paymentInfo.planName || chosenPlanId : 'Free Trial');
+      const finalStatus = hasPaidOnboarding && finalPlanId !== 'PLAN-TRIAL' ? 'Active' : 'Free Trial';
+      const finalAmount = hasPaidOnboarding ? Number(d.paymentInfo.amount || chosenPlan?.price || 0) : 0;
+
       const subId = generateId('SUB');
       const subData = {
         id: subId,
         clinicId,
         clinicName: reqRow.clinic_name,
-        planId: 'PLAN-TRIAL',
-        planName: 'Free Trial',
-        billingAmount: 0,
+        planId: finalPlanId,
+        planName: finalPlanName,
+        billingAmount: finalAmount,
         startDate,
         expiryDate,
-        paymentStatus: 'Free',
-        status: 'Free Trial',
+        paymentStatus: hasPaidOnboarding ? 'Paid' : 'Free',
+        paymentMethod: d.paymentInfo?.method || '',
+        upiRef: d.paymentInfo?.referenceId || '',
+        status: finalStatus,
       };
       await client.query(
         `INSERT INTO saas_subscriptions (id, clinic_id, plan_id, status, start_date, end_date, data)
-         VALUES ($1,$2,'PLAN-TRIAL','Free Trial',$3,$4,$5)`,
-        [subId, clinicId, startDate, expiryDate, subData]
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [subId, clinicId, finalPlanId, finalStatus, startDate, expiryDate, subData]
+      );
+
+      // Update clinic plan & status to match chosen paid plan
+      await client.query(
+        'UPDATE clinics SET plan_id=$1, status=$2, updated_at=NOW() WHERE id=$3',
+        [finalPlanId, finalStatus, clinicId]
+      );
+
+      // Link any onboarding saas_transactions row(s) to the newly assigned clinic_id
+      await client.query(
+        `UPDATE saas_transactions
+         SET clinic_id = $1,
+             data = jsonb_set(COALESCE(data, '{}'::jsonb), '{clinicId}', to_jsonb($1::text))
+         WHERE clinic_id IS NULL
+           AND (data->>'requestId' = $2 OR LOWER(COALESCE(data->>'payerEmail', '')) = LOWER($3))`,
+        [clinicId, reqRow.id, d.email || '']
       );
 
       const updatedReqData = {

@@ -417,8 +417,8 @@ export function SubscriptionsPage() {
     setActiveReceipt(null);
   };
 
-  // Easy dummy payment success: enter UPI ID / number -> immediately activates plan & shows invoice
-  const handleDummyUpiSubmit = (e) => {
+  // Save PhonePe UPI QR payment directly to PostgreSQL (so Super Admin sees plan, amount, ref, timestamp & invoice!)
+  const handleDummyUpiSubmit = async (e) => {
     e.preventDefault();
     const trimmed = upiNumber.trim();
     if (!trimmed || trimmed.length < 3) {
@@ -428,21 +428,27 @@ export function SubscriptionsPage() {
     setUpiError('');
     setActivating(true);
 
-    setTimeout(() => {
-      const today = new Date().toISOString().split('T')[0];
+    try {
+      const apiRes = await apiRequest('/payments/upi-record', {
+        method: 'POST',
+        auth: true,
+        body: {
+          planId: selectedPlan.id,
+          upiRef: trimmed,
+        },
+      });
+      const sub = apiRes?.data?.subscription;
+      const txn = apiRes?.data?.transaction;
+      const today = txn?.paymentDate || new Date().toISOString().split('T')[0];
       const months = getDurationMonths(selectedPlan);
-      const expiry = addMonthsISO(months || 1);
-      const seq = Math.floor(1000 + Math.random() * 8999);
-      const invoiceId = `INV-${new Date().getFullYear()}-${seq}`;
-      const reqId = `SUB-${seq}`;
-      const refId =
-        checkoutMode === 'razorpay'
-          ? `pay_TEST${seq}${Math.floor(1000 + Math.random() * 8999)}`
-          : trimmed;
+      const expiry = sub?.expiryDate || addMonthsISO(months || 1);
+      const invoiceId = txn?.invoiceNo || txn?.id || `INV-${new Date().getFullYear()}-1001`;
+      const refId = txn?.upiRef || trimmed;
+
       const receipt = buildReceiptFromAmount({
         invoiceId,
-        planName: selectedPlan.name,
-        totalAmount: selectedPlan.price,
+        planName: sub?.planName || selectedPlan.name,
+        totalAmount: Number(txn?.amount ?? selectedPlan.price),
         upiRef: refId,
         date: today,
         features: selectedPlan.features,
@@ -450,18 +456,18 @@ export function SubscriptionsPage() {
 
       setSubscription((prev) => ({
         ...prev,
-        currentPlanId: selectedPlan.id,
-        currentPlanName: selectedPlan.name,
-        status: 'Active',
-        paidAmount: Number(selectedPlan.price),
-        startDate: today,
+        currentPlanId: sub?.planId || selectedPlan.id,
+        currentPlanName: sub?.planName || selectedPlan.name,
+        status: sub?.status || 'Active',
+        paidAmount: Number(txn?.amount ?? selectedPlan.price),
+        startDate: sub?.startDate || today,
         expiryDate: expiry,
         nextRenewalDate: expiry,
         paymentRequests: [
           {
-            id: reqId,
-            planName: selectedPlan.name,
-            amount: Number(selectedPlan.price),
+            id: txn?.id || invoiceId,
+            planName: sub?.planName || selectedPlan.name,
+            amount: Number(txn?.amount ?? selectedPlan.price),
             upiRef: refId,
             date: today,
             status: 'Verified',
@@ -472,13 +478,14 @@ export function SubscriptionsPage() {
         ],
       }));
 
-      setActivating(false);
       setActiveReceipt(receipt);
-      pushToast?.(
-        `${checkoutMode === 'razorpay' ? 'Razorpay' : 'UPI'} payment successful! ${selectedPlan.name} activated (${invoiceId}).`,
-        'success'
-      );
-    }, 600);
+      const emailNote = apiRes?.data?.emailSent ? ' Invoice emailed.' : '';
+      pushToast?.(`Payment recorded! ${selectedPlan.name} activated (${invoiceId}).${emailNote}`, 'success');
+    } catch (err) {
+      setUpiError(err?.message || 'Could not save payment to server. Please try again.');
+    } finally {
+      setActivating(false);
+    }
   };
 
   // Real Razorpay Test Popup flow (kept optional for live Razorpay verification)

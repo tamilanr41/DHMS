@@ -188,6 +188,7 @@ router.post('/razorpay/verify', paymentLimiter, requireClinicAuth, async (req, r
       // Record SaaS transaction
       const txnId = generateId('TXN');
       const invoiceNo = `INV-${new Date().getFullYear()}-${txnId.replace('TXN-', '')}`;
+      const paidAt = new Date().toISOString();
       const txData = {
         id: txnId,
         clinicId: req.clinicId,
@@ -195,14 +196,19 @@ router.post('/razorpay/verify', paymentLimiter, requireClinicAuth, async (req, r
         planId: plan.id,
         planName: plan.name,
         paymentDate: startDate,
+        paidAt,
         paymentMethod: 'Razorpay',
         amount,
         status: 'Successful',
         invoiceNo,
+        invoiceSent: false,
         gstAmount,
+        payerName: req.user.name || '',
+        payerEmail: req.user.email || '',
         razorpayOrderId: razorpay_order_id,
         razorpayPaymentId: razorpay_payment_id,
-        notes: `Online payment via Razorpay (${razorpay_payment_id})`,
+        upiRef: razorpay_payment_id,
+        notes: `Online payment via Razorpay (${razorpay_payment_id}) by ${req.user.name || req.user.email}`,
       };
       await client.query(
         "INSERT INTO saas_transactions (id, clinic_id, amount, status, date, data) VALUES ($1,$2,$3,'Successful',$4,$5)",
@@ -221,7 +227,7 @@ router.post('/razorpay/verify', paymentLimiter, requireClinicAuth, async (req, r
       action: `Paid ${result.transaction.planName} (₹${result.transaction.amount}) via Razorpay (${razorpay_payment_id})`,
     });
 
-    // Send confirmation receipt email via Resend (non-blocking)
+    // Send confirmation receipt email via Resend & update invoiceSent flag
     const recipient = result.clinicEmail || req.user.email;
     const receiptEmail = buildPaymentReceiptEmail({
       clinicName: result.clinicName,
@@ -232,12 +238,29 @@ router.post('/razorpay/verify', paymentLimiter, requireClinicAuth, async (req, r
       expiryDate: result.subscription.expiryDate,
     });
     const emailResult = await sendEmail({ to: recipient, ...receiptEmail });
+    const emailSent = Boolean(emailResult?.ok);
+    if (emailSent) {
+      await query(
+        "UPDATE saas_transactions SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{invoiceSent}', 'true'::jsonb) WHERE id = $1",
+        [result.transaction.id]
+      );
+      result.transaction.invoiceSent = true;
+    }
+
+    await logAudit({
+      scope: 'admin',
+      clinicId: req.clinicId,
+      actorId: req.user.id,
+      actorName: req.user.name,
+      module: 'Payments',
+      action: `${result.clinicName || req.clinicId} paid ₹${result.transaction.amount} for ${result.transaction.planName} via Razorpay (${razorpay_payment_id}) · Invoice ${result.transaction.invoiceNo} · Email ${emailSent ? 'Sent' : 'Pending'}`,
+    });
 
     res.json({
       ok: true,
       data: {
         ...result,
-        emailSent: Boolean(emailResult?.ok),
+        emailSent,
       },
     });
   } catch (err) {
@@ -310,6 +333,145 @@ router.post('/razorpay/verify-onboarding', paymentLimiter, async (req, res, next
     }
 
     res.json({ ok: true, data: txData });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Record PhonePe UPI QR subscription payment in PostgreSQL (visible immediately in Super Admin + Audit Logs)
+router.post('/upi-record', paymentLimiter, requireClinicAuth, async (req, res, next) => {
+  try {
+    const { planId, upiRef } = req.body || {};
+    const cleanRef = String(upiRef || '').trim();
+    if (!planId) throw badRequest('planId is required');
+    if (cleanRef.length < 3) throw badRequest('UPI number / transaction reference is required');
+
+    const result = await withTransaction(async (client) => {
+      const [planRes, clinicRes, setRes] = await Promise.all([
+        client.query('SELECT * FROM saas_plans WHERE id = $1', [planId]),
+        client.query('SELECT * FROM clinics WHERE id = $1', [req.clinicId]),
+        client.query("SELECT value FROM platform_settings WHERE key='global'"),
+      ]);
+      const plan = planRes.rows[0];
+      const clinic = clinicRes.rows[0];
+      if (!plan) throw notFoundErr('Plan not found');
+
+      const durationMonths = Number(
+        plan.data?.durationMonths || (plan.billing_cycle === 'Yearly' ? 12 : plan.billing_cycle === 'Half-Yearly' ? 6 : 1)
+      );
+      const startDate = new Date().toISOString().split('T')[0];
+      const paidAt = new Date().toISOString();
+      const expiryDate = addMonthsISO(durationMonths);
+      const amount = Number(plan.price || 0);
+      const gstPct = Number(setRes.rows[0]?.value?.gstPercentage || 18);
+      const gstAmount = Math.round(amount - amount / (1 + gstPct / 100));
+
+      const existingSub = await client.query(
+        'SELECT id FROM saas_subscriptions WHERE clinic_id = $1 ORDER BY updated_at DESC LIMIT 1',
+        [req.clinicId]
+      );
+      const subId = existingSub.rows[0]?.id || generateId('SUB');
+      const subData = {
+        id: subId,
+        clinicId: req.clinicId,
+        clinicName: clinic?.name || 'Clinic',
+        planId: plan.id,
+        planName: plan.name,
+        billingAmount: amount,
+        startDate,
+        expiryDate,
+        endDate: expiryDate,
+        paymentStatus: 'Paid',
+        paymentMethod: 'PhonePe UPI QR',
+        status: 'Active',
+        upiRef: cleanRef,
+        paidAt,
+      };
+      if (existingSub.rows[0]) {
+        await client.query(
+          "UPDATE saas_subscriptions SET plan_id=$1, status='Active', start_date=$2, end_date=$3, data=$4, updated_at=NOW() WHERE id=$5",
+          [plan.id, startDate, expiryDate, subData, subId]
+        );
+      } else {
+        await client.query(
+          "INSERT INTO saas_subscriptions (id, clinic_id, plan_id, status, start_date, end_date, data) VALUES ($1,$2,$3,'Active',$4,$5,$6)",
+          [subId, req.clinicId, plan.id, startDate, expiryDate, subData]
+        );
+      }
+
+      await client.query(
+        "UPDATE clinics SET plan_id=$1, status='Active', updated_at=NOW() WHERE id=$2",
+        [plan.id, req.clinicId]
+      );
+
+      const txnId = generateId('TXN');
+      const invoiceNo = `INV-${new Date().getFullYear()}-${txnId.replace('TXN-', '')}`;
+      const txData = {
+        id: txnId,
+        clinicId: req.clinicId,
+        clinicName: clinic?.name || 'Clinic',
+        planId: plan.id,
+        planName: plan.name,
+        paymentDate: startDate,
+        paidAt,
+        paymentMethod: 'PhonePe UPI QR',
+        amount,
+        status: 'Successful',
+        invoiceNo,
+        invoiceSent: false,
+        gstAmount,
+        upiRef: cleanRef,
+        payerName: req.user.name || '',
+        payerEmail: req.user.email || '',
+        notes: `PhonePe UPI QR payment (${cleanRef}) by ${req.user.name || req.user.email}`,
+      };
+      await client.query(
+        "INSERT INTO saas_transactions (id, clinic_id, amount, status, date, data) VALUES ($1,$2,$3,'Successful',$4,$5)",
+        [txnId, req.clinicId, amount, startDate, txData]
+      );
+
+      return { subscription: subData, transaction: txData, clinicEmail: clinic?.email || req.user.email, clinicName: clinic?.name };
+    });
+
+    const recipient = result.clinicEmail || req.user.email;
+    const receiptEmail = buildPaymentReceiptEmail({
+      clinicName: result.clinicName,
+      planName: result.transaction.planName,
+      amount: result.transaction.amount,
+      paymentId: cleanRef,
+      invoiceNo: result.transaction.invoiceNo,
+      expiryDate: result.subscription.expiryDate,
+    });
+    const emailResult = await sendEmail({ to: recipient, ...receiptEmail });
+    const emailSent = Boolean(emailResult?.ok);
+    if (emailSent) {
+      await query(
+        "UPDATE saas_transactions SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{invoiceSent}', 'true'::jsonb) WHERE id = $1",
+        [result.transaction.id]
+      );
+      result.transaction.invoiceSent = true;
+    }
+
+    await Promise.all([
+      logAudit({
+        scope: 'clinic',
+        clinicId: req.clinicId,
+        actorId: req.user.id,
+        actorName: req.user.name,
+        module: 'Subscriptions',
+        action: `Paid ${result.transaction.planName} (₹${result.transaction.amount}) via PhonePe UPI QR (${cleanRef})`,
+      }),
+      logAudit({
+        scope: 'admin',
+        clinicId: req.clinicId,
+        actorId: req.user.id,
+        actorName: req.user.name,
+        module: 'Payments',
+        action: `${result.clinicName || req.clinicId} paid ₹${result.transaction.amount} for ${result.transaction.planName} via PhonePe UPI QR (${cleanRef}) · Invoice ${result.transaction.invoiceNo} · Email ${emailSent ? 'Sent' : 'Pending'}`,
+      }),
+    ]);
+
+    res.status(201).json({ ok: true, data: { ...result, emailSent } });
   } catch (err) {
     next(err);
   }

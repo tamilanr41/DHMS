@@ -441,12 +441,13 @@ export function ClinicProfile() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
-                    <tr className="bg-[#F7F9FC] border-b border-[#E7ECF2] text-xs uppercase text-[#8492A6]">
-                      <th className="px-4 py-3">Transaction ID</th>
+                    <tr className="bg-[#F7F9FC] border-b border-[#E7ECF2] text-[11px] font-semibold uppercase text-[#8492A6]">
+                      <th className="px-4 py-3">Invoice / TXN</th>
                       <th className="px-4 py-3">Plan</th>
-                      <th className="px-4 py-3">Date</th>
-                      <th className="px-4 py-3">Method</th>
+                      <th className="px-4 py-3">Date &amp; Time</th>
+                      <th className="px-4 py-3">Method &amp; Ref</th>
                       <th className="px-4 py-3">Amount</th>
+                      <th className="px-4 py-3">Invoice Email</th>
                       <th className="px-4 py-3">Status</th>
                     </tr>
                   </thead>
@@ -457,11 +458,31 @@ export function ClinicProfile() {
                         onClick={() => navigate(`/revenue/transactions/${t.id}`)}
                         className="hover:bg-[#F7F9FC] cursor-pointer"
                       >
-                        <td className="px-4 py-3 font-mono text-xs font-semibold text-[#142B4A]">{t.id}</td>
-                        <td className="px-4 py-3">{t.planName}</td>
-                        <td className="px-4 py-3">{formatDate(t.paymentDate)}</td>
-                        <td className="px-4 py-3 text-[#8492A6]">{t.paymentMethod}</td>
-                        <td className="px-4 py-3 font-semibold text-[#0B1930]">{formatCurrency(t.amount)}</td>
+                        <td className="px-4 py-3">
+                          <p className="font-mono text-xs font-bold text-[#142B4A]">{t.invoiceNo || t.id}</p>
+                          <p className="font-mono text-[10px] text-[#8492A6]">{t.id}</p>
+                        </td>
+                        <td className="px-4 py-3 font-medium text-[#0B1930]">{t.planName}</td>
+                        <td className="px-4 py-3 text-xs text-[#5B6B82]">
+                          <p>{formatDate(t.paymentDate)}</p>
+                          {t.paidAt && (
+                            <p className="text-[10px] text-[#8492A6]">
+                              {new Date(t.paidAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-xs">
+                          <p className="font-semibold text-[#172B4D]">{t.paymentMethod}</p>
+                          {(t.upiRef || t.razorpayPaymentId) && (
+                            <p className="font-mono text-[10px] text-[#8492A6]">{t.upiRef || t.razorpayPaymentId}</p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-bold text-[#0B1930]">{formatCurrency(t.amount)}</td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${t.invoiceSent ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                            {t.invoiceSent ? 'Sent ✓' : 'Pending'}
+                          </span>
+                        </td>
                         <td className="px-4 py-3"><StatusBadge status={t.status} /></td>
                       </tr>
                     ))}

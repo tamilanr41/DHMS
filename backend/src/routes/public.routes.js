@@ -196,11 +196,49 @@ router.post('/clinic-request', requestLimiter, async (req, res, next) => {
       [id, data.clinicName, data]
     );
 
+    // If clinic paid during onboarding (PhonePe UPI QR), record real transaction for Super Admin immediately
+    if (data.paymentInfo && Number(data.paymentInfo.amount || 0) > 0) {
+      const txnId = generateId('TXN');
+      const paidAt = new Date().toISOString();
+      const invNo = data.paymentInfo.invoiceNo || `INV-${new Date().getFullYear()}-${txnId.replace('TXN-', '')}`;
+      const payMethod = data.paymentInfo.method || 'PhonePe UPI QR';
+      const payRef = data.paymentInfo.referenceId || '';
+      const txData = {
+        id: txnId,
+        clinicId: null,
+        requestId: id,
+        clinicName: data.clinicName,
+        planId: data.requestedPlanId,
+        planName: data.paymentInfo.planName || data.requestedPlanId,
+        paymentDate: today,
+        paidAt,
+        paymentMethod: payMethod,
+        amount: Number(data.paymentInfo.amount || 0),
+        status: 'Successful',
+        invoiceNo: invNo,
+        invoiceSent: false,
+        upiRef: payRef,
+        payerName: data.doctorName,
+        payerEmail: data.email,
+        notes: `Onboarding payment via ${payMethod} (${payRef}) for ${id}`,
+      };
+      await query(
+        "INSERT INTO saas_transactions (id, clinic_id, amount, status, date, data) VALUES ($1,NULL,$2,'Successful',$3,$4)",
+        [txnId, txData.amount, today, txData]
+      );
+      await logAudit({
+        scope: 'admin',
+        actorName: data.doctorName,
+        module: 'Payments',
+        action: `Onboarding payment ₹${txData.amount} for ${data.clinicName} (${txData.planName}) via ${payMethod} (${payRef}) · Invoice ${invNo}`,
+      });
+    }
+
     await logAudit({
       scope: 'admin',
       actorName: data.doctorName,
       module: 'Clinics',
-      action: `New clinic onboarding request ${id} submitted by ${data.clinicName}`,
+      action: `New clinic onboarding request ${id} submitted by ${data.clinicName} (Plan: ${data.requestedPlanId})`,
     });
 
     res.status(201).json({
@@ -378,14 +416,24 @@ router.post('/clinic-request/:id/setup', requestLimiter, async (req, res, next) 
       };
     });
 
-    await logAudit({
-      scope: 'clinic',
-      clinicId: result.clinicId,
-      actorId: result.userId,
-      actorName: result.name,
-      module: 'Onboarding',
-      action: `Created initial login account (${result.email} · ${result.role}) from ${result.requestId}`,
-    });
+    await Promise.all([
+      logAudit({
+        scope: 'clinic',
+        clinicId: result.clinicId,
+        actorId: result.userId,
+        actorName: result.name,
+        module: 'Onboarding',
+        action: `Created initial login account (${result.email} · ${result.role}) from ${result.requestId}`,
+      }),
+      logAudit({
+        scope: 'admin',
+        clinicId: result.clinicId,
+        actorId: result.userId,
+        actorName: result.name,
+        module: 'Clinics',
+        action: `Clinic ${result.clinicName} (${result.clinicId}) created initial login account: ${result.email} (${result.role})`,
+      }),
+    ]);
 
     res.status(201).json({ ok: true, data: result });
   } catch (err) {

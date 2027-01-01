@@ -24,6 +24,20 @@ function addMonthsISO(months) {
   return d.toISOString().split('T')[0];
 }
 
+// Server-authoritative Sub-Branch Add-On Plans (50% off main clinic plan)
+const SUB_BRANCH_PLANS = {
+  'PLAN-BRANCH-MONTHLY': { id: 'PLAN-BRANCH-MONTHLY', name: 'Sub-Branch Monthly Add-On', price: 1499, billing_cycle: 'Monthly', durationMonths: 1 },
+  'PLAN-BRANCH-YEARLY': { id: 'PLAN-BRANCH-YEARLY', name: 'Sub-Branch Yearly Add-On', price: 12999, billing_cycle: 'Yearly', durationMonths: 12 },
+};
+
+async function resolvePlanRow(clientOrQuery, planId) {
+  if (SUB_BRANCH_PLANS[planId]) {
+    return SUB_BRANCH_PLANS[planId];
+  }
+  const { rows } = await clientOrQuery('SELECT * FROM saas_plans WHERE id = $1', [planId]);
+  return rows[0] || null;
+}
+
 // Public read-only config endpoint (exposes ONLY keyId — NEVER keySecret!)
 router.get('/config', (_req, res) => {
   res.json({
@@ -41,11 +55,10 @@ router.post('/razorpay/order', paymentLimiter, async (req, res, next) => {
       throw badRequest('Razorpay is not configured on the server.');
     }
 
-    const { planId, clinicName = 'Dental Clinic', email = '', contact = '' } = req.body || {};
+    const { planId, clinicName = 'Dental Clinic', branchId = '', branchName = '', email = '', contact = '' } = req.body || {};
     if (!planId) throw badRequest('planId is required');
 
-    const { rows } = await query('SELECT * FROM saas_plans WHERE id = $1', [planId]);
-    const plan = rows[0];
+    const plan = await resolvePlanRow(query, planId);
     if (!plan) throw notFoundErr('Subscription plan not found');
 
     const amountINR = Number(plan.price || 0);
@@ -341,23 +354,24 @@ router.post('/razorpay/verify-onboarding', paymentLimiter, async (req, res, next
 // Record PhonePe UPI QR subscription payment in PostgreSQL (visible immediately in Super Admin + Audit Logs)
 router.post('/upi-record', paymentLimiter, requireClinicAuth, async (req, res, next) => {
   try {
-    const { planId, upiRef } = req.body || {};
+    const { planId, upiRef, branchId = '', branchName = '' } = req.body || {};
     const cleanRef = String(upiRef || '').trim();
     if (!planId) throw badRequest('planId is required');
     if (cleanRef.length < 3) throw badRequest('UPI number / transaction reference is required');
 
+    const isSubBranchPlan = Boolean(SUB_BRANCH_PLANS[planId] || (branchId && branchId !== 'BR-01'));
+
     const result = await withTransaction(async (client) => {
-      const [planRes, clinicRes, setRes] = await Promise.all([
-        client.query('SELECT * FROM saas_plans WHERE id = $1', [planId]),
+      const [plan, clinicRes, setRes] = await Promise.all([
+        resolvePlanRow((sql, params) => client.query(sql, params), planId),
         client.query('SELECT * FROM clinics WHERE id = $1', [req.clinicId]),
         client.query("SELECT value FROM platform_settings WHERE key='global'"),
       ]);
-      const plan = planRes.rows[0];
       const clinic = clinicRes.rows[0];
       if (!plan) throw notFoundErr('Plan not found');
 
       const durationMonths = Number(
-        plan.data?.durationMonths || (plan.billing_cycle === 'Yearly' ? 12 : plan.billing_cycle === 'Half-Yearly' ? 6 : 1)
+        plan.durationMonths || plan.data?.durationMonths || (plan.billing_cycle === 'Yearly' ? 12 : plan.billing_cycle === 'Half-Yearly' ? 6 : 1)
       );
       const startDate = new Date().toISOString().split('T')[0];
       const paidAt = new Date().toISOString();
@@ -366,12 +380,35 @@ router.post('/upi-record', paymentLimiter, requireClinicAuth, async (req, res, n
       const gstPct = Number(setRes.rows[0]?.value?.gstPercentage || 18);
       const gstAmount = Math.round(amount - amount / (1 + gstPct / 100));
 
+      let updatedBranches = null;
+      if (isSubBranchPlan && branchId) {
+        const existingBranches = Array.isArray(clinic?.branches) ? clinic.branches : [];
+        updatedBranches = existingBranches.map((b) =>
+          b.id === branchId
+            ? {
+                ...b,
+                planId: plan.id,
+                planName: plan.name,
+                planPrice: amount,
+                planStatus: 'Active',
+                paidAt,
+                expiryDate,
+                upiRef: cleanRef,
+              }
+            : b
+        );
+        await client.query(
+          'UPDATE clinics SET branches = $1::jsonb, updated_at = NOW() WHERE id = $2',
+          [JSON.stringify(updatedBranches), req.clinicId]
+        );
+      }
+
       const existingSub = await client.query(
         'SELECT id FROM saas_subscriptions WHERE clinic_id = $1 ORDER BY updated_at DESC LIMIT 1',
         [req.clinicId]
       );
       const subId = existingSub.rows[0]?.id || generateId('SUB');
-      const subData = {
+      let subData = {
         id: subId,
         clinicId: req.clinicId,
         clinicName: clinic?.name || 'Clinic',
@@ -387,31 +424,35 @@ router.post('/upi-record', paymentLimiter, requireClinicAuth, async (req, res, n
         upiRef: cleanRef,
         paidAt,
       };
-      if (existingSub.rows[0]) {
+
+      if (!isSubBranchPlan) {
+        if (existingSub.rows[0]) {
+          await client.query(
+            "UPDATE saas_subscriptions SET plan_id=$1, status='Active', start_date=$2, end_date=$3, data=$4, updated_at=NOW() WHERE id=$5",
+            [plan.id, startDate, expiryDate, subData, subId]
+          );
+        } else {
+          await client.query(
+            "INSERT INTO saas_subscriptions (id, clinic_id, plan_id, status, start_date, end_date, data) VALUES ($1,$2,$3,'Active',$4,$5,$6)",
+            [subId, req.clinicId, plan.id, startDate, expiryDate, subData]
+          );
+        }
         await client.query(
-          "UPDATE saas_subscriptions SET plan_id=$1, status='Active', start_date=$2, end_date=$3, data=$4, updated_at=NOW() WHERE id=$5",
-          [plan.id, startDate, expiryDate, subData, subId]
-        );
-      } else {
-        await client.query(
-          "INSERT INTO saas_subscriptions (id, clinic_id, plan_id, status, start_date, end_date, data) VALUES ($1,$2,$3,'Active',$4,$5,$6)",
-          [subId, req.clinicId, plan.id, startDate, expiryDate, subData]
+          "UPDATE clinics SET plan_id=$1, status='Active', updated_at=NOW() WHERE id=$2",
+          [plan.id, req.clinicId]
         );
       }
-
-      await client.query(
-        "UPDATE clinics SET plan_id=$1, status='Active', updated_at=NOW() WHERE id=$2",
-        [plan.id, req.clinicId]
-      );
 
       const txnId = generateId('TXN');
       const invoiceNo = `INV-${new Date().getFullYear()}-${txnId.replace('TXN-', '')}`;
       const txData = {
         id: txnId,
         clinicId: req.clinicId,
+        branchId: branchId || 'BR-01',
+        branchName: branchName || '',
         clinicName: clinic?.name || 'Clinic',
         planId: plan.id,
-        planName: plan.name,
+        planName: branchName ? `${plan.name} (${branchName})` : plan.name,
         paymentDate: startDate,
         paidAt,
         paymentMethod: 'PhonePe UPI QR',
@@ -423,14 +464,14 @@ router.post('/upi-record', paymentLimiter, requireClinicAuth, async (req, res, n
         upiRef: cleanRef,
         payerName: req.user.name || '',
         payerEmail: req.user.email || '',
-        notes: `PhonePe UPI QR payment (${cleanRef}) by ${req.user.name || req.user.email}`,
+        notes: `PhonePe UPI QR payment (${cleanRef})${branchName ? ` for branch ${branchName}` : ''} by ${req.user.name || req.user.email}`,
       };
       await client.query(
         "INSERT INTO saas_transactions (id, clinic_id, amount, status, date, data) VALUES ($1,$2,$3,'Successful',$4,$5)",
         [txnId, req.clinicId, amount, startDate, txData]
       );
 
-      return { subscription: subData, transaction: txData, clinicEmail: clinic?.email || req.user.email, clinicName: clinic?.name };
+      return { subscription: subData, transaction: txData, branches: updatedBranches, clinicEmail: clinic?.email || req.user.email, clinicName: clinic?.name };
     });
 
     const recipient = result.clinicEmail || req.user.email;

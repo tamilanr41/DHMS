@@ -387,9 +387,38 @@ export function ClinicProfile() {
                             {(typeof br === 'object' && br.location) || clinic.city || '—'} · {(typeof br === 'object' && br.phone) || clinic.contact || '—'} · <strong>{brStaff}</strong> staff assigned
                           </p>
                         </div>
-                        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${isPaidClinic ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
-                          {isPaidClinic ? 'Covered by Plan' : 'Trial / Pending Sub'}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            br?.planStatus === 'Pending Payment'
+                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                              : br?.planStatus === 'Pending Approval'
+                              ? 'bg-amber-50 text-amber-800 border border-amber-300'
+                              : isPaidClinic
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}>
+                            {br?.planStatus || (isPaidClinic ? 'Covered by Plan' : 'Trial / Pending Sub')}
+                            {br?.planName ? ` · ${br.planName}` : ''}
+                          </span>
+                          {br?.planStatus === 'Pending Approval' && (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              icon={CheckCircle2}
+                              onClick={async () => {
+                                try {
+                                  await adminApiRequest(`/admin/clinics/${clinic.id}/branches/${brId}/approve`, { method: 'POST' });
+                                  notify(`Branch ${brName} (${brId}) approved!`, 'success');
+                                  window.location.reload();
+                                } catch (err) {
+                                  notify(err.message || 'Could not approve branch.', 'error');
+                                }
+                              }}
+                            >
+                              Approve Branch
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     );
                   })}

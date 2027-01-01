@@ -23,6 +23,7 @@ import {
   ConfirmDialog,
   Input,
   Select,
+  SearchBar,
   Textarea,
   Avatar,
   EmptyState,
@@ -356,6 +357,12 @@ export function FollowUpPlansPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedAptId, setSelectedAptId] = useState('');
+  const [search, setSearch] = useState('');
+  const [doctorFilter, setDoctorFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [periodMode, setPeriodMode] = useState('all'); // 'all' | 'month' | 'year' | 'range'
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteScheduleTarget, setDeleteScheduleTarget] = useState(null);
 
@@ -451,6 +458,52 @@ export function FollowUpPlansPage() {
     () => appointments.filter((apt) => normalizeStatus(apt.status) === 'Follow-Up'),
     [appointments]
   );
+
+  const followUpDoctors = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          followUpAppointments
+            .map((a) => a.doctorName)
+            .filter(Boolean)
+        )
+      ),
+    [followUpAppointments]
+  );
+
+  const filteredFollowUps = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const now = new Date();
+    const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const yearPrefix = String(now.getFullYear());
+
+    return followUpAppointments.filter((apt) => {
+      if (doctorFilter && apt.doctorName !== doctorFilter) return false;
+      const plans = Array.isArray(apt.treatmentPlans) ? apt.treatmentPlans : [];
+      if (statusFilter) {
+        const matchesStatus = plans.some(
+          (p) => String(p.status || 'Pending').toLowerCase() === statusFilter.toLowerCase()
+        ) || String(apt.status || '').toLowerCase() === statusFilter.toLowerCase();
+        if (!matchesStatus) return false;
+      }
+      const d = String(apt.date || '');
+      if (periodMode === 'month' && !d.startsWith(monthPrefix)) return false;
+      if (periodMode === 'year' && !d.startsWith(yearPrefix)) return false;
+      if (periodMode === 'range') {
+        if (fromDate && d < fromDate) return false;
+        if (toDate && d > toDate) return false;
+      }
+      if (q) {
+        const patient = patients.find((p) => String(p.id) === String(apt.patientId));
+        const pCode = getPatientIdValue(apt, patient);
+        const pName = resolvePatientName(apt, patient, patients, appointments);
+        const planNames = plans.map((p) => p.treatmentName || '').join(' ');
+        const hay = `${pCode} ${pName} ${apt.doctorName || ''} ${planNames}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [followUpAppointments, search, doctorFilter, statusFilter, periodMode, fromDate, toDate, patients, appointments]);
 
   const eligibleAppointments = useMemo(
     () => appointments.filter((apt) => apt.status !== 'Cancelled'),
@@ -1634,6 +1687,56 @@ export function FollowUpPlansPage() {
         })}
       </div>
 
+      {/* Filter Bar */}
+      <div className="card-surface flex flex-wrap items-center gap-3 p-4">
+        <SearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder="Search patient, ID, doctor, treatment..."
+          className="min-w-[220px] flex-1"
+        />
+        <Select value={doctorFilter} onChange={(e) => setDoctorFilter(e.target.value)} containerClassName="w-[180px]">
+          <option value="">All Doctors</option>
+          {followUpDoctors.map((doc) => (
+            <option key={doc} value={doc}>
+              {doc}
+            </option>
+          ))}
+        </Select>
+        <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} containerClassName="w-[160px]">
+          <option value="">All Statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+        </Select>
+        <Select value={periodMode} onChange={(e) => setPeriodMode(e.target.value)} containerClassName="w-[170px]">
+          <option value="all">All Time</option>
+          <option value="month">This Month</option>
+          <option value="year">This Year</option>
+          <option value="range">Custom Range</option>
+        </Select>
+        {periodMode === 'range' && (
+          <>
+            <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-36" />
+            <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-36" />
+          </>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setSearch('');
+            setDoctorFilter('');
+            setStatusFilter('');
+            setPeriodMode('all');
+            setFromDate('');
+            setToDate('');
+          }}
+        >
+          Reset
+        </Button>
+      </div>
+
       <div className="card-surface overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left">
@@ -1649,7 +1752,14 @@ export function FollowUpPlansPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F1F5F9] text-sm">
-              {followUpAppointments.map((apt) => {
+              {filteredFollowUps.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-xs text-[#8492A6]">
+                    No follow-up plans match your selected filters.
+                  </td>
+                </tr>
+              ) : null}
+              {filteredFollowUps.map((apt) => {
                 const patient = patients.find((p) => String(p.id) === String(apt.patientId));
                 const patientCode = getPatientIdValue(apt, patient);
                 const patientName = resolvePatientName(apt, patient, patients, appointments);

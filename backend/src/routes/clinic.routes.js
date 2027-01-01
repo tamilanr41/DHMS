@@ -710,6 +710,9 @@ router.post('/branches', async (req, res, next) => {
     const name = String(req.body?.name || '').trim();
     const location = String(req.body?.location || '').trim();
     const phone = String(req.body?.phone || '').trim();
+    const planId = String(req.body?.planId || 'PLAN-BRANCH-MONTHLY').trim();
+    const planName = String(req.body?.planName || 'Sub-Branch Monthly (₹1,499/mo)').trim();
+    const planPrice = Number(req.body?.planPrice ?? (planId === 'PLAN-TRIAL' ? 0 : planId === 'PLAN-BRANCH-YEARLY' ? 12999 : 1499));
     if (!name || name.length < 2) throw badRequest('Branch name is required.');
 
     const clinicRes = await query('SELECT branches FROM clinics WHERE id = $1', [req.clinicId]);
@@ -727,6 +730,11 @@ router.post('/branches', async (req, res, next) => {
       name,
       location: location || 'Branch Location',
       phone,
+      planId,
+      planName,
+      planPrice,
+      approvalStatus: 'Pending Approval',
+      planStatus: 'Pending Approval',
       createdAt: new Date().toISOString().split('T')[0],
     };
     const nextBranches = [...existing, newBranch];

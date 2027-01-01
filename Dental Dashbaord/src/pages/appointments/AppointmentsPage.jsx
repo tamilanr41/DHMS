@@ -350,6 +350,7 @@ export function AppointmentsPage() {
     patients = [],
     staff = [],
     invoices = [],
+    currentUser,
     currentClinic,
     globalSearch = '',
     addAppointment,
@@ -2934,7 +2935,11 @@ export function AppointmentsPage() {
                   return (
                     <tr
                       key={apt.id}
-                      onClick={() => openConsultationView(apt)}
+                      onClick={() =>
+                        String(currentUser?.role || '').toLowerCase() === 'receptionist'
+                          ? setDetailApt(apt)
+                          : openConsultationView(apt)
+                      }
                       className="cursor-pointer transition-colors hover:bg-blue-50/75"
                     >
                       <td className="px-4 py-3.5 whitespace-nowrap">
@@ -2988,13 +2993,15 @@ export function AppointmentsPage() {
                           className="inline-flex items-center gap-1.5"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <Button
-                            size="xs"
-                            variant="soft"
-                            onClick={() => openConsultationView(apt)}
-                          >
-                            <Stethoscope className="h-3.5 w-3.5" /> Consult
-                          </Button>
+                          {String(currentUser?.role || '').toLowerCase() !== 'receptionist' && (
+                            <Button
+                              size="xs"
+                              variant="soft"
+                              onClick={() => openConsultationView(apt)}
+                            >
+                              <Stethoscope className="h-3.5 w-3.5" /> Consult
+                            </Button>
+                          )}
                           <button
                             type="button"
                             onClick={() => setDetailApt(apt)}

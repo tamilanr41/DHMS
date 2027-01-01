@@ -49,20 +49,47 @@ export function DoctorPrescriptionPadModal({
   initialNotes = '',
 }) {
   const { currentClinic, currentUser } = useApp() || {};
-  const resolvedClinicName = currentClinic?.name || 'Dental Clinic';
-  const resolvedTagline = currentClinic?.tagline || 'Comprehensive Dental Care & Speciality Practice';
-  const resolvedAddress = currentClinic?.address || currentClinic?.city || '';
-  const resolvedPhone = currentClinic?.phone || '';
-  const resolvedEmail = currentClinic?.email || '';
-  const resolvedRegNo = dentistRegNo || currentClinic?.regNumber || currentUser?.regNo || '—';
+  const [rxSettings, setRxSettings] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem('dentaflow_rx_settings_v1');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    const syncRx = (e) => {
+      if (e?.detail) {
+        setRxSettings(e.detail);
+      } else {
+        try {
+          const raw = window.localStorage.getItem('dentaflow_rx_settings_v1');
+          setRxSettings(raw ? JSON.parse(raw) : {});
+        } catch {
+          // ignore
+        }
+      }
+    };
+    window.addEventListener('dentaflow:rx-settings-updated', syncRx);
+    if (isOpen) syncRx();
+    return () => window.removeEventListener('dentaflow:rx-settings-updated', syncRx);
+  }, [isOpen]);
+
+  const accentColor = rxSettings.accentColor || '#142B4A';
+  const resolvedClinicName = rxSettings.clinicName || currentClinic?.name || 'Dental Clinic';
+  const resolvedTagline = rxSettings.tagline || currentClinic?.tagline || 'Multi-Specialty Dental Studio';
+  const resolvedAddress = rxSettings.address || currentClinic?.address || currentClinic?.city || '';
+  const resolvedPhone = rxSettings.phone || currentClinic?.phone || '';
+  const resolvedEmail = rxSettings.email || currentClinic?.email || '';
+  const resolvedLogoUrl = rxSettings.logoUrl || '';
+  const resolvedSignatureUrl = rxSettings.signatureUrl || currentUser?.signatureUrl || '';
+  const resolvedDefaultNotes = rxSettings.defaultNotes || '';
   const resolvedDoctorName = dentistName || currentUser?.name || 'Consulting Doctor';
-  const resolvedDegree = dentistDegree || currentUser?.qualification || currentUser?.specialty || '';
-  const initials = resolvedClinicName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() || '')
-    .join('') || 'DC';
+  const resolvedStaffId = currentUser?.staffId || currentUser?.id || '';
+  const resolvedRegNo = dentistRegNo || currentClinic?.regNumber || currentUser?.regNo || '';
+  const rawDegree = dentistDegree || currentUser?.qualification || currentUser?.specialty || '';
+  const resolvedDegree = rawDegree && rawDegree !== resolvedRegNo ? rawDegree : '';
   const canvasRef = useRef(null);
   const [tool, setTool] = useState('pen');
   const [color, setColor] = useState(INK_COLORS[0].value);
@@ -452,35 +479,48 @@ export function DoctorPrescriptionPadModal({
         <div className="flex flex-1 justify-center overflow-y-auto bg-slate-900/60 p-4 md:p-6">
           <div className="relative flex min-h-[700px] w-full max-w-3xl flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-slate-800 shadow-xl md:p-8">
             <div>
-              {/* Clinic Letterhead (Synced live from Clinic Settings) */}
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#0f172a] pb-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-700 to-indigo-800 text-lg font-black text-white shadow-md">
-                    {initials}
-                  </div>
+              {/* Clinic Letterhead (Matches Profile & Settings → Prescription Setup 1:1) */}
+              <div
+                className="flex flex-wrap items-start justify-between gap-3 border-b-2 pb-3"
+                style={{ borderColor: accentColor }}
+              >
+                <div className="flex items-start gap-3">
+                  {resolvedLogoUrl ? (
+                    <img
+                      src={resolvedLogoUrl}
+                      alt={resolvedClinicName}
+                      className="h-12 w-12 rounded-xl border border-slate-200 object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="flex h-12 w-12 items-center justify-center rounded-xl text-sm font-extrabold text-white"
+                      style={{ backgroundColor: accentColor }}
+                    >
+                      Rx
+                    </div>
+                  )}
                   <div>
-                    <h1 className="text-xl font-black uppercase tracking-tight text-[#07142b]">
+                    <h1
+                      className="text-lg font-extrabold tracking-tight"
+                      style={{ color: accentColor }}
+                    >
                       {resolvedClinicName}
                     </h1>
-                    <p className="text-[11.5px] font-semibold text-slate-600">
+                    <p className="text-[11.5px] font-medium text-slate-600">
                       {resolvedTagline}
                     </p>
-                    <p className="font-mono text-[10px] text-slate-500">
-                      Reg. No: <strong className="text-[#0f172a]">{resolvedRegNo}</strong>
+                    <p className="text-[10px] text-slate-400">
+                      {[resolvedAddress, resolvedPhone, resolvedEmail].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                 </div>
 
-                <div className="text-right text-[11px] leading-tight text-slate-600">
-                  <p className="font-bold text-[#07142b]">{resolvedDoctorName}</p>
+                <div className="text-right text-[11px] leading-tight text-slate-500">
+                  <p className="font-bold text-slate-900">{resolvedDoctorName}</p>
+                  {resolvedStaffId && <p className="text-[10px] font-mono">ID: {resolvedStaffId}</p>}
                   {resolvedDegree && <p className="text-[10px] text-slate-500">{resolvedDegree}</p>}
-                  {(resolvedPhone || resolvedEmail) && (
-                    <p className="mt-1 font-mono text-[10px]">
-                      {[resolvedPhone, resolvedEmail].filter(Boolean).join(' · ')}
-                    </p>
-                  )}
-                  {resolvedAddress && (
-                    <p className="text-[9.5px] text-slate-400">{resolvedAddress}</p>
+                  {resolvedRegNo && (
+                    <p className="text-[10px] font-mono text-slate-400">Reg: {resolvedRegNo}</p>
                   )}
                 </div>
               </div>
@@ -549,25 +589,39 @@ export function DoctorPrescriptionPadModal({
               )}
             </div>
 
-            {/* Footer & Signature */}
-            <div className="border-t-2 border-slate-200 pt-3 text-[11px]">
+            {/* Footer & Signature (Synced with Settings → Prescription Setup) */}
+            <div className="border-t-2 pt-3 text-[11px]" style={{ borderColor: accentColor }}>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="max-w-md space-y-1 text-[10px] text-slate-500">
                   <p className="font-semibold text-slate-700">Clinical Advice &amp; Warnings:</p>
-                  <p>• Take full course of antibiotics as prescribed. Do not stop midway.</p>
-                  <p>• Avoid hard, crunchy or very hot food for 24 hours following procedure.</p>
-                  <p>• In case of severe pain, bleeding, or rash, contact clinic emergency immediately.</p>
+                  {resolvedDefaultNotes ? (
+                    <p className="whitespace-pre-line text-slate-600">{resolvedDefaultNotes}</p>
+                  ) : (
+                    <>
+                      <p>• Take full course of antibiotics as prescribed. Do not stop midway.</p>
+                      <p>• Avoid hard, crunchy or very hot food for 24 hours following procedure.</p>
+                      <p>• In case of severe pain, bleeding, or rash, contact clinic emergency immediately.</p>
+                    </>
+                  )}
                   <p className="font-mono text-slate-400">Next Review: Within {followUpDays} days</p>
                 </div>
 
                 <div className="min-w-[160px] text-center">
-                  <div className="flex h-10 items-end justify-center">
-                    <span className="font-serif text-sm font-bold italic text-[#0f172a]">
-                      {dentistName.split(' ')[1] || dentistName}
-                    </span>
+                  <div className="flex h-12 items-end justify-center">
+                    {resolvedSignatureUrl ? (
+                      <img
+                        src={resolvedSignatureUrl}
+                        alt="Doctor Signature"
+                        className="max-h-11 max-w-[150px] object-contain"
+                      />
+                    ) : (
+                      <span className="font-serif text-sm font-bold italic text-[#0f172a]">
+                        {resolvedDoctorName.split(' ')[1] || resolvedDoctorName}
+                      </span>
+                    )}
                   </div>
                   <div className="border-t border-slate-400 pt-1">
-                    <p className="text-xs font-bold text-[#07142b]">{dentistName}</p>
+                    <p className="text-xs font-bold text-[#07142b]">{resolvedDoctorName}</p>
                     <p className="text-[9.5px] text-slate-500">Authorized Signature &amp; Stamp</p>
                   </div>
                 </div>

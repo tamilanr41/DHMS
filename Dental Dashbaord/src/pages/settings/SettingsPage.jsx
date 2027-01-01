@@ -258,7 +258,8 @@ export function SettingsPage() {
   if (!currentUser) return null;
 
   const isDoctor = currentUser.role === 'doctor';
-  const canEdit = typeof can === 'function' ? can('settings', 'edit') : true;
+  const isReceptionist = String(currentUser.role || '').toLowerCase() === 'receptionist';
+  const canEdit = !isReceptionist && (typeof can === 'function' ? can('settings', 'edit') : true);
   const activeAvatarPhoto = profile.photoUrl || doctorPhotos[currentUser.id] || '';
 
   const currentBranch =
@@ -777,19 +778,21 @@ export function SettingsPage() {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => {
-              setDeleteError('');
-              setConfirmText('');
-              setDeleteConfirmPopupOpen(false);
-              setDeleteStepOpen(true);
-            }}
-            className="inline-flex items-center gap-2 rounded-xl border border-rose-600 bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
-          >
-            <Trash2 className="h-4 w-4 text-white" />
-            Delete dental profile
-          </button>
+          {!isReceptionist && (
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteError('');
+                setConfirmText('');
+                setDeleteConfirmPopupOpen(false);
+                setDeleteStepOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border border-rose-600 bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
+            >
+              <Trash2 className="h-4 w-4 text-white" />
+              Delete dental profile
+            </button>
+          )}
 
           <Button
             variant="dangerSoft"
@@ -806,18 +809,25 @@ export function SettingsPage() {
       </div>
 
       <Tabs
-        active={tab}
+        active={isReceptionist && tab !== 'security' && tab !== 'account' ? 'security' : tab}
         onChange={setTab}
-        tabs={[
-          { key: 'profile', label: 'Edit Profile & Clinic', icon: User },
-          { key: 'prescription', label: 'Prescription Setup', icon: FileText },
-          { key: 'security', label: 'Change Password', icon: Lock },
-          { key: 'notifications', label: 'Notifications', icon: Bell },
-          { key: 'account', label: 'Account Info', icon: ShieldCheck },
-        ]}
+        tabs={
+          isReceptionist
+            ? [
+                { key: 'security', label: 'Change Password', icon: Lock },
+                { key: 'account', label: 'Account Info', icon: ShieldCheck },
+              ]
+            : [
+                { key: 'profile', label: 'Edit Profile & Clinic', icon: User },
+                { key: 'prescription', label: 'Prescription Setup', icon: FileText },
+                { key: 'security', label: 'Change Password', icon: Lock },
+                { key: 'notifications', label: 'Notifications', icon: Bell },
+                { key: 'account', label: 'Account Info', icon: ShieldCheck },
+              ]
+        }
       />
 
-      {tab === 'profile' && (
+      {!isReceptionist && tab === 'profile' && (
         <form onSubmit={handleSaveProfile} className="card-surface p-6 space-y-6">
           <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#E7ECF2] bg-[#F7F9FC] p-4">
             <div className="h-20 w-20 rounded-2xl border border-[#E7ECF2] bg-white overflow-hidden flex items-center justify-center shrink-0">
@@ -954,7 +964,7 @@ export function SettingsPage() {
         </form>
       )}
 
-      {tab === 'prescription' && (
+      {!isReceptionist && tab === 'prescription' && (
         <form onSubmit={handleSavePrescriptionSettings} className="space-y-5">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <div className="card-surface p-6 space-y-4 lg:col-span-7">
@@ -1230,7 +1240,7 @@ export function SettingsPage() {
         </form>
       )}
 
-      {tab === 'notifications' && (
+      {!isReceptionist && tab === 'notifications' && (
         <div className="card-surface p-6 space-y-4 max-w-xl">
           {[
             ['appointments', 'New appointment bookings & reminders'],
@@ -1285,7 +1295,7 @@ export function SettingsPage() {
       )}
 
       {/* Re-login within 15 days -> Cancel Delete Popup */}
-      {cancelDeletePopupOpen && pendingDeletion && (
+      {!isReceptionist && cancelDeletePopupOpen && pendingDeletion && (
         <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-2xl border border-[#E7ECF2] bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-center gap-2.5">

@@ -388,13 +388,13 @@ export function AppProvider({ children }) {
   }, []);
 
   const addBranch = useCallback(
-    async ({ name, location, phone }) => {
+    async ({ name, location, phone, planId, planName, planPrice }) => {
       if (!currentUser?.isClinicAdmin) {
         pushToast('Only Clinic Admins can add new branches.', 'error');
         return { ok: false, error: 'Unauthorized' };
       }
       try {
-        const res = await clinicApi.addBranch({ name, location, phone });
+        const res = await clinicApi.addBranch({ name, location, phone, planId, planName, planPrice });
         const nextBranches = res?.data?.branches;
         const newBranch = res?.data?.branch;
         if (Array.isArray(nextBranches)) {
@@ -484,6 +484,10 @@ export function AppProvider({ children }) {
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem('dentaflow_active_branch_v1');
+      localStorage.removeItem('dentaflow_prescriptions');
+      localStorage.removeItem('dentaflow_rx_invoices_v1');
+      localStorage.removeItem('dentaflow_rx_deductions_v1');
+      localStorage.removeItem('dentaflow_rx_settings_v1');
     } catch {
       // ignore storage errors
     }

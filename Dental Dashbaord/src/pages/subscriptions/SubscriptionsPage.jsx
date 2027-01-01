@@ -366,11 +366,23 @@ export function SubscriptionsPage() {
     setSubscription,
     currentClinic,
     currentUser,
+    activeBranch,
     branches,
     verifySubscriptionPayment,
     pushToast,
     can,
   } = useApp();
+
+  const safeBranches = Array.isArray(branches) ? branches : Array.isArray(currentClinic?.branches) ? currentClinic.branches : [];
+  const pendingBranches = safeBranches.filter(
+    (b) => b && (b.planStatus === 'Pending Payment' || b.planStatus === 'Pending Approval')
+  );
+  const primaryBranchId = safeBranches[0]?.id || 'BR-01';
+  const isSubBranch = Boolean(
+    activeBranch && activeBranch.id && activeBranch.id !== primaryBranchId && activeBranch.id !== 'ALL'
+  );
+  const showSubBranchPricing = isSubBranch || pendingBranches.length > 0;
+  const [targetBranch, setTargetBranch] = useState(null);
 
   const [plans, setPlans] = useState(FALLBACK_DB_PLANS);
   const [plansLoading, setPlansLoading] = useState(true);
@@ -402,7 +414,8 @@ export function SubscriptionsPage() {
     };
   }, []);
 
-  const openUpiModal = (plan) => {
+  const openUpiModal = (plan, branchOverride = null) => {
+    setTargetBranch(branchOverride || (isSubBranch ? activeBranch : null));
     setSelectedPlan(plan);
     setCheckoutMode('qr');
     setUpiNumber('');
@@ -430,12 +443,15 @@ export function SubscriptionsPage() {
     setActivating(true);
 
     try {
+      const payingBranch = targetBranch || (isSubBranch ? activeBranch : null);
       const apiRes = await apiRequest('/payments/upi-record', {
         method: 'POST',
         auth: true,
         body: {
           planId: selectedPlan.id,
           upiRef: trimmed,
+          branchId: payingBranch?.id || '',
+          branchName: payingBranch?.name || '',
         },
       });
       const sub = apiRes?.data?.subscription;
@@ -625,22 +641,84 @@ export function SubscriptionsPage() {
         </div>
       </div>
 
-      {/* Pricing Cards — Clean 2-Card Layout (Free Trial + Paid Plan with Monthly/Yearly Toggle) */}
+      {/* Pending Sub-Branch Payment Alert Banner */}
+      {pendingBranches.length > 0 && (
+        <div className="rounded-[20px] border-2 border-amber-300 bg-amber-50 p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-700">
+                Action Required · Pending Sub-Branch Payment{pendingBranches.length > 1 ? 's' : ''}
+              </p>
+              <p className="text-sm font-semibold text-[#0B1930] mt-0.5">
+                Complete discounted add-on payment to activate your new sub-branch{pendingBranches.length > 1 ? 'es' : ''}.
+              </p>
+            </div>
+            <Badge variant="warning" dot>{pendingBranches.length} Pending</Badge>
+          </div>
+          <div className="space-y-2">
+            {pendingBranches.map((br) => {
+              const brPlan =
+                br.planId === 'PLAN-BRANCH-YEARLY'
+                  ? { id: 'PLAN-BRANCH-YEARLY', name: 'Sub-Branch Yearly Add-On', duration: 'Yearly', billingCycle: 'Yearly', price: 12999, features: FALLBACK_DB_PLANS[3].features }
+                  : { id: 'PLAN-BRANCH-MONTHLY', name: 'Sub-Branch Monthly Add-On', duration: 'Monthly', billingCycle: 'Monthly', price: 1499, features: FALLBACK_DB_PLANS[1].features };
+              return (
+                <div
+                  key={br.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3"
+                >
+                  <div>
+                    <p className="text-sm font-extrabold text-[#0B1930]">
+                      {br.name} <span className="font-mono text-xs font-semibold text-[#64748B]">({br.id})</span>
+                    </p>
+                    <p className="text-xs text-[#64748B]">
+                      {brPlan.name} · <strong>{formatCurrency(brPlan.price)}</strong>
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={br.planStatus === 'Pending Approval'}
+                    onClick={() => openUpiModal(brPlan, br)}
+                  >
+                    {br.planStatus === 'Pending Approval'
+                      ? 'Waiting Super Admin Approval'
+                      : <><QrCode className="h-4 w-4" /> Pay {formatCurrency(brPlan.price)} Now</>}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Pricing Cards — Clean 2-Card Layout (Main Clinic OR Discounted Sub-Branch Add-On) */}
       <div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg font-bold text-[#0B1930]">Choose Your Plan</h3>
+            <h3 className="text-lg font-bold text-[#0B1930]">
+              {showSubBranchPricing
+                ? `Sub-Branch Plan (50% Off) — ${isSubBranch ? activeBranch.name : pendingBranches[0]?.name || 'Add-On'}`
+                : 'Main Clinic Plan (BR-01)'}
+            </h3>
             <p className="text-xs text-[#64748B]">
-              Start free, or switch between Monthly &amp; Yearly billing anytime.
+              {showSubBranchPricing
+                ? 'Discounted Sub-Branch Add-On pricing (50% off main clinic plan).'
+                : 'Primary clinic subscription pricing. Extra sub-branches get 50% off.'}
             </p>
           </div>
-          <Badge variant="info">PhonePe UPI QR · Razorpay Test Ready</Badge>
+          <Badge variant={showSubBranchPricing ? 'warning' : 'info'}>
+            {showSubBranchPricing ? 'Sub-Branch · 50% Off' : 'PhonePe UPI QR · Razorpay Test Ready'}
+          </Badge>
         </div>
 
         {(() => {
           const trialPlan = plans.find((p) => p.id === 'PLAN-TRIAL' || p.price <= 0) || FALLBACK_DB_PLANS[0];
-          const monthlyPlan = plans.find((p) => p.id === 'PLAN-MONTHLY') || FALLBACK_DB_PLANS[1];
-          const yearlyPlan = plans.find((p) => p.id === 'PLAN-YEARLY') || FALLBACK_DB_PLANS[3];
+          const monthlyPlan = showSubBranchPricing
+            ? { id: 'PLAN-BRANCH-MONTHLY', name: 'Sub-Branch Monthly Add-On', duration: 'Monthly', billingCycle: 'Monthly', price: 1499, features: FALLBACK_DB_PLANS[1].features }
+            : plans.find((p) => p.id === 'PLAN-MONTHLY') || FALLBACK_DB_PLANS[1];
+          const yearlyPlan = showSubBranchPricing
+            ? { id: 'PLAN-BRANCH-YEARLY', name: 'Sub-Branch Yearly Add-On', duration: 'Yearly', billingCycle: 'Yearly', price: 12999, features: FALLBACK_DB_PLANS[3].features }
+            : plans.find((p) => p.id === 'PLAN-YEARLY') || FALLBACK_DB_PLANS[3];
           const activePaidPlan = billingToggle === 'yearly' ? yearlyPlan : monthlyPlan;
           const isTrialCurrent = trialPlan.id === subscription.currentPlanId;
           const isPaidCurrent = activePaidPlan.id === subscription.currentPlanId;

@@ -1274,20 +1274,25 @@ export function PrescriptionsPage() {
     window.open(`https://wa.me/${phone}?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
+  // Strict clinic + branch isolation: NEVER leak prescriptions from another clinic's localStorage
   const visiblePrescriptions = useMemo(() => {
     const deletedSet = new Set(localDeletedIds);
     const map = new Map();
     const primaryList = Array.isArray(prescriptions) ? prescriptions : [];
+    const primaryIds = new Set(primaryList.map((rx) => rx?.id).filter(Boolean));
     const secondaryList = Array.isArray(storedPrescriptions) ? storedPrescriptions : [];
 
     [...primaryList, ...secondaryList].forEach((rx) => {
       if (!rx || !rx.id || deletedSet.has(rx.id)) return;
+      if (rx.clinicId && currentClinic?.id && rx.clinicId !== currentClinic.id) return;
+      // Ignore unscoped legacy localStorage entries that don't belong to this clinic's DB records
+      if (!primaryIds.has(rx.id) && (!rx.clinicId || rx.clinicId !== currentClinic?.id)) return;
       const existing = map.get(rx.id);
       map.set(rx.id, existing ? { ...rx, ...existing } : rx);
     });
 
     return Array.from(map.values());
-  }, [prescriptions, storedPrescriptions, localDeletedIds]);
+  }, [prescriptions, storedPrescriptions, localDeletedIds, currentClinic?.id]);
 
   const filtered = useMemo(() => {
     const q = (search || globalSearch || '').trim().toLowerCase();

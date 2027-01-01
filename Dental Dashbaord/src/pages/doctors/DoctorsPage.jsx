@@ -76,7 +76,7 @@ export function DoctorsPage() {
   });
   const [addBranchOpen, setAddBranchOpen] = useState(false);
   const [savingBranch, setSavingBranch] = useState(false);
-  const [newBranchForm, setNewBranchForm] = useState({ name: '', location: '', phone: '' });
+  const [newBranchForm, setNewBranchForm] = useState({ name: '', location: '', phone: '', planId: 'PLAN-BRANCH-MONTHLY' });
 
   const safeBranches = useMemo(
     () =>
@@ -143,13 +143,22 @@ export function DoctorsPage() {
     }
     setSavingBranch(true);
     try {
+      const planCatalog = {
+        'PLAN-TRIAL': { name: 'Sub-Branch Trial (14 Days)', price: 0 },
+        'PLAN-BRANCH-MONTHLY': { name: 'Sub-Branch Monthly (₹1,499/mo)', price: 1499 },
+        'PLAN-BRANCH-YEARLY': { name: 'Sub-Branch Yearly (₹12,999/yr)', price: 12999 },
+      };
+      const chosen = planCatalog[newBranchForm.planId] || planCatalog['PLAN-BRANCH-MONTHLY'];
       await addBranch({
         name: newBranchForm.name.trim(),
         location: newBranchForm.location.trim(),
         phone: newBranchForm.phone.trim(),
+        planId: newBranchForm.planId || 'PLAN-BRANCH-MONTHLY',
+        planName: chosen.name,
+        planPrice: chosen.price,
       });
       setAddBranchOpen(false);
-      setNewBranchForm({ name: '', location: '', phone: '' });
+      setNewBranchForm({ name: '', location: '', phone: '', planId: 'PLAN-BRANCH-MONTHLY' });
     } catch (err) {
       pushToast?.(err?.message || 'Could not create branch.', 'error');
     } finally {
@@ -498,8 +507,10 @@ export function DoctorsPage() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between border-t border-[#E7ECF2] pt-3 text-xs">
-                    <span className="font-semibold text-[#5B6B82]">{branchStaffCount} Staff Assigned</span>
-                    <Badge variant="success" dot>Active</Badge>
+                    <span className="font-semibold text-[#5B6B82]">{branchStaffCount} Staff · {br.planName || 'Parent Plan'}</span>
+                    <Badge variant={br.planStatus === 'Pending Payment' ? 'warning' : 'success'} dot>
+                      {br.planStatus || 'Active'}
+                    </Badge>
                   </div>
                 </div>
               );
@@ -601,6 +612,21 @@ export function DoctorsPage() {
           <Input label="Branch Name *" value={newBranchForm.name} onChange={(e) => setNewBranchForm((p) => ({ ...p, name: e.target.value }))} placeholder="e.g., Anna Nagar Branch" required />
           <Input label="Location / Area" value={newBranchForm.location} onChange={(e) => setNewBranchForm((p) => ({ ...p, location: e.target.value }))} placeholder="e.g., Chennai" />
           <Input label="Branch Phone" value={newBranchForm.phone} onChange={(e) => setNewBranchForm((p) => ({ ...p, phone: e.target.value }))} placeholder="+91 98400 00000" />
+          <Select
+            label="Sub-Branch Add-On Plan (Discounted) *"
+            value={newBranchForm.planId}
+            onChange={(e) => setNewBranchForm((p) => ({ ...p, planId: e.target.value }))}
+            options={[
+              { value: 'PLAN-BRANCH-MONTHLY', label: 'Sub-Branch Monthly — ₹1,499 / month (50% Off Main Plan)' },
+              { value: 'PLAN-BRANCH-YEARLY', label: 'Sub-Branch Yearly — ₹12,999 / year (Save ₹4,989)' },
+              { value: 'PLAN-TRIAL', label: 'Sub-Branch Free Trial — ₹0 (14 Days)' },
+            ]}
+          />
+          {newBranchForm.planId !== 'PLAN-TRIAL' && (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+              Sub-branch status starts as <strong>Pending Payment</strong>. Complete payment via PhonePe UPI QR or Razorpay in <strong>Subscriptions</strong> to activate.
+            </p>
+          )}
         </form>
       </Modal>
 

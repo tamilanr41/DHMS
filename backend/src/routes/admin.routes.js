@@ -1447,6 +1447,54 @@ router.get('/clinics/:clinicId/documents', async (req, res, next) => {
   }
 });
 
+// Super Admin approves a clinic's newly created sub-branch
+router.post('/clinics/:clinicId/branches/:branchId/approve', async (req, res, next) => {
+  try {
+    const { clinicId, branchId } = req.params;
+    const clnRes = await query('SELECT name, branches FROM clinics WHERE id = $1 LIMIT 1', [clinicId]);
+    const clinic = clnRes.rows[0];
+    if (!clinic) throw notFoundErr('Clinic not found');
+
+    const branches = Array.isArray(clinic.branches) ? clinic.branches : [];
+    const target = branches.find((b) => b.id === branchId);
+    if (!target) throw notFoundErr(`Branch ${branchId} not found`);
+
+    const isTrial = target.planId === 'PLAN-TRIAL';
+    const isAlreadyPaid = Boolean(target.paidAt || target.upiRef);
+    const nextStatus = isTrial ? 'Free Trial' : isAlreadyPaid ? 'Active' : 'Pending Payment';
+
+    const updated = branches.map((b) =>
+      b.id === branchId
+        ? {
+            ...b,
+            approvalStatus: 'Approved',
+            planStatus: nextStatus,
+            approvedAt: new Date().toISOString(),
+            approvedBy: req.admin.name,
+          }
+        : b
+    );
+
+    await query('UPDATE clinics SET branches = $1::jsonb, updated_at = NOW() WHERE id = $2', [
+      JSON.stringify(updated),
+      clinicId,
+    ]);
+
+    await logAudit({
+      scope: 'admin',
+      clinicId,
+      actorId: req.admin.id,
+      actorName: req.admin.name,
+      module: 'Clinics',
+      action: `Approved sub-branch ${branchId} (${target.name}) for ${clinic.name} → Status: ${nextStatus}`,
+    });
+
+    res.json({ ok: true, data: { branchId, planStatus: nextStatus, branches: updated } });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ---- PLATFORM SETTINGS ----
 router.put('/settings', requireAdminPermission('settings.view'), async (req, res, next) => {
   try {

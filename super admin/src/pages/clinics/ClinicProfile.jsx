@@ -146,6 +146,7 @@ export function ClinicProfile() {
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: LayoutGrid },
+    { id: 'hierarchy', label: 'Branches & Hierarchy', icon: Building2 },
     { id: 'details', label: 'Clinic Details', icon: Building2 },
     { id: 'doctors', label: 'Users, Roles & Support', icon: Users, count: clinicUsers.length || clinic.membersCount || 0 },
     { id: 'subscription', label: 'Subscription', icon: CreditCard },
@@ -332,6 +333,70 @@ export function ClinicProfile() {
               </div>
             </div>
           )}
+
+          {activeTab === 'hierarchy' && (() => {
+            const branchList = Array.isArray(clinic.branchList) && clinic.branchList.length > 0
+              ? clinic.branchList
+              : Array.isArray(clinic.branchesList) && clinic.branchesList.length > 0
+              ? clinic.branchesList
+              : [{ id: 'BR-01', name: 'Main Branch', location: clinic.city || clinic.location || 'Primary', phone: clinic.contact || '' }];
+            const isPaidClinic = sub?.status === 'Active' || clinic.status === 'Active';
+            const paidBadgeText = isPaidClinic ? 'Paid · Active' : sub?.status || clinic.status || 'Free Trial';
+            return (
+              <div className="space-y-4">
+                <div className="rounded-[16px] border-2 border-[#063B7E]/25 bg-[#F4F9FF] p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#063B7E] text-white">
+                        <Building2 className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#0284C7]">Parent Clinic</p>
+                        <h3 className="text-base font-extrabold text-[#0B1930]">{clinic.name}</h3>
+                        <p className="font-mono text-xs text-[#5B6B82]">{clinic.id} · {clinic.ownerName}</p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${isPaidClinic ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>
+                        {paidBadgeText}
+                      </span>
+                      <span className="rounded-full bg-white border border-slate-200 px-3 py-1 text-xs font-semibold text-[#0B1930]">
+                        {branchList.length} Branch{branchList.length === 1 ? '' : 'es'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="ml-5 space-y-3 border-l-2 border-dashed border-[#BFDDF0] pl-5">
+                  {branchList.map((br, idx) => {
+                    const brName = typeof br === 'string' ? br : br.name || `Branch ${idx + 1}`;
+                    const brId = typeof br === 'string' ? `BR-0${idx + 1}` : br.id || `BR-0${idx + 1}`;
+                    const brStaff = clinicUsers.filter((u) => (u.assignedBranch || 'Main Branch') === brName).length;
+                    return (
+                      <div key={brId} className="relative rounded-[14px] border border-[#E7ECF2] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+                        <span className="hidden sm:block absolute -left-[22px] top-1/2 h-[2px] w-5 bg-[#BFDDF0]" />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-[11px] font-bold rounded bg-[#F1F5F9] px-2 py-0.5 text-[#142B4A]">{brId}</span>
+                            <p className="font-bold text-sm text-[#0B1930]">{brName}</p>
+                            {idx === 0 && (
+                              <span className="text-[10px] font-bold uppercase text-[#0284C7] bg-sky-50 px-2 py-0.5 rounded-full">Primary</span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-xs text-[#64748B]">
+                            {(typeof br === 'object' && br.location) || clinic.city || '—'} · {(typeof br === 'object' && br.phone) || clinic.contact || '—'} · <strong>{brStaff}</strong> staff assigned
+                          </p>
+                        </div>
+                        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${isPaidClinic ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                          {isPaidClinic ? 'Covered by Plan' : 'Trial / Pending Sub'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {activeTab === 'details' && (
             <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 text-sm">

@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../ui';
 import { formatDate, todayISO } from '../../utils/formatters';
+import { useApp } from '../../context/AppContext';
 
 const INK_COLORS = [
   { id: 'blue', label: 'Medical Blue', value: '#1d4ed8', ring: 'ring-blue-600' },
@@ -41,12 +42,27 @@ export function DoctorPrescriptionPadModal({
   isOpen,
   onClose,
   patient,
-  dentistName = 'Dr. Aarav Sharma',
-  dentistRegNo = 'TN-DENT-2024-8841',
-  dentistDegree = 'BDS, MDS (Endodontics)',
+  dentistName,
+  dentistRegNo,
+  dentistDegree,
   onSavePrescription,
   initialNotes = '',
 }) {
+  const { currentClinic, currentUser } = useApp() || {};
+  const resolvedClinicName = currentClinic?.name || 'Dental Clinic';
+  const resolvedTagline = currentClinic?.tagline || 'Comprehensive Dental Care & Speciality Practice';
+  const resolvedAddress = currentClinic?.address || currentClinic?.city || '';
+  const resolvedPhone = currentClinic?.phone || '';
+  const resolvedEmail = currentClinic?.email || '';
+  const resolvedRegNo = dentistRegNo || currentClinic?.regNumber || currentUser?.regNo || '—';
+  const resolvedDoctorName = dentistName || currentUser?.name || 'Consulting Doctor';
+  const resolvedDegree = dentistDegree || currentUser?.qualification || currentUser?.specialty || '';
+  const initials = resolvedClinicName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() || '')
+    .join('') || 'DC';
   const canvasRef = useRef(null);
   const [tool, setTool] = useState('pen');
   const [color, setColor] = useState(INK_COLORS[0].value);
@@ -436,30 +452,36 @@ export function DoctorPrescriptionPadModal({
         <div className="flex flex-1 justify-center overflow-y-auto bg-slate-900/60 p-4 md:p-6">
           <div className="relative flex min-h-[700px] w-full max-w-3xl flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-slate-800 shadow-xl md:p-8">
             <div>
-              {/* Clinic Letterhead */}
+              {/* Clinic Letterhead (Synced live from Clinic Settings) */}
               <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#0f172a] pb-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-700 to-indigo-800 text-xl font-black text-white shadow-md">
-                    ZX
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-700 to-indigo-800 text-lg font-black text-white shadow-md">
+                    {initials}
                   </div>
                   <div>
                     <h1 className="text-xl font-black uppercase tracking-tight text-[#07142b]">
-                      ZhanX Dental Care &amp; Speciality Clinic
+                      {resolvedClinicName}
                     </h1>
                     <p className="text-[11.5px] font-semibold text-slate-600">
-                      Center for Advanced Oral Surgery, Implantology &amp; Aesthetic Dentistry
+                      {resolvedTagline}
                     </p>
                     <p className="font-mono text-[10px] text-slate-500">
-                      Reg. No: <strong className="text-[#0f172a]">{dentistRegNo}</strong> · NABH Accredited Practice
+                      Reg. No: <strong className="text-[#0f172a]">{resolvedRegNo}</strong>
                     </p>
                   </div>
                 </div>
 
                 <div className="text-right text-[11px] leading-tight text-slate-600">
-                  <p className="font-bold text-[#07142b]">{dentistName}</p>
-                  <p className="text-[10px] text-slate-500">{dentistDegree}</p>
-                  <p className="mt-1 font-mono text-[10px]">+91 98400 12345 / 044-28114400</p>
-                  <p className="text-[9.5px] text-slate-400">124, Cathedral Road, Chennai - 600086</p>
+                  <p className="font-bold text-[#07142b]">{resolvedDoctorName}</p>
+                  {resolvedDegree && <p className="text-[10px] text-slate-500">{resolvedDegree}</p>}
+                  {(resolvedPhone || resolvedEmail) && (
+                    <p className="mt-1 font-mono text-[10px]">
+                      {[resolvedPhone, resolvedEmail].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                  {resolvedAddress && (
+                    <p className="text-[9.5px] text-slate-400">{resolvedAddress}</p>
+                  )}
                 </div>
               </div>
 

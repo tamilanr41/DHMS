@@ -1423,6 +1423,30 @@ router.post('/clinics/:clinicId/users/:userId/reset-password', async (req, res, 
   }
 });
 
+// Lazy-load full base64 document images/PDFs for an approved clinic profile
+router.get('/clinics/:clinicId/documents', async (req, res, next) => {
+  try {
+    const { clinicId } = req.params;
+    const clnRes = await query('SELECT meta, email FROM clinics WHERE id = $1 LIMIT 1', [clinicId]);
+    const metaDocs = Array.isArray(clnRes.rows[0]?.meta?.documents) ? clnRes.rows[0].meta.documents : [];
+    const hasBlobs = metaDocs.some((d) => d && d.dataUrl);
+    if (hasBlobs) {
+      return res.json({ ok: true, data: metaDocs });
+    }
+    // Fallback to originating onboarding request documents
+    const reqRes = await query(
+      `SELECT data->'documents' AS docs FROM saas_clinic_requests
+       WHERE data->>'clinicId' = $1 OR LOWER(COALESCE(data->>'email', '')) = LOWER($2)
+       ORDER BY updated_at DESC LIMIT 1`,
+      [clinicId, clnRes.rows[0]?.email || '']
+    );
+    const reqDocs = Array.isArray(reqRes.rows[0]?.docs) ? reqRes.rows[0].docs : metaDocs;
+    res.json({ ok: true, data: reqDocs });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ---- PLATFORM SETTINGS ----
 router.put('/settings', requireAdminPermission('settings.view'), async (req, res, next) => {
   try {

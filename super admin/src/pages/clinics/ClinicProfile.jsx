@@ -16,6 +16,8 @@ import {
   Edit3,
   CheckCircle2,
   RefreshCw,
+  Eye,
+  Download,
 } from 'lucide-react';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { Tabs } from '../../components/common/Tabs';
@@ -58,6 +60,11 @@ export function ClinicProfile() {
   const [newUserForm, setNewUserForm] = useState({ name: '', email: '', role: 'doctor', isClinicAdmin: false, phone: '', password: '' });
   const [saving, setSaving] = useState(false);
 
+  // Lazy-loaded full base64 clinic documents viewer state
+  const [clinicDocs, setClinicDocs] = useState([]);
+  const [docsLoading, setDocsLoading] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState(null);
+
   const notify = (msg, type = 'success') => {
     if (addToast) addToast(msg, type);
   };
@@ -85,6 +92,40 @@ export function ClinicProfile() {
   useEffect(() => {
     if (clinic?.id) loadClinicUsers();
   }, [clinic?.id, loadClinicUsers]);
+
+  const loadClinicDocs = useCallback(async () => {
+    if (!clinic?.id) return;
+    setDocsLoading(true);
+    try {
+      const res = await adminApiRequest(`/admin/clinics/${clinic.id}/documents`);
+      if (res?.ok && Array.isArray(res.data)) {
+        setClinicDocs(res.data);
+      }
+    } catch {
+      // fallback to summary docs
+    } finally {
+      setDocsLoading(false);
+    }
+  }, [clinic?.id]);
+
+  useEffect(() => {
+    if (activeTab === 'documents' && clinic?.id) {
+      loadClinicDocs();
+    }
+  }, [activeTab, clinic?.id, loadClinicDocs]);
+
+  const downloadDoc = (doc) => {
+    if (!doc?.dataUrl) {
+      notify('No file binary attached to this record.', 'error');
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = doc.dataUrl;
+    a.download = doc.fileName || `${doc.name || 'document'}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
 
   if (!clinic) {
     return (
@@ -492,19 +533,59 @@ export function ClinicProfile() {
             )
           )}
 
-          {activeTab === 'documents' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {(clinic.documents || []).map((d) => (
-                <div key={d.id} className="p-4 rounded-[12px] border border-[#E7ECF2] flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-[#0B1930]">{d.name}</p>
-                    <p className="text-xs text-[#8492A6] font-mono mt-0.5">{d.fileName}</p>
+          {activeTab === 'documents' && (() => {
+            const displayDocs = clinicDocs.length > 0 ? clinicDocs : clinic.documents || [];
+            if (docsLoading && displayDocs.length === 0) {
+              return <p className="text-sm text-[#8492A6] py-6 text-center">Loading documents…</p>;
+            }
+            if (displayDocs.length === 0) {
+              return <p className="text-sm text-[#8492A6] py-6 text-center">No documents uploaded for this clinic.</p>;
+            }
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {displayDocs.map((d) => (
+                  <div key={d.id || d.name} className="p-4 rounded-[14px] border border-[#E7ECF2] bg-[#FAFBFD] flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#0B1930]">{d.name}</p>
+                        <p className="text-xs text-[#8492A6] font-mono mt-0.5 truncate">{d.fileName}</p>
+                      </div>
+                      <StatusBadge status={d.status} />
+                    </div>
+                    {d.dataUrl && String(d.dataUrl).startsWith('data:image/') && (
+                      <img
+                        src={d.dataUrl}
+                        alt={d.name}
+                        onClick={() => setPreviewDoc(d)}
+                        className="h-32 w-full rounded-xl object-cover border border-[#E7ECF2] cursor-pointer hover:opacity-90"
+                      />
+                    )}
+                    <div className="flex items-center gap-2 pt-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        icon={Eye}
+                        disabled={!d.dataUrl}
+                        onClick={() => setPreviewDoc(d)}
+                      >
+                        {d.dataUrl ? 'View' : 'No Preview'}
+                      </Button>
+                      {d.dataUrl && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          icon={Download}
+                          onClick={() => downloadDoc(d)}
+                        >
+                          Download
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  <StatusBadge status={d.status} />
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            );
+          })()}
 
           {activeTab === 'activity' && (
             <div className="space-y-3">
@@ -524,7 +605,7 @@ export function ClinicProfile() {
 
       {/* Edit Role / Status / Fix User Modal */}
       <Modal
-        isOpen={Boolean(editUser)}
+        open={Boolean(editUser)}
         onClose={() => setEditUser(null)}
         title={`Fix Account — ${editUser?.email || ''}`}
       >
@@ -580,7 +661,7 @@ export function ClinicProfile() {
 
       {/* Reset Temporary Password Modal */}
       <Modal
-        isOpen={Boolean(resetUser)}
+        open={Boolean(resetUser)}
         onClose={() => setResetUser(null)}
         title={`Reset Password — ${resetUser?.name || ''}`}
       >
@@ -605,7 +686,7 @@ export function ClinicProfile() {
 
       {/* Add Clinic User Modal */}
       <Modal
-        isOpen={addUserOpen}
+        open={addUserOpen}
         onClose={() => setAddUserOpen(false)}
         title={`Add Login User — ${clinic.name}`}
       >
@@ -663,6 +744,42 @@ export function ClinicProfile() {
             <Button type="submit" variant="primary" disabled={saving}>{saving ? 'Creating…' : 'Create Account'}</Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Document Preview Modal */}
+      <Modal
+        open={Boolean(previewDoc)}
+        onClose={() => setPreviewDoc(null)}
+        title={previewDoc?.name || 'Document Preview'}
+        subtitle={previewDoc?.fileName}
+        size="lg"
+        footer={
+          previewDoc?.dataUrl ? (
+            <Button variant="primary" icon={Download} onClick={() => downloadDoc(previewDoc)}>
+              Download Document
+            </Button>
+          ) : null
+        }
+      >
+        {previewDoc?.dataUrl ? (
+          String(previewDoc.dataUrl).startsWith('data:image/') ? (
+            <img
+              src={previewDoc.dataUrl}
+              alt={previewDoc.name}
+              className="mx-auto max-h-[65vh] w-auto rounded-xl border border-[#E7ECF2] object-contain"
+            />
+          ) : (
+            <iframe
+              src={previewDoc.dataUrl}
+              title={previewDoc.name}
+              className="h-[65vh] w-full rounded-xl border border-[#E7ECF2]"
+            />
+          )
+        ) : (
+          <p className="py-10 text-center text-sm text-[#8492A6]">
+            No file preview available for this document.
+          </p>
+        )}
       </Modal>
     </DashboardLayout>
   );

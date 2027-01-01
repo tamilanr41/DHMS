@@ -178,7 +178,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         </div>
 
         {/* Navigation */}
-        <nav aria-label="Primary" className="flex-1 space-y-4 overflow-y-auto px-3 py-3.5">
+        <nav aria-label="Primary" className="flex-1 space-y-4 overflow-y-auto px-3 py-3.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {collapsed && !isMobile && (
             <button
               type="button"

@@ -286,7 +286,15 @@ export function DoctorsPage() {
           <Input label="First Name" value={editForm.firstName || ''} onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })} />
           <Input label="Last Name" value={editForm.lastName || ''} onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })} />
           <Input label="Contact Number" value={editForm.phone || ''} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
-          <Select label="Assigned Branch" value={editForm.assignedBranch || ''} onChange={(e) => setEditForm({ ...editForm, assignedBranch: e.target.value })} options={currentClinic.branches.map((b) => b.name)} />
+          <Select
+            label="Assigned Branch"
+            value={editForm.assignedBranch || ''}
+            onChange={(e) => setEditForm({ ...editForm, assignedBranch: e.target.value })}
+            options={(Array.isArray(currentClinic?.branches) && currentClinic.branches.length > 0
+              ? currentClinic.branches
+              : [{ name: 'Main Branch' }]
+            ).map((b) => (typeof b === 'string' ? b : b.name))}
+          />
           {editUser?.role === 'doctor' && (
             <>
               <Input label="Qualification" value={editForm.qualification || ''} onChange={(e) => setEditForm({ ...editForm, qualification: e.target.value })} />

@@ -11,7 +11,11 @@ const router = express.Router();
 router.use(requireClinicAuth);
 
 function mapClinicRow(row) {
+  const safeBranches = Array.isArray(row.branches) && row.branches.length > 0
+    ? row.branches
+    : [{ id: 'BR-01', name: 'Main Branch', location: row.city || 'Primary', phone: row.phone || '' }];
   return {
+    ...(row.meta || {}),
     id: row.id,
     name: row.name,
     tagline: row.tagline,
@@ -24,8 +28,7 @@ function mapClinicRow(row) {
     gst: row.gst,
     status: row.status,
     planId: row.plan_id,
-    branches: row.branches || [],
-    ...(row.meta || {}),
+    branches: safeBranches,
   };
 }
 

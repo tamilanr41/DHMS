@@ -23,6 +23,7 @@ import {
   Upload,
   Image as ImageIcon,
   Ban,
+  FlaskConical,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -2459,9 +2460,23 @@ export function AppointmentsPage() {
             <h2 className="text-base font-bold text-[#0B1930]">
               Treatment Plans ({consultState.treatmentPlans.length})
             </h2>
-            <Button variant="primary" size="sm" onClick={() => openAddPlanModal()}>
-              <Plus className="h-4 w-4" /> Add Treatment Plan
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const currentApt = appointments.find((a) => a.id === consultAptId);
+                  const pid = encodeURIComponent(currentApt?.patientId || '');
+                  const did = encodeURIComponent(currentApt?.doctorId || '');
+                  navigate(`/lab?patientId=${pid}&doctorId=${did}`);
+                }}
+              >
+                <FlaskConical className="h-4 w-4" /> Lab Request
+              </Button>
+              <Button variant="primary" size="sm" onClick={() => openAddPlanModal()}>
+                <Plus className="h-4 w-4" /> Add Treatment Plan
+              </Button>
+            </div>
           </div>
 
           {consultState.treatmentPlans.length === 0 ? (
@@ -2528,24 +2543,38 @@ export function AppointmentsPage() {
           size="xl"
         >
           <form onSubmit={handleSaveTreatmentPlanSubmit} className="space-y-4">
-            <Select
-              label="Patient / Appointment *"
-              value={planForm.appointmentId}
-              onChange={(e) => setPlanForm((p) => ({ ...p, appointmentId: e.target.value }))}
-            >
-              {appointments
-                .filter((a) => a.status !== 'Cancelled')
-                .map((a) => {
-                  const p = resolveRowPatient(a);
-                  const code = p ? getPatientIdLabel(p) : a.id;
-                  const name = resolveRowPatientName(a);
-                  return (
-                    <option key={a.id} value={a.id}>
-                      {code} — {name} ({formatDate(a.date)})
-                    </option>
-                  );
-                })}
-            </Select>
+            <div className="space-y-3">
+              <Select
+                label="Select Patient *"
+                value={planForm.appointmentId}
+                onChange={(e) => setPlanForm((p) => ({ ...p, appointmentId: e.target.value }))}
+              >
+                {appointments
+                  .filter((a) => a.status !== 'Cancelled')
+                  .map((a) => {
+                    const name = resolveRowPatientName(a);
+                    return (
+                      <option key={a.id} value={a.id}>
+                        {name}
+                      </option>
+                    );
+                  })}
+              </Select>
+              {(() => {
+                const selApt = appointments.find((a) => a.id === planForm.appointmentId);
+                const selPat = selApt ? resolveRowPatient(selApt) : null;
+                const selCode = selPat ? getPatientIdLabel(selPat) : selApt?.id || '—';
+                const selName = selApt ? resolveRowPatientName(selApt) : '—';
+                const selDate = selApt?.date ? formatDate(selApt.date) : '—';
+                return (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <Input label="Patient ID" value={selCode} readOnly className="bg-slate-50 font-mono font-bold" />
+                    <Input label="Patient Name" value={selName} readOnly className="bg-slate-50 font-semibold" />
+                    <Input label="Appointment Date" value={selDate} readOnly className="bg-slate-50" />
+                  </div>
+                );
+              })()}
+            </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input
@@ -3546,7 +3575,10 @@ export function AppointmentsPage() {
               <Select
                 label="Duration"
                 value={String(form.duration)}
-                onChange={(e) => setForm((p) => ({ ...p, duration: Number(e.target.value) }))}
+                onChange={(e) => {
+                  const nextDur = Number(e.target.value) || 30;
+                  setForm((p) => ({ ...p, duration: nextDur, time: '' }));
+                }}
               >
                 {DURATIONS.map((d) => (
                   <option key={d} value={String(d)}>
@@ -3556,13 +3588,13 @@ export function AppointmentsPage() {
               </Select>
             </div>
 
-            {/* Compact Available-Only Time Slot Picker (Booked slots hidden) */}
+            {/* Compact Available-Only Time Slot Picker (Synced dynamically to selected Duration) */}
             <div className="space-y-2 rounded-xl border border-blue-200 bg-white p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-bold text-[#061229]">
                   Available Time Slots *{' '}
                   <span className="font-medium text-slate-600">
-                    ({form.date ? formatDate(form.date) : 'Pick date'})
+                    ({form.date ? formatDate(form.date) : 'Pick date'} · {Number(form.duration) || 30} min interval)
                   </span>
                 </p>
                 <span className="text-[10px] font-semibold text-emerald-700">
@@ -3571,7 +3603,14 @@ export function AppointmentsPage() {
               </div>
 
               {(() => {
-                const openSlots = TIME_SLOTS.filter((s) => {
+                const step = Math.max(15, Number(form.duration) || 30);
+                const dynamicSlots = [];
+                for (let mins = 9 * 60; mins <= 19 * 60; mins += step) {
+                  const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+                  const mm = String(mins % 60).padStart(2, '0');
+                  dynamicSlots.push(`${hh}:${mm}`);
+                }
+                const openSlots = dynamicSlots.filter((s) => {
                   const isBooked = bookedSlotsMap.has(s);
                   const isPast = !editingApt && isPastTimeSlot(form.date, s);
                   return !isBooked && !isPast;

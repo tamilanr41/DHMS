@@ -8,6 +8,10 @@ import { signAccessToken, requireClinicAuth } from '../middleware/auth.js';
 import { verifyPassword, hashPassword, hashToken, generateId } from '../utils/password.js';
 import { badRequest, unauthorized, conflict } from '../utils/errors.js';
 import { logAudit } from '../services/audit.service.js';
+import { sendEmail } from '../services/email.service.js';
+
+// In-memory 6-digit password reset OTP store (15-min expiry)
+const resetOtpStore = new Map();
 
 const router = express.Router();
 
@@ -221,6 +225,90 @@ router.get('/me', requireClinicAuth, async (req, res) => {
     user: publicUser(req.user),
     effectivePermissions: req.effectivePermissions,
   });
+});
+
+// Easy Forgot Password — Step 1: Send 6-digit OTP reset code to email
+router.post('/forgot-password', async (req, res, next) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    if (!email || !email.includes('@')) throw badRequest('Please enter a valid registered email address.');
+
+    const { rows } = await query('SELECT id, name, email FROM users WHERE LOWER(email) = $1 LIMIT 1', [email]);
+    const user = rows[0];
+    if (!user) {
+      throw badRequest('No account found with this email address.');
+    }
+
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    const expiresAt = Date.now() + 15 * 60 * 1000;
+    resetOtpStore.set(email, { otp, userId: user.id, expiresAt });
+
+    const emailRes = await sendEmail({
+      to: email,
+      subject: 'ZhanX DentalCare — Password Reset Code',
+      html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+        <h2 style="color:#063B7E;margin:0 0 8px;">Password Reset Request</h2>
+        <p style="color:#475569;font-size:14px;">Hi ${user.name}, use the 6-digit verification code below to reset your ZhanX DentalCare password:</p>
+        <div style="font-size:32px;font-weight:800;letter-spacing:6px;color:#0B1930;background:#F1F7FF;padding:16px;text-align:center;border-radius:10px;margin:16px 0;">${otp}</div>
+        <p style="color:#64748b;font-size:12px;">This code expires in 15 minutes. If you did not request this, you can safely ignore this email.</p>
+      </div>`,
+    });
+
+    const sentViaEmail = Boolean(emailRes?.ok);
+    if (!sentViaEmail) {
+      resetOtpStore.delete(email);
+      throw badRequest(
+        emailRes?.error ||
+          'Could not deliver reset code email. Please verify your sending domain in Resend or contact support.'
+      );
+    }
+
+    res.json({
+      ok: true,
+      sentViaEmail: true,
+      message: `A 6-digit reset code has been sent to ${email}. Please check your inbox & spam folder.`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Easy Forgot Password — Step 2: Verify 6-digit OTP & set new password
+router.post('/reset-password', async (req, res, next) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const otp = String(req.body?.otp || '').trim();
+    const newPassword = String(req.body?.newPassword || '');
+
+    if (!email || !otp) throw badRequest('Email and 6-digit reset code are required.');
+    if (newPassword.length < 8) throw badRequest('New password must be at least 8 characters.');
+
+    const entry = resetOtpStore.get(email);
+    if (!entry) throw badRequest('Reset code expired or not requested. Please request a new code.');
+    if (Date.now() > entry.expiresAt) {
+      resetOtpStore.delete(email);
+      throw badRequest('Reset code has expired. Please request a new code.');
+    }
+    if (entry.otp !== otp) throw badRequest('Incorrect reset code. Please check and try again.');
+
+    const passwordHash = await hashPassword(newPassword);
+    await query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2', [
+      passwordHash,
+      entry.userId,
+    ]);
+    resetOtpStore.delete(email);
+
+    await logAudit({
+      scope: 'clinic',
+      actorId: entry.userId,
+      module: 'Auth',
+      action: `Password reset via Forgot Password OTP (${email})`,
+    });
+
+    res.json({ ok: true, message: 'Password updated successfully! You can now sign in.' });
+  } catch (err) {
+    next(err);
+  }
 });
 
 export default router;

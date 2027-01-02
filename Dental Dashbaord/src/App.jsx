@@ -22,6 +22,7 @@ import { BillingPage } from './pages/billing/BillingPage';
 import { RevenuePage } from './pages/revenue/RevenuePage';
 import { DoctorsPage } from './pages/doctors/DoctorsPage';
 import { InventoryPage } from './pages/inventory/InventoryPage';
+import { LabOrdersPage } from './pages/lab/LabOrdersPage';
 import { RolesPermissionsPage } from './pages/roles-permissions/RolesPermissionsPage';
 import { SubscriptionsPage } from './pages/subscriptions/SubscriptionsPage';
 
@@ -115,6 +116,7 @@ function AppRoutes() {
           <Route path="revenue" element={<ProtectedRoute moduleKey="revenue"><RevenuePage /></ProtectedRoute>} />
           <Route path="doctors" element={<ProtectedRoute moduleKey="doctors"><DoctorsPage /></ProtectedRoute>} />
           <Route path="inventory" element={<ProtectedRoute moduleKey="inventory"><InventoryPage /></ProtectedRoute>} />
+          <Route path="lab" element={<ProtectedRoute moduleKey="prescriptions"><LabOrdersPage /></ProtectedRoute>} />
           <Route path="roles-permissions" element={<ProtectedRoute moduleKey="roles"><RolesPermissionsPage /></ProtectedRoute>} />
           <Route path="subscriptions" element={<ProtectedRoute moduleKey="subscriptions"><SubscriptionsPage /></ProtectedRoute>} />
 

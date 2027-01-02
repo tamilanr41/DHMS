@@ -42,7 +42,12 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
-  const [resetSent, setResetSent] = useState(false);
+  const [resetStep, setResetStep] = useState(1); // 1: enter email, 2: enter OTP + new password, 3: done
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetNewPwd, setResetNewPwd] = useState('');
+  const [resetConfirmPwd, setResetConfirmPwd] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState('');
 
   const resetPasswordErrorToNormal = () => {
     setPasswordError(false);
@@ -80,11 +85,80 @@ export function LoginPage() {
     }
   };
 
-  const handleReset = (e) => {
-    e.preventDefault();
-    if (!resetEmail.trim()) return;
-    setResetSent(true);
-    pushToast?.('Contact your Clinic Administrator to reset your password.', 'info');
+  const openForgotModal = () => {
+    setResetEmail(email || '');
+    setResetStep(1);
+    setResetOtp('');
+    setResetNewPwd('');
+    setResetConfirmPwd('');
+    setResetError('');
+    setForgotOpen(true);
+  };
+
+  const handleSendResetCode = async (e) => {
+    e?.preventDefault?.();
+    setResetError('');
+    if (!resetEmail.trim()) {
+      setResetError('Please enter your registered email.');
+      return;
+    }
+    setResetLoading(true);
+    try {
+      const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+      const res = await fetch(`${apiBase}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: resetEmail.trim().toLowerCase() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error?.message || 'Could not send reset code.');
+      setResetStep(2);
+      pushToast?.(json.message || 'Reset code sent.', 'success');
+    } catch (err) {
+      setResetError(err.message || 'Failed to send reset code.');
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const handleConfirmReset = async (e) => {
+    e?.preventDefault?.();
+    setResetError('');
+    if (!resetOtp.trim()) {
+      setResetError('Enter the 6-digit reset code.');
+      return;
+    }
+    if (resetNewPwd.length < 8) {
+      setResetError('New password must be at least 8 characters.');
+      return;
+    }
+    if (resetNewPwd !== resetConfirmPwd) {
+      setResetError('Passwords do not match.');
+      return;
+    }
+    setResetLoading(true);
+    try {
+      const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+      const res = await fetch(`${apiBase}/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: resetEmail.trim().toLowerCase(),
+          otp: resetOtp.trim(),
+          newPassword: resetNewPwd,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error?.message || 'Password reset failed.');
+      setResetStep(3);
+      setEmail(resetEmail.trim().toLowerCase());
+      setPassword('');
+      pushToast?.('Password reset successfully! Sign in with your new password.', 'success');
+    } catch (err) {
+      setResetError(err.message || 'Password reset failed.');
+    } finally {
+      setResetLoading(false);
+    }
   };
 
   const passwordBoxClass = passwordError
@@ -307,11 +381,7 @@ export function LoginPage() {
               </label>
               <button
                 type="button"
-                onClick={() => {
-                  setResetEmail(email);
-                  setResetSent(false);
-                  setForgotOpen(true);
-                }}
+                onClick={openForgotModal}
                 className="text-[11.5px] font-bold text-[#0284C7] hover:underline cursor-pointer"
               >
                 Forgot Password?
@@ -338,35 +408,21 @@ export function LoginPage() {
             <div className="h-px flex-1 bg-slate-200" />
           </div>
 
-          {/* Dual Action Cards */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <Link
-              to="/signup?flow=role"
-              state={{ flow: 'role', step: 1 }}
-              className="group flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 transition-colors hover:border-[#063B7E]/40 hover:bg-[#F0F7FF]"
-            >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#063B7E]">
-                <UserPlus className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 leading-tight">
-                <span className="block text-xs font-bold text-[#0B1930]">New Staff?</span>
-                <span className="block truncate text-[10.5px] text-[#64748B]">Request access</span>
-              </div>
-            </Link>
-
-            <Link
-              to="/register-clinic"
-              className="group flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 transition-colors hover:border-[#063B7E]/40 hover:bg-[#F0F7FF]"
-            >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#063B7E]">
-                <Building2 className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 leading-tight">
-                <span className="block text-xs font-bold text-[#0B1930]">New Clinic?</span>
-                <span className="block truncate text-[10.5px] text-[#64748B]">30-day trial</span>
-              </div>
-            </Link>
-          </div>
+          {/* Single New Clinic Registration Card */}
+          <Link
+            to="/signup?flow=role"
+            state={{ flow: 'role', step: 1 }}
+            className="group flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 transition-colors hover:border-[#063B7E]/40 hover:bg-[#F0F7FF]"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#063B7E]">
+              <Building2 className="h-4 w-4" />
+            </span>
+            <div className="leading-tight text-left">
+              <span className="block text-xs font-bold text-[#0B1930]">New Clinic?</span>
+              <span className="block text-[10.5px] text-[#64748B]">Register clinic &amp; choose plan</span>
+            </div>
+            <ArrowRight className="ml-auto h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-[#063B7E]" />
+          </Link>
         </div>
 
         <p className="text-center text-[11px] font-medium text-[#64748B]">
@@ -377,40 +433,91 @@ export function LoginPage() {
         </p>
       </div>
 
-      {/* Forgot Password Modal */}
+      {/* Real 2-Step Forgot Password Modal */}
       <Modal
         open={forgotOpen}
         onClose={() => setForgotOpen(false)}
-        title="Reset Password"
-        subtitle="We will prepare a password reset request for your clinic account."
+        title="Forgot Password"
+        subtitle={
+          resetStep === 1
+            ? 'Enter your registered email to receive a 6-digit reset code.'
+            : resetStep === 2
+            ? 'Enter the reset code and choose a new password.'
+            : 'Your password has been updated!'
+        }
         size="sm"
         footer={
-          resetSent ? (
-            <Button onClick={() => setForgotOpen(false)}>Close</Button>
+          resetStep === 3 ? (
+            <Button variant="primary" onClick={() => setForgotOpen(false)}>Back to Sign In</Button>
+          ) : resetStep === 2 ? (
+            <>
+              <Button variant="secondary" onClick={() => setResetStep(1)}>Back</Button>
+              <Button variant="primary" loading={resetLoading} onClick={handleConfirmReset}>
+                Reset Password
+              </Button>
+            </>
           ) : (
             <>
-              <Button variant="secondary" onClick={() => setForgotOpen(false)}>
-                Cancel
+              <Button variant="secondary" onClick={() => setForgotOpen(false)}>Cancel</Button>
+              <Button variant="primary" loading={resetLoading} onClick={handleSendResetCode}>
+                Send Reset Code
               </Button>
-              <Button onClick={handleReset}>Send Reset Link</Button>
             </>
           )
         }
       >
-        {resetSent ? (
-          <div className="rounded-[12px] border border-[#C9EFE2] bg-[#E9F8F3] p-4 text-sm text-[#177E5F]">
-            For security reasons, clinic credentials are managed by your Clinic Administrator. Please
-            contact your Clinic Admin to reset access for <strong>{resetEmail}</strong>.
-          </div>
-        ) : (
-          <Input
-            label="Registered Email ID"
-            type="email"
-            value={resetEmail}
-            onChange={(e) => setResetEmail(e.target.value)}
-            placeholder="name@yourclinic.in"
-          />
-        )}
+        <div className="space-y-3">
+          {resetError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+              {resetError}
+            </div>
+          )}
+          {resetStep === 1 && (
+            <Input
+              label="Registered Email ID"
+              type="email"
+              value={resetEmail}
+              onChange={(e) => setResetEmail(e.target.value)}
+              placeholder="name@yourclinic.in"
+              required
+            />
+          )}
+          {resetStep === 2 && (
+            <form onSubmit={handleConfirmReset} className="space-y-3">
+              <div className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-[#063B7E]">
+                Enter the 6-digit verification code sent to <strong>{resetEmail}</strong>.
+              </div>
+              <Input
+                label="6-Digit Reset Code"
+                value={resetOtp}
+                onChange={(e) => setResetOtp(e.target.value)}
+                placeholder="123456"
+                required
+              />
+              <Input
+                label="New Password (min 8 chars)"
+                type="password"
+                value={resetNewPwd}
+                onChange={(e) => setResetNewPwd(e.target.value)}
+                placeholder="Enter new password"
+                required
+              />
+              <Input
+                label="Confirm New Password"
+                type="password"
+                value={resetConfirmPwd}
+                onChange={(e) => setResetConfirmPwd(e.target.value)}
+                placeholder="Re-enter new password"
+                required
+              />
+            </form>
+          )}
+          {resetStep === 3 && (
+            <div className="rounded-[12px] border border-[#C9EFE2] bg-[#E9F8F3] p-4 text-sm text-[#177E5F]">
+              Password updated successfully for <strong>{resetEmail}</strong>. You can now sign in with your new password!
+            </div>
+          )}
+        </div>
       </Modal>
     </div>
   );

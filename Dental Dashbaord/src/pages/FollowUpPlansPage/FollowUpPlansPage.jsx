@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Plus,
   Stethoscope,
+  Eye,
   Trash2,
   Edit3,
   ClipboardList,
@@ -349,6 +350,7 @@ export function FollowUpPlansPage() {
     updatePatient,
     deleteAppointment,
     addPrescription,
+    addInvoice,
     pushToast,
     can,
   } = useApp();
@@ -923,6 +925,29 @@ export function FollowUpPlansPage() {
       });
     }
 
+    // Automatically add Treatment Estimate Cost to Invoices & Billing
+    if (addInvoice && Number(newPlan.estCost || 0) > 0) {
+      addInvoice({
+        patientId: target.patientId || '',
+        patientName: resolvedName,
+        doctorId: target.doctorId || '',
+        doctorName: target.doctorName || 'Doctor',
+        date: todayISO(),
+        items: [
+          {
+            name: `${newPlan.treatmentName} (Tooth #${newPlan.tooth})`,
+            type: 'Treatment',
+            qty: 1,
+            price: Number(newPlan.estCost),
+          },
+        ],
+        total: Number(newPlan.estCost),
+        paid: 0,
+        status: 'Pending',
+        notes: `Auto-added from Follow-Up Treatment Plan (${newPlan.id})`,
+      });
+    }
+
     pushToast?.('Follow-Up treatment plan saved.', 'success');
     setModalOpen(false);
     setActiveProfile({ aptId: target.id, planId: newPlan.id });
@@ -995,6 +1020,8 @@ export function FollowUpPlansPage() {
       medForm.injectionType === 'Other'
         ? medForm.customInjectionType.trim() || 'Other'
         : medForm.injectionType;
+    const isGeneralVisit = String(medForm.consultation || 'General Visit') === 'General Visit';
+    const chargeAmt = Number(medForm.chargeAmount || 0);
 
     const existingRecords = Array.isArray(plan.medicalRecords) ? plan.medicalRecords : [];
 
@@ -1003,11 +1030,13 @@ export function FollowUpPlansPage() {
       visitLabel: selectedSch
         ? `Visit #${selectedSch.visitNumber} — ${selectedSch.purpose}`
         : 'General Plan Record',
-      medicine: medForm.medicine.trim(),
-      anaesthesia: medForm.anaesthesia,
-      quantityValue: medForm.quantityValue.trim(),
-      quantityUnit: medForm.quantityUnit,
-      injectionType: resolvedInjectionType,
+      consultation: medForm.consultation || 'General Visit',
+      medicine: isGeneralVisit ? '' : medForm.medicine.trim(),
+      anaesthesia: isGeneralVisit ? '' : medForm.anaesthesia,
+      quantityValue: isGeneralVisit ? '' : medForm.quantityValue.trim(),
+      quantityUnit: isGeneralVisit ? '' : medForm.quantityUnit,
+      injectionType: isGeneralVisit ? '' : resolvedInjectionType,
+      chargeAmount: chargeAmt,
       notes: medForm.notes.trim(),
     };
 
@@ -1020,9 +1049,44 @@ export function FollowUpPlansPage() {
     );
 
     syncPlansToPatient(apt, nextPlans);
+
+    // Automatically add Consultation / Medical Record charge to Invoices & Billing
+    if (!editingMedId && addInvoice && chargeAmt > 0) {
+      const matchedPat = patients.find((p) => String(p.id) === String(apt.patientId));
+      const pName = resolvePatientName(apt, matchedPat, patients, appointments);
+      addInvoice({
+        patientId: apt.patientId || '',
+        patientName: pName,
+        doctorId: apt.doctorId || '',
+        doctorName: apt.doctorName || 'Doctor',
+        date: todayISO(),
+        items: [
+          {
+            name: isGeneralVisit
+              ? 'Consultation Fee (General Visit)'
+              : `${payload.consultation}${payload.medicine ? ` — ${payload.medicine}` : ''}`,
+            type: isGeneralVisit ? 'Consultation' : 'Procedure',
+            qty: 1,
+            price: chargeAmt,
+          },
+        ],
+        total: chargeAmt,
+        paid: 0,
+        status: 'Pending',
+        notes: `Auto-added from Medical Record (${payload.visitLabel})`,
+      });
+    }
+
     setEditingMedId(null);
     setMedicalRecordOpen(false);
-    pushToast?.(editingMedId ? 'Medical record updated.' : 'Medical record saved.', 'success');
+    pushToast?.(
+      editingMedId
+        ? 'Medical record updated.'
+        : chargeAmt > 0
+        ? `Medical record saved & ₹${chargeAmt} added to Billing.`
+        : 'Medical record saved.',
+      'success'
+    );
   };
 
   const handleDeleteMedicalRecord = (recId) => {
@@ -1533,87 +1597,105 @@ export function FollowUpPlansPage() {
               ))}
             </Select>
 
-<Select
-  label="Consultation"
-  value={form.consultation}
-  onChange={(e) => setForm((p) => ({ ...p, consultation: e.target.value }))}
->
-  <option value="">Select Consultation</option>
-  {CONSULTATION_OPTIONS.map((opt) => (
-    <option key={opt} value={opt}>
-      {opt}
-    </option>
-  ))}
-</Select>
-            <Input
-              label="Medicine / Tablet"
-              list="followup-medicine-options"
-              placeholder="e.g. Amoxicillin 500mg"
-              value={medForm.medicine}
-              onChange={(e) => setMedForm((p) => ({ ...p, medicine: e.target.value }))}
-            />
-            <datalist id="followup-medicine-options">
-              {medicineSuggestions.map((med) => (
-                <option key={med} value={med} />
-              ))}
-            </datalist>
-
             <Select
-              label="Anaesthesia"
-              value={medForm.anaesthesia}
-              onChange={(e) => setMedForm((p) => ({ ...p, anaesthesia: e.target.value }))}
+              label="Consultation"
+              value={medForm.consultation || 'General Visit'}
+              onChange={(e) => {
+                const val = e.target.value;
+                setMedForm((p) => ({
+                  ...p,
+                  consultation: val,
+                  chargeAmount: p.chargeAmount || (val === 'General Visit' ? '500' : ''),
+                }));
+              }}
             >
-              {ANAESTHESIA_OPTIONS.map((opt) => (
+              {CONSULTATION_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
                   {opt}
                 </option>
               ))}
             </Select>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Input
-                label="Quantity"
-                value={medForm.quantityValue}
-                onChange={(e) => setMedForm((p) => ({ ...p, quantityValue: e.target.value }))}
-                required
-              />
-              <Select
-                label="Unit"
-                value={medForm.quantityUnit}
-                onChange={(e) => setMedForm((p) => ({ ...p, quantityUnit: e.target.value }))}
-              >
-                {QUANTITY_UNITS.map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            
+            {String(medForm.consultation || 'General Visit') !== 'General Visit' && (
+              <>
+                <Input
+                  label="Medicine / Tablet"
+                  list="followup-medicine-options"
+                  placeholder="e.g. Amoxicillin 500mg"
+                  value={medForm.medicine}
+                  onChange={(e) => setMedForm((p) => ({ ...p, medicine: e.target.value }))}
+                />
+                <datalist id="followup-medicine-options">
+                  {medicineSuggestions.map((med) => (
+                    <option key={med} value={med} />
+                  ))}
+                </datalist>
 
-            <Select
-              label="Injection Type"
-              value={medForm.injectionType}
-              onChange={(e) => setMedForm((p) => ({ ...p, injectionType: e.target.value }))}
-            >
-              {INJECTION_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </Select>
+                <Select
+                  label="Anaesthesia"
+                  value={medForm.anaesthesia}
+                  onChange={(e) => setMedForm((p) => ({ ...p, anaesthesia: e.target.value }))}
+                >
+                  {ANAESTHESIA_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </Select>
 
-            {medForm.injectionType === 'Other' && (
-              <Input
-                label="Custom Injection Type"
-                placeholder="Enter injection type..."
-                value={medForm.customInjectionType}
-                onChange={(e) =>
-                  setMedForm((p) => ({ ...p, customInjectionType: e.target.value }))
-                }
-                required
-              />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input
+                    label="Quantity"
+                    value={medForm.quantityValue}
+                    onChange={(e) => setMedForm((p) => ({ ...p, quantityValue: e.target.value }))}
+                  />
+                  <Select
+                    label="Unit"
+                    value={medForm.quantityUnit}
+                    onChange={(e) => setMedForm((p) => ({ ...p, quantityUnit: e.target.value }))}
+                  >
+                    {QUANTITY_UNITS.map((u) => (
+                      <option key={u} value={u}>
+                        {u}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <Select
+                  label="Injection Type"
+                  value={medForm.injectionType}
+                  onChange={(e) => setMedForm((p) => ({ ...p, injectionType: e.target.value }))}
+                >
+                  {INJECTION_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </Select>
+
+                {medForm.injectionType === 'Other' && (
+                  <Input
+                    label="Custom Injection Type"
+                    placeholder="Enter injection type..."
+                    value={medForm.customInjectionType}
+                    onChange={(e) =>
+                      setMedForm((p) => ({ ...p, customInjectionType: e.target.value }))
+                    }
+                    required
+                  />
+                )}
+              </>
             )}
+
+            <Input
+              label="Consultation / Procedure Fee (₹) — Auto-added to Billing"
+              type="number"
+              min="0"
+              placeholder={String(medForm.consultation || 'General Visit') === 'General Visit' ? '500' : '1500'}
+              value={medForm.chargeAmount ?? (String(medForm.consultation || 'General Visit') === 'General Visit' ? '500' : '')}
+              onChange={(e) => setMedForm((p) => ({ ...p, chargeAmount: e.target.value }))}
+            />
 
             <Textarea
               label="Notes"
@@ -1820,6 +1902,18 @@ export function FollowUpPlansPage() {
                         >
                           <Stethoscope className="h-3.5 w-3.5" /> Consult
                         </Button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            plans.length > 0
+                              ? setActiveProfile({ aptId: apt.id, planId: plans[0].id })
+                              : openPlanModal(apt)
+                          }
+                          className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
+                          title="View Follow-Up Plan"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
                         {can('appointments', 'delete') && (
                           <button
                             type="button"
@@ -1857,23 +1951,38 @@ export function FollowUpPlansPage() {
         size="lg"
       >
         <form onSubmit={handleSaveFollowUpPlan} className="space-y-4">
-          <Select
-            label="Patient Appointment"
-            value={selectedAptId}
-            onChange={(e) => setSelectedAptId(e.target.value)}
-            required
-          >
-            {eligibleAppointments.map((apt) => {
-              const patient = patients.find((p) => String(p.id) === String(apt.patientId));
-              const name = resolvePatientName(apt, patient, patients, appointments);
-              const code = getPatientIdValue(apt, patient);
+          <div className="space-y-3">
+            <Select
+              label="Select Patient"
+              value={selectedAptId}
+              onChange={(e) => setSelectedAptId(e.target.value)}
+              required
+            >
+              {eligibleAppointments.map((apt) => {
+                const patient = patients.find((p) => String(p.id) === String(apt.patientId));
+                const name = resolvePatientName(apt, patient, patients, appointments);
+                return (
+                  <option key={apt.id} value={apt.id}>
+                    {name}
+                  </option>
+                );
+              })}
+            </Select>
+            {(() => {
+              const selApt = eligibleAppointments.find((a) => a.id === selectedAptId);
+              const selPat = selApt ? patients.find((p) => String(p.id) === String(selApt.patientId)) : null;
+              const selName = selApt ? resolvePatientName(selApt, selPat, patients, appointments) : '—';
+              const selCode = selApt ? getPatientIdValue(selApt, selPat) : '—';
+              const selDate = selApt?.date ? formatDate(selApt.date) : '—';
               return (
-                <option key={apt.id} value={apt.id}>
-                  {name} ({code}) — {apt.doctorName}
-                </option>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <Input label="Patient ID" value={selCode} readOnly className="bg-slate-50 font-mono font-bold" />
+                  <Input label="Patient Name" value={selName} readOnly className="bg-slate-50 font-semibold" />
+                  <Input label="Appointment Date" value={selDate} readOnly className="bg-slate-50" />
+                </div>
               );
-            })}
-          </Select>
+            })()}
+          </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Input

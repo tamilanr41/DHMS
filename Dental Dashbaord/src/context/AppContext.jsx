@@ -1154,13 +1154,61 @@ export function AppProvider({ children }) {
       const id = generateId('INV', invoices);
       const patient = patients.find((p) => p.id === data.patientId);
       const doctor = staff.find((s) => s.id === data.doctorId);
-      const subtotal = (data.items || []).reduce(
-        (sum, it) => sum + Number(it.qty || 1) * Number(it.unitPrice || 0),
-        0
-      );
+      const normalizedItems = (data.items || []).map((it) => {
+        const qty = Math.max(1, Number(it.qty || 1));
+        const unitPrice = Number(it.unitPrice ?? it.price ?? it.amount ?? 0);
+        return {
+          ...it,
+          name: it.name || it.description || 'Dental Service',
+          description: it.description || it.name || 'Dental Service',
+          type: it.type || 'Service',
+          qty,
+          unitPrice,
+          amount: qty * unitPrice,
+        };
+      });
+      const subtotal = normalizedItems.reduce((sum, it) => sum + it.amount, 0) || Number(data.totalAmount ?? data.total ?? 0);
       const discount = Number(data.discount) || 0;
+      const incomingPaid = Number(data.paidAmount ?? data.paid) || 0;
+      const targetDate = data.date || todayISO();
+      const targetBranchId = data.branchId || patient?.branchId || targetWriteBranch.id;
+
+      // Smart Consolidated Visit Invoice:
+      // If patient already has an open Pending invoice today on the same branch, append items cleanly instead of creating duplicates!
+      if (data.consolidate !== false && incomingPaid === 0 && data.patientId && normalizedItems.length > 0) {
+        const openInv = invoices.find(
+          (i) =>
+            i.patientId === data.patientId &&
+            i.date === targetDate &&
+            (i.branchId || targetWriteBranch.id) === targetBranchId &&
+            i.status === 'Pending' &&
+            Number(i.paidAmount || 0) === 0
+        );
+        if (openInv) {
+          const mergedItems = [...(openInv.items || []), ...normalizedItems];
+          const mergedSubtotal = mergedItems.reduce(
+            (sum, it) => sum + Math.max(1, Number(it.qty || 1)) * Number(it.unitPrice ?? it.price ?? it.amount ?? 0),
+            0
+          );
+          const mergedTotal = Math.max(0, mergedSubtotal - Number(openInv.discount || 0));
+          const mergedNotes = [openInv.notes, data.notes].filter(Boolean).join(' · ');
+          const updatedInv = {
+            ...openInv,
+            items: mergedItems,
+            totalAmount: mergedTotal,
+            notes: mergedNotes,
+          };
+          setInvoices((prev) => prev.map((x) => (x.id === openInv.id ? updatedInv : x)));
+          if (getClinicTokens().accessToken) {
+            clinicApi.updateInvoice(openInv.id, updatedInv).catch((err) => handleSyncError('Update Consolidated Invoice', err));
+          }
+          pushToast(`Added charge to open invoice ${openInv.id} (Total: ₹${mergedTotal}).`, 'success');
+          return updatedInv;
+        }
+      }
+
       const totalAmount = Math.max(0, subtotal - discount);
-      const paidAmount = Math.min(totalAmount, Number(data.paidAmount) || 0);
+      const paidAmount = Math.min(totalAmount, incomingPaid);
       const status =
         paidAmount >= totalAmount && totalAmount > 0
           ? 'Paid'
@@ -1170,6 +1218,9 @@ export function AppProvider({ children }) {
 
       const inv = {
         id,
+        items: normalizedItems,
+        source: data.source || normalizedItems[0]?.type || 'Billing',
+        notes: data.notes || '',
         patientId: data.patientId,
         patientName: (patient && resolvePersonName(patient, '')) || resolvePersonName(data, 'Unnamed Patient'),
         contact: cleanText(patient?.phone || data.contact),
@@ -1180,7 +1231,6 @@ export function AppProvider({ children }) {
         branchId: data.branchId || patient?.branchId || targetWriteBranch.id,
         branch: cleanText(data.branch || patient?.branch) || targetWriteBranch.name,
         date: data.date || todayISO(),
-        items: data.items || [],
         discount,
         totalAmount,
         paidAmount,

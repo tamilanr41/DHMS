@@ -53,7 +53,32 @@ const FULL_ADMIN_PERMS = {
  */
 export async function ensureBootstrapAccounts() {
   try {
-    // 1. Primary clinic
+    // 1. Ensure lab_orders table exists (PostgreSQL-backed Lab Module)
+    await query(`
+      CREATE TABLE IF NOT EXISTS lab_orders (
+        id TEXT PRIMARY KEY,
+        clinic_id TEXT NOT NULL,
+        branch_id TEXT DEFAULT 'BR-01',
+        branch_name TEXT DEFAULT 'Main Branch',
+        patient_id TEXT DEFAULT '',
+        patient_name TEXT DEFAULT '',
+        doctor_id TEXT DEFAULT '',
+        doctor_name TEXT DEFAULT '',
+        lab_work TEXT NOT NULL,
+        tooth TEXT DEFAULT '',
+        lab_partner TEXT DEFAULT 'External Dental Lab',
+        order_date TEXT DEFAULT '',
+        expected_date TEXT DEFAULT '',
+        cost NUMERIC DEFAULT 0,
+        status TEXT DEFAULT 'Requested',
+        notes TEXT DEFAULT '',
+        data JSONB DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+
+    // 2. Primary clinic
     await query(
       `INSERT INTO clinics (id, name, tagline, phone, email, address, status, branches, meta)
        VALUES ('CLN-001', 'ZhanX DentalCare', 'Multi-Specialty Dental Studio', '+91 98401 22440', 'care@smilecraftdental.in', 'Chennai, TN', 'Active', $1, '{}'::jsonb)

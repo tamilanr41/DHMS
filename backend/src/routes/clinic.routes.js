@@ -803,6 +803,109 @@ router.delete('/branches/:branchId', async (req, res, next) => {
   }
 });
 
+// ---- LAB ORDERS (PostgreSQL-backed, strict clinic_id isolation) ----
+router.get('/lab-orders', async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      'SELECT * FROM lab_orders WHERE clinic_id = $1 ORDER BY created_at DESC',
+      [req.clinicId]
+    );
+    res.json({
+      ok: true,
+      data: rows.map((r) => ({
+        id: r.id,
+        clinicId: r.clinic_id,
+        branchId: r.branch_id || 'BR-01',
+        branch: r.branch_name || 'Main Branch',
+        patientId: r.patient_id || '',
+        patientName: r.patient_name || '',
+        doctorId: r.doctor_id || '',
+        doctorName: r.doctor_name || '',
+        labWork: r.lab_work,
+        tooth: r.tooth || '',
+        labPartner: r.lab_partner || 'External Dental Lab',
+        orderDate: r.order_date || '',
+        expectedDate: r.expected_date || '',
+        cost: Number(r.cost || 0),
+        status: r.status || 'Requested',
+        notes: r.notes || '',
+        createdAt: r.created_at,
+      })),
+    });
+  } catch (err) { next(err); }
+});
+
+router.post('/lab-orders', async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    const id = b.id || `LAB-${Math.floor(1000 + Math.random() * 8999)}`;
+    const labWork = String(b.labWork || '').trim();
+    if (!labWork) throw badRequest('Lab work / test name is required.');
+    const cost = Math.max(0, Number(b.cost || 0));
+
+    await query(
+      `INSERT INTO lab_orders (
+         id, clinic_id, branch_id, branch_name, patient_id, patient_name,
+         doctor_id, doctor_name, lab_work, tooth, lab_partner,
+         order_date, expected_date, cost, status, notes, data
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+      [
+        id,
+        req.clinicId,
+        b.branchId || 'BR-01',
+        b.branch || 'Main Branch',
+        b.patientId || '',
+        b.patientName || '',
+        b.doctorId || '',
+        b.doctorName || '',
+        labWork,
+        b.tooth || '',
+        b.labPartner || 'External Dental Lab',
+        b.orderDate || new Date().toISOString().split('T')[0],
+        b.expectedDate || new Date().toISOString().split('T')[0],
+        cost,
+        b.status || 'Requested',
+        b.notes || '',
+        b,
+      ]
+    );
+
+    await logAudit({
+      scope: 'clinic',
+      clinicId: req.clinicId,
+      actorId: req.user.id,
+      actorName: req.user.name,
+      module: 'Lab Orders',
+      action: `Created lab order ${id}: ${labWork} for ${b.patientName || 'Patient'} (₹${cost})`,
+    });
+
+    res.status(201).json({ ok: true, data: { ...b, id, clinicId: req.clinicId, cost, status: b.status || 'Requested' } });
+  } catch (err) { next(err); }
+});
+
+router.patch('/lab-orders/:id', async (req, res, next) => {
+  try {
+    const existing = await query('SELECT * FROM lab_orders WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+    if (!existing.rows[0]) throw notFoundErr('Lab order not found');
+    const row = existing.rows[0];
+    const nextStatus = req.body?.status ?? row.status;
+    const nextNotes = req.body?.notes ?? row.notes;
+    const nextCost = req.body?.cost !== undefined ? Number(req.body.cost) : Number(row.cost || 0);
+    await query(
+      'UPDATE lab_orders SET status=$1, notes=$2, cost=$3, updated_at=NOW() WHERE id=$4 AND clinic_id=$5',
+      [nextStatus, nextNotes, nextCost, req.params.id, req.clinicId]
+    );
+    res.json({ ok: true, data: { id: req.params.id, status: nextStatus, notes: nextNotes, cost: nextCost } });
+  } catch (err) { next(err); }
+});
+
+router.delete('/lab-orders/:id', async (req, res, next) => {
+  try {
+    await query('DELETE FROM lab_orders WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 // ---- NOTIFICATIONS & AUDIT ----
 router.put('/notifications/:id/read', async (req, res, next) => {
   try {

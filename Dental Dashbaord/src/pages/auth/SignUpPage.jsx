@@ -55,6 +55,8 @@ export function SignUpPage() {
   const initialCtx = initialDraft?.doctorContext || {};
 
   const [step, setStep] = useState(() => (isAddBranchMode ? 2 : 1));
+  const [billingCycle, setBillingCycle] = useState('annual'); // 'annual' | 'monthly'
+  const [selectedPlanId, setSelectedPlanId] = useState('PLAN-TRIAL');
   const [errors, setErrors] = useState({});
   const [submittedReq, setSubmittedReq] = useState(null);
 
@@ -135,7 +137,7 @@ export function SignUpPage() {
         { num: 1, label: 'Choose Role' },
         { num: 2, label: 'Personal Info' },
         { num: 3, label: 'Clinic Details' },
-        { num: 4, label: 'Permissions' },
+        { num: 4, label: 'Subscription' },
         { num: 5, label: 'Confirmation' },
       ]
     : [
@@ -236,15 +238,8 @@ export function SignUpPage() {
   };
 
   return (
-    <AuthSplitShell
-      image={signupRoleHero}
-      imageAlt="Smiling dental team in consultation room"
-      topPill="Staff & Role Registration · Secure Access"
-      headline="Join your clinic team with"
-      headlineHighlight="role-based access."
-      subtitle="Register as a Clinic Owner, Doctor, or Receptionist. Once approved, access your branch-isolated dental workspace seamlessly."
-    >
-      <div className="w-full">
+    <div className="min-h-screen w-full bg-[#F4F8FD] px-4 py-8 sm:px-6 lg:py-10">
+      <div className="mx-auto w-full max-w-5xl">
         {/* Header */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -740,8 +735,173 @@ export function SignUpPage() {
             </div>
           )}
 
-          {/* STEP 4 — PERMISSIONS & SUMMARY */}
-          {step === 4 && (
+          {/* STEP 4 — SUBSCRIPTION (for Owners) / PERMISSIONS (for Staff) */}
+          {step === 4 && isOwner && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-[#0B1930]">Step 4 — Subscription</h2>
+                  <p className="text-xs text-[#8492A6]">
+                    Start with Free Trial or choose a plan. Clicking any plan selects it for activation.
+                  </p>
+                </div>
+                <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle('annual')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      billingCycle === 'annual' ? 'bg-[#0B1930] text-white' : 'text-slate-600'
+                    }`}
+                  >
+                    Annual
+                    <span className="rounded-full bg-[#38BDF8]/25 px-1.5 py-0.5 text-[10px] font-bold text-[#7DD3FC]">
+                      Save 20%
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle('monthly')}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      billingCycle === 'monthly' ? 'bg-[#0B1930] text-white' : 'text-slate-600'
+                    }`}
+                  >
+                    Monthly
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                {[
+                  {
+                    id: 'PLAN-TRIAL',
+                    name: 'Free Trial',
+                    badge: 'Priority #1',
+                    cycleLabel: '1 Month (30 Days)',
+                    price: 0,
+                    unit: billingCycle === 'annual' ? '/year' : '/month',
+                    desc: 'Full-featured 30-day onboarding trial for newly approved dental clinics.',
+                    dark: true,
+                    cta: 'Start Free Trial',
+                    features: [
+                      'Up to 3 Doctors & 10 Staff Members',
+                      'Appointment & Chair Scheduling',
+                      'Digital Patient Onboarding',
+                      'Basic Billing & GST Invoices',
+                      'Email Support',
+                    ],
+                  },
+                  {
+                    id: 'PLAN-MONTHLY',
+                    name: 'Monthly',
+                    badge: 'Popular',
+                    cycleLabel: '1 Month',
+                    price: billingCycle === 'annual' ? 2399 : 2999,
+                    unit: billingCycle === 'annual' ? '/month (billed yearly)' : '/month',
+                    desc: 'Flexible monthly plan for growing single-branch dental practices.',
+                    dark: false,
+                    cta: 'Select Monthly Plan',
+                    features: [
+                      'Up to 10 Doctors & 25 Staff Members',
+                      'Unlimited Appointments & Reminders',
+                      'Treatment Plans & Dental Charting',
+                      'GST Billing & Payment Tracking',
+                      'Standard Support (24h SLA)',
+                    ],
+                  },
+                  {
+                    id: 'PLAN-YEARLY',
+                    name: 'Yearly',
+                    badge: 'Save 20%',
+                    cycleLabel: '12 Months',
+                    price: billingCycle === 'annual' ? 19999 : 24999,
+                    unit: '/year',
+                    desc: 'Enterprise annual plan for dental hospitals and multi-city clinic chains.',
+                    dark: false,
+                    cta: 'Select Yearly Plan',
+                    features: [
+                      'Unlimited Doctors & Staff Members',
+                      'Discounted Sub-Branches (50% Off)',
+                      'Custom Role Permissions & Audit Logs',
+                      'Lab Orders & Automated Billing',
+                      'Dedicated Support & 4h SLA',
+                    ],
+                  },
+                ].map((plan) => {
+                  const isSelected = selectedPlanId === plan.id;
+                  return (
+                    <div
+                      key={plan.id}
+                      onClick={() => setSelectedPlanId(plan.id)}
+                      className={`flex flex-col justify-between rounded-2xl border-2 p-5 transition cursor-pointer ${
+                        plan.dark
+                          ? isSelected
+                            ? 'border-[#38BDF8] bg-[#0B1930] text-white'
+                            : 'border-[#0B1930] bg-[#0B1930] text-white'
+                          : isSelected
+                          ? 'border-[#063B7E] bg-blue-50/40 text-[#0B1930]'
+                          : 'border-slate-200 bg-white text-[#0B1930] hover:border-slate-300'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className={`text-base font-extrabold ${plan.dark ? 'text-white' : 'text-[#0B1930]'}`}>{plan.name}</h3>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                              plan.dark
+                                ? 'bg-white/15 text-sky-200'
+                                : 'bg-blue-50 text-[#0284C7] border border-blue-200'
+                            }`}
+                          >
+                            {plan.badge}
+                          </span>
+                        </div>
+                        <p className={`mt-0.5 text-[11px] ${plan.dark ? 'text-slate-300' : 'text-slate-500'}`}>
+                          {plan.cycleLabel}
+                        </p>
+                        <p className="mt-3 text-2xl font-extrabold">
+                          ₹{plan.price.toLocaleString('en-IN')}
+                          <span className={`text-xs font-medium ${plan.dark ? 'text-slate-300' : 'text-slate-500'}`}>
+                            {plan.unit}
+                          </span>
+                        </p>
+                        <p className={`mt-2 text-[11.5px] leading-relaxed ${plan.dark ? 'text-slate-300' : 'text-slate-600'}`}>
+                          {plan.desc}
+                        </p>
+                        <ul className="mt-4 space-y-2 text-[11.5px]">
+                          {plan.features.map((f) => (
+                            <li key={f} className="flex items-start gap-2">
+                              <Check className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${plan.dark ? 'text-sky-300' : 'text-emerald-600'}`} />
+                              <span className={plan.dark ? 'text-slate-200' : 'text-slate-600'}>{f}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedPlanId(plan.id);
+                          update('requestedPlanId', plan.id);
+                        }}
+                        className={`mt-5 w-full rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
+                          plan.dark
+                            ? 'bg-[#7DD3FC] text-[#0B1930] hover:bg-[#38BDF8]'
+                            : isSelected
+                            ? 'bg-[#063B7E] text-white'
+                            : 'bg-[#0B1930] text-white hover:bg-[#142B4A]'
+                        }`}
+                      >
+                        {isSelected ? `✓ ${plan.name} Selected` : plan.cta}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 4 — PERMISSIONS & SUMMARY (for non-Owner Staff) */}
+          {step === 4 && !isOwner && (
             <div className="space-y-5">
               <div>
                 <h2 className="text-lg font-bold text-[#0B1930]">Step 4 — Permissions Information</h2>
@@ -867,6 +1027,6 @@ export function SignUpPage() {
           )}
         </div>
       </div>
-    </AuthSplitShell>
+    </div>
   );
 }

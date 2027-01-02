@@ -1815,11 +1815,13 @@ export function PrescriptionsPage() {
             })()}
 
             {form.medicines.map((med, idx) => {
+              // Strictly show medicines from this clinic's PostgreSQL Inventory (no fake static catalog)
               const catalogOptions = Array.from(
-                new Set([
-                  ...DENTAL_MEDICINES_CATALOG,
-                  ...inventory.map((it) => getInventoryItemName(it)).filter(Boolean),
-                ])
+                new Set(
+                  (Array.isArray(inventory) ? inventory : [])
+                    .map((it) => getInventoryItemName(it))
+                    .filter(Boolean)
+                )
               );
               const q = String(med.name || '').trim().toLowerCase();
               const filteredOptions = q
@@ -1835,7 +1837,11 @@ export function PrescriptionsPage() {
                 >
                   <div className="relative sm:col-span-5">
                     <Input
-                      placeholder="Type to filter tablet (e.g. Amox, Zerodol)..."
+                      placeholder={
+                        catalogOptions.length > 0
+                          ? 'Type to select from Inventory...'
+                          : 'No medicines in Inventory yet'
+                      }
                       value={med.name || ''}
                       onChange={(e) => {
                         updateMedicineField(idx, 'name', e.target.value);

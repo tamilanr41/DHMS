@@ -8,6 +8,7 @@ import {
   Receipt,
   TrendingUp,
   Stethoscope,
+  FlaskConical,
   Package,
   ShieldCheck,
   CreditCard,
@@ -42,6 +43,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/patients', label: 'Patients', icon: Users, module: 'patients' },
       { to: '/prescriptions', label: 'Prescriptions', icon: FileText, module: 'prescriptions' },
+      { to: '/lab', label: 'Lab Orders', icon: FlaskConical, module: 'prescriptions' },
     ],
   },
   {

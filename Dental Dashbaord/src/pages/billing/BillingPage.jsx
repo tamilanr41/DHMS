@@ -131,6 +131,9 @@ export function BillingPage() {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [periodMode, setPeriodMode] = useState('all'); // 'all' | 'month' | 'year' | 'range'
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [localRxInvoices, setLocalRxInvoices] = useState(() => readStoredRxInvoices());
 
   const [formOpen, setFormOpen] = useState(false);
@@ -379,6 +382,16 @@ export function BillingPage() {
         if (!codeMatch && !idMatch) return false;
       }
       if (statusFilter && inv.status !== statusFilter) return false;
+      const d = String(inv.date || inv.invoiceDate || '');
+      const now = new Date();
+      const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const yearPrefix = String(now.getFullYear());
+      if (periodMode === 'month' && !d.startsWith(monthPrefix)) return false;
+      if (periodMode === 'year' && !d.startsWith(yearPrefix)) return false;
+      if (periodMode === 'range') {
+        if (fromDate && d < fromDate) return false;
+        if (toDate && d > toDate) return false;
+      }
       if (
         q &&
         !`${inv.id} ${inv.patientCode || ''} ${inv.patientName} ${inv.doctorName} ${inv.paymentMethod || ''}`
@@ -389,7 +402,7 @@ export function BillingPage() {
       }
       return true;
     });
-  }, [mergedInvoices, search, globalSearch, statusFilter, patientParam]);
+  }, [mergedInvoices, search, globalSearch, statusFilter, patientParam, periodMode, fromDate, toDate]);
 
   const handleExport = () => {
     exportToCSV(
@@ -475,6 +488,22 @@ export function BillingPage() {
           <option value="Pending">Pending</option>
           <option value="Cancelled">Cancelled</option>
         </Select>
+        <Select
+          containerClassName="w-[170px]"
+          value={periodMode}
+          onChange={(e) => setPeriodMode(e.target.value)}
+        >
+          <option value="all">All Time</option>
+          <option value="month">This Month</option>
+          <option value="year">This Year</option>
+          <option value="range">Custom Range</option>
+        </Select>
+        {periodMode === 'range' && (
+          <>
+            <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-36" />
+            <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-36" />
+          </>
+        )}
       </div>
 
       <div className="card-surface overflow-hidden">
@@ -484,6 +513,7 @@ export function BillingPage() {
               <tr className="border-b border-[#E7ECF2] bg-[#F7F9FC] text-[11px] font-semibold uppercase tracking-wide text-[#8492A6]">
                 <th className="px-5 py-3.5">Invoice ID</th>
                 <th className="px-4 py-3.5">Patient</th>
+                <th className="px-4 py-3.5">Charges / Source</th>
                 <th className="px-4 py-3.5">Invoice Date</th>
                 <th className="px-4 py-3.5">Total Amount</th>
                 <th className="px-4 py-3.5">Paid Amount</th>
@@ -517,6 +547,32 @@ export function BillingPage() {
                         )}
                       </p>
                       <p className="text-xs text-[#8492A6]">{inv.doctorName}</p>
+                    </td>
+                    <td className="px-4 py-3.5 max-w-[260px]">
+                      {(() => {
+                        const firstItem = (inv.items || [])[0];
+                        const srcType = firstItem?.type || inv.source || (inv.prescriptionId ? 'Medicine' : 'Service');
+                        const itemLabel = firstItem?.name || firstItem?.description || inv.notes || 'General Charge';
+                        const badgeCls =
+                          srcType === 'Lab'
+                            ? 'bg-purple-50 text-purple-700 border-purple-200'
+                            : srcType === 'Treatment'
+                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                            : srcType === 'Consultation'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-sky-50 text-sky-700 border-sky-200';
+                        return (
+                          <div className="space-y-0.5">
+                            <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${badgeCls}`}>
+                              {srcType}
+                            </span>
+                            <p className="truncate text-xs font-medium text-[#334155]" title={itemLabel}>
+                              {itemLabel}
+                              {(inv.items || []).length > 1 ? ` +${inv.items.length - 1} more` : ''}
+                            </p>
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3.5 text-[#5B6B82]">{formatDate(inv.date)}</td>
                     <td className="px-4 py-3.5 font-semibold text-[#0B1930]">

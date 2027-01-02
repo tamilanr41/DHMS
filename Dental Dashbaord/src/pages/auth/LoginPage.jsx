@@ -374,15 +374,12 @@ export function LoginPage() {
                 <input
                   type="email"
                   value={email}
-                  readOnly={isSetupMode && Boolean(setupEmailParam)}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     if (error) resetPasswordErrorToNormal();
                   }}
                   placeholder="name@yourclinic.in"
-                  className={`h-full w-full bg-transparent text-sm font-medium text-[#0B1930] placeholder:text-[#94A3B8] focus:outline-none ${
-                    isSetupMode && setupEmailParam ? 'cursor-not-allowed opacity-80' : ''
-                  }`}
+                  className="h-full w-full bg-transparent text-sm font-medium text-[#0B1930] placeholder:text-[#94A3B8] focus:outline-none"
                   autoComplete="email"
                 />
               </div>

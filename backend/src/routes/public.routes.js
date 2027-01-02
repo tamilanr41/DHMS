@@ -348,15 +348,13 @@ router.post('/clinic-request/:id/setup', requestLimiter, async (req, res, next) 
       }
 
       const dupUser = await client.query(
-        'SELECT id FROM users WHERE LOWER(email) = $1 LIMIT 1',
+        'SELECT id, clinic_id FROM users WHERE LOWER(email) = $1 LIMIT 1',
         [emailLower]
       );
-      if (dupUser.rows.length > 0) {
-        throw badRequest(`An account with email ${emailLower} already exists. Please use a different email.`);
+      if (dupUser.rows.length > 0 && dupUser.rows[0].clinic_id !== clinicId) {
+        throw badRequest(`An account with email ${emailLower} already exists in another clinic. Please use a different email.`);
       }
 
-      const userId = generateId('USR');
-      const staffId = generateId('STF');
       const passwordHash = await hashPassword(password);
       const roleNormalized = String(role || 'Doctor').trim().toLowerCase();
       const dbRole = roleNormalized === 'receptionist' ? 'receptionist' : roleNormalized === 'branch manager' ? 'doctor' : 'doctor';
@@ -367,35 +365,49 @@ router.post('/clinic-request/:id/setup', requestLimiter, async (req, res, next) 
       const specialty = d.doctorInfo?.specialization || 'General Dentistry';
       const assignedBranch = 'Main Branch';
 
-      await client.query(
-        `INSERT INTO users (
-           id, staff_id, clinic_id, first_name, last_name, name, role, is_clinic_admin,
-           email, password_hash, phone, qualification, doctor_type, specialty,
-           assigned_branch, branch_location, authorized_branches, gender, status, avatar_color
-         )
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'Active',$19)`,
-        [
-          userId,
-          staffId,
-          clinicId,
-          firstName,
-          lastName,
-          fullName,
-          dbRole,
-          isClinicAdmin,
-          emailLower,
-          passwordHash,
-          d.phone || d.contact || '',
-          d.doctorInfo?.regNumber || '',
-          dbRole === 'doctor' ? 'Consulting Doctor' : '',
-          specialty,
-          assignedBranch,
-          d.city || '',
-          JSON.stringify([assignedBranch]),
-          '',
-          '#063B7E',
-        ]
-      );
+      let userId;
+      if (dupUser.rows.length > 0 && dupUser.rows[0].clinic_id === clinicId) {
+        userId = dupUser.rows[0].id;
+        await client.query(
+          `UPDATE users
+           SET password_hash = $1, first_name = $2, last_name = $3, name = $4,
+               role = $5, is_clinic_admin = $6, status = 'Active', updated_at = NOW()
+           WHERE id = $7`,
+          [passwordHash, firstName, lastName, fullName, dbRole, isClinicAdmin, userId]
+        );
+      } else {
+        userId = generateId('USR');
+        const staffId = generateId('STF');
+        await client.query(
+          `INSERT INTO users (
+             id, staff_id, clinic_id, first_name, last_name, name, role, is_clinic_admin,
+             email, password_hash, phone, qualification, doctor_type, specialty,
+             assigned_branch, branch_location, authorized_branches, gender, status, avatar_color
+           )
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'Active',$19)`,
+          [
+            userId,
+            staffId,
+            clinicId,
+            firstName,
+            lastName,
+            fullName,
+            dbRole,
+            isClinicAdmin,
+            emailLower,
+            passwordHash,
+            d.phone || d.contact || '',
+            d.doctorInfo?.regNumber || '',
+            dbRole === 'doctor' ? 'Consulting Doctor' : '',
+            specialty,
+            assignedBranch,
+            d.city || '',
+            JSON.stringify([assignedBranch]),
+            '',
+            '#063B7E',
+          ]
+        );
+      }
 
       const updatedData = {
         ...d,

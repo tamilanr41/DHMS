@@ -78,40 +78,8 @@ export async function ensureBootstrapAccounts() {
       )
     `);
 
-    // 2. Primary clinic
-    await query(
-      `INSERT INTO clinics (id, name, tagline, phone, email, address, status, branches, meta)
-       VALUES ('CLN-001', 'ZhanX DentalCare', 'Multi-Specialty Dental Studio', '+91 98401 22440', 'care@smilecraftdental.in', 'Chennai, TN', 'Active', $1, '{}'::jsonb)
-       ON CONFLICT (id) DO NOTHING`,
-      [JSON.stringify([{ id: 'BR-01', name: 'Main Branch', location: 'Primary', phone: '+91 98401 22440' }])]
-    );
-
-    // 2. Default role permissions
-    await query(
-      `INSERT INTO role_permissions (clinic_id, role, permissions)
-       VALUES ('CLN-001', 'doctor', $1), ('CLN-001', 'receptionist', $2)
-       ON CONFLICT (clinic_id, role) DO NOTHING`,
-      [JSON.stringify(DEFAULT_DOCTOR_PERMS), JSON.stringify(DEFAULT_RECEPTIONIST_PERMS)]
-    );
-
-    // 3. Clinic Admin account (only if missing)
-    const clinicAdminCheck = await query(
-      `SELECT id FROM users WHERE LOWER(email) = 'aarav.sharma@smilecraft.in'`
-    );
-    if (clinicAdminCheck.rows.length === 0) {
-      const hash = await hashPassword('Password@123');
-      await query(
-        `INSERT INTO users (
-           id, staff_id, clinic_id, first_name, last_name, name, role, is_clinic_admin,
-           email, password_hash, phone, status, avatar_color, custom_permissions, notification_prefs
-         )
-         VALUES ('USR-101','DOC-2401','CLN-001','Aarav','Sharma','Dr. Aarav Sharma','doctor',TRUE,
-                 'aarav.sharma@smilecraft.in',$1,'+91 98450 11223','Active','#2563eb',$2,'{}'::jsonb)
-         ON CONFLICT (email) DO NOTHING`,
-        [hash, JSON.stringify(FULL_ADMIN_PERMS)]
-      );
-      console.log('[bootstrap] Created default Clinic Admin: aarav.sharma@smilecraft.in');
-    }
+    // 2. Keep clean fresh DB on restart (do not auto-seed demo clinic CLN-001 / Dr. Aarav Sharma)
+    // Only ensure Super Admin (MEM-001) and default SaaS plans exist.
 
     // 4. Super Admin account (only if missing; rename legacy default name to ZNS Solution)
     const superAdminCheck = await query(

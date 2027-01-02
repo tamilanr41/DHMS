@@ -387,7 +387,7 @@ export function LoginPage() {
 
             <div className="space-y-1">
               <label className="block text-xs font-bold text-[#1E293B]">
-                Password
+                {isSetupMode ? 'Create Password' : 'Password'}
               </label>
               <div
                 className={passwordBoxClass}
@@ -416,9 +416,9 @@ export function LoginPage() {
                     setPassword(e.target.value);
                     if (passwordError) resetPasswordErrorToNormal();
                   }}
-                  placeholder="Enter your password"
+                  placeholder={isSetupMode ? 'Create a password (min 8 chars)' : 'Enter your password'}
                   className="h-full w-full bg-transparent text-sm font-medium text-[#0B1930] placeholder:text-[#94A3B8] focus:outline-none"
-                  autoComplete="current-password"
+                  autoComplete={isSetupMode ? 'new-password' : 'current-password'}
                 />
                 {passwordError && <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />}
                 <button

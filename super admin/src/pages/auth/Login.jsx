@@ -31,8 +31,8 @@ export function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('superadmin@dentflow.in');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
@@ -240,10 +240,10 @@ export function Login() {
                   <input
                     id="admin-email"
                     type="email"
-                    autoComplete="email"
+                    autoComplete="off"
                     value={email}
                     onChange={(e) => { setEmail(e.target.value); setError(''); }}
-                    placeholder="superadmin@dentflow.in"
+                    placeholder="Enter admin email"
                     className="w-full flex-1 border-0 bg-transparent px-2.5 py-[13px] text-[14px] font-medium text-white placeholder-white/40 outline-none"
                   />
                 </div>
@@ -258,7 +258,7 @@ export function Login() {
                   <input
                     id="admin-password"
                     type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => { setPassword(e.target.value); setError(''); }}
                     placeholder="Enter your password"

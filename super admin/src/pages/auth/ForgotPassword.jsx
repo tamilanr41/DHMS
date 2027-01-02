@@ -90,7 +90,7 @@ export function ForgotPassword() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="superadmin@dentflow.in"
+              placeholder="Enter admin email"
               icon={Mail}
               required
             />

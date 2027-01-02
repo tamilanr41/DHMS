@@ -332,6 +332,11 @@ export function SignUpPage() {
         email: payload.email,
         doctorName,
         clinicName: payload.clinicName,
+        requestedPlanId: selectedPlanId,
+        requestedPlanName:
+          selectedPlanId === 'PLAN-TRIAL' ? `${trialCard.name} (${trialDays} Days)` : activePaid.name,
+        requestedPlanPrice: selectedPlanId === 'PLAN-TRIAL' ? 0 : activePaid.price,
+        paymentInfo: payload.paymentInfo || null,
       };
       setSubmittedReq(created);
       setStatusData(created);
@@ -964,6 +969,26 @@ export function SignUpPage() {
                     <span className="font-semibold text-slate-500">Email</span>
                     <span className="font-semibold text-[#0B1930]">
                       {statusData?.email || submittedReq.email || '-'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-b border-slate-200 py-3">
+                    <span className="font-semibold text-slate-500">Selected Plan</span>
+                    <span className="flex items-center gap-1.5 font-bold text-[#0B1930]">
+                      {statusData?.requestedPlanName ||
+                        submittedReq.requestedPlanName ||
+                        (submittedReq.requestedPlanId === 'PLAN-MONTHLY'
+                          ? 'Monthly'
+                          : submittedReq.requestedPlanId === 'PLAN-YEARLY'
+                          ? 'Yearly'
+                          : `Free Trial (${trialDays} Days)`)}
+                      {Number(statusData?.requestedPlanPrice ?? submittedReq.requestedPlanPrice ?? 0) > 0 && (
+                        <span className="text-slate-500 font-medium">
+                          · ₹{Number(statusData?.requestedPlanPrice ?? submittedReq.requestedPlanPrice).toLocaleString('en-IN')}
+                        </span>
+                      )}
+                      {(statusData?.paymentInfo || submittedReq.paymentInfo) && (
+                        <Badge variant="success">Paid</Badge>
+                      )}
                     </span>
                   </div>
                   <div className="flex items-center justify-between pt-3">

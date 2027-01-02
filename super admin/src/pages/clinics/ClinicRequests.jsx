@@ -455,6 +455,7 @@ export function ClinicRequests() {
             {Number(r.requestedPlanPrice || 0) === 0
               ? 'Free'
               : `₹${Number(r.requestedPlanPrice).toLocaleString('en-IN')}`}
+            {r.paymentInfo?.referenceId ? ' · Paid' : ''}
           </span>
         </div>
       ),

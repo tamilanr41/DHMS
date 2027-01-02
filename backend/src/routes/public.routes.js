@@ -254,6 +254,8 @@ router.post('/clinic-request', requestLimiter, async (req, res, next) => {
         email: data.email,
         status: 'Pending',
         submittedDate: today,
+        requestedPlanId: data.requestedPlanId,
+        paymentInfo: data.paymentInfo || null,
         accountSetupCompleted: false,
       },
     });
@@ -276,6 +278,9 @@ router.get('/clinic-request/:id/status', async (req, res, next) => {
     if (!row) throw notFoundErr(`No clinic request found for ID ${reqId}`);
 
     const d = row.data || {};
+    const requestedPlanId = d.requestedPlanId || 'PLAN-TRIAL';
+    const planRes = await query('SELECT id, name, price FROM saas_plans WHERE id = $1 LIMIT 1', [requestedPlanId]);
+    const matchedPlan = planRes.rows[0];
     res.json({
       ok: true,
       data: {
@@ -286,7 +291,10 @@ router.get('/clinic-request/:id/status', async (req, res, next) => {
         status: row.status || d.requestStatus || 'Pending',
         clinicId: d.clinicId || '',
         submittedDate: d.submittedDate || d.registrationDate || '',
-        requestedPlanId: d.requestedPlanId || 'PLAN-TRIAL',
+        requestedPlanId,
+        requestedPlanName: matchedPlan?.name || (requestedPlanId === 'PLAN-TRIAL' ? 'Free Trial' : requestedPlanId),
+        requestedPlanPrice: Number(matchedPlan?.price ?? d.paymentInfo?.amount ?? 0),
+        paymentInfo: d.paymentInfo || null,
         accountSetupCompleted: Boolean(d.accountSetupCompleted),
         accountEmail: d.accountEmail || '',
         accountRole: d.accountRole || '',

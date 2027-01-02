@@ -36,15 +36,16 @@ const FALLBACK_DB_PLANS = [
   {
     id: 'PLAN-TRIAL',
     name: 'Free Trial',
-    duration: '14 Days',
+    duration: 'Trial',
     billingCycle: 'Trial',
     price: 0,
     badge: 'Trial',
     popular: false,
     features: [
-      'Up to 100 patients & 2 staff logins',
-      'Appointments, Prescriptions & GST Billing',
-      '14-day full feature exploration',
+      'Patients, Appointments & Follow-Up Plans',
+      'Digital Prescriptions & Stylus Pad',
+      'Lab Orders & Auto-Calculated Billing',
+      'Inventory Management & Period Reports',
     ],
   },
   {
@@ -56,10 +57,10 @@ const FALLBACK_DB_PLANS = [
     badge: 'Flexible',
     popular: false,
     features: [
-      'Unlimited patients & appointments',
-      'Digital prescriptions & stylus pad',
-      'GST invoicing & WhatsApp share',
-      'Priority email & chat support',
+      'Patients, Appointments & Follow-Up Plans',
+      'Digital Prescriptions & Stylus Pad',
+      'Lab Orders & Auto-Calculated Billing',
+      'Inventory Management & Period Reports',
     ],
   },
   {
@@ -71,10 +72,10 @@ const FALLBACK_DB_PLANS = [
     badge: 'Most Popular',
     popular: true,
     features: [
-      'Everything in Monthly Plan',
-      'Multi-branch site swap & isolation',
-      'Doctor & receptionist role approvals',
-      'Save ₹2,995 compared to monthly',
+      'Patients, Appointments & Follow-Up Plans',
+      'Digital Prescriptions & Stylus Pad',
+      'Lab Orders & Auto-Calculated Billing',
+      'Multi-Branch Site Swap & Role Permissions',
     ],
   },
   {
@@ -86,10 +87,10 @@ const FALLBACK_DB_PLANS = [
     badge: 'Best Value',
     popular: false,
     features: [
-      'Everything in Half-Yearly Plan',
-      'Dedicated onboarding & priority SLA',
-      'Annual GST tax invoice for clinic',
-      'Save ₹10,989 compared to monthly',
+      'Patients, Appointments & Follow-Up Plans',
+      'Digital Prescriptions & Stylus Pad',
+      'Lab Orders & Auto-Calculated Billing',
+      'Multi-Branch Site Swap & Role Permissions',
     ],
   },
 ];
@@ -385,6 +386,7 @@ export function SubscriptionsPage() {
   const [targetBranch, setTargetBranch] = useState(null);
 
   const [plans, setPlans] = useState(FALLBACK_DB_PLANS);
+  const [trialDays, setTrialDays] = useState(30);
   const [plansLoading, setPlansLoading] = useState(true);
   const [billingToggle, setBillingToggle] = useState('monthly'); // 'monthly' | 'yearly'
   const [payingPlanId, setPayingPlanId] = useState(null);
@@ -404,6 +406,7 @@ export function SubscriptionsPage() {
       .catch(() => null)
       .then((plansRes) => {
         if (!active) return;
+        if (plansRes?.trialDays) setTrialDays(Number(plansRes.trialDays));
         if (plansRes?.ok && Array.isArray(plansRes.data) && plansRes.data.length > 0) {
           setPlans(plansRes.data.map(normalizePlan));
         }
@@ -742,7 +745,7 @@ export function SubscriptionsPage() {
                   <p className="text-xs text-[#8492A6]">Explore ZhanX DentalCare risk-free</p>
                   <p className="mt-5 text-[40px] font-extrabold tracking-tight text-[#0B1930]">
                     Free
-                    <span className="text-sm font-medium text-[#8492A6]"> / 14 days</span>
+                    <span className="text-sm font-medium text-[#8492A6]"> / {trialDays} days</span>
                   </p>
                   <ul className="mt-6 space-y-3 text-sm text-[#475569]">
                     {trialPlan.features.map((f) => (
@@ -756,7 +759,7 @@ export function SubscriptionsPage() {
                   </ul>
                 </div>
                 <Button variant="secondary" disabled className="w-full">
-                  {isTrialCurrent ? 'Current Free Trial' : '14-Day Free Trial'}
+                  {isTrialCurrent ? 'Current Free Trial' : `${trialDays}-Day Free Trial`}
                 </Button>
               </div>
 

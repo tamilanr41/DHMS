@@ -55,21 +55,25 @@ const clinicRequestSchema = z.object({
     .optional(),
 });
 
-// Public endpoint to list active SaaS subscription plans (read-only)
+// Public endpoint to list active SaaS subscription plans + Super Admin trialDays (read-only)
 router.get('/plans', async (_req, res, next) => {
   try {
-    const { rows } = await query(
-      "SELECT id, name, price, billing_cycle, status, data FROM saas_plans WHERE status = 'Active' ORDER BY price ASC"
-    );
+    const [plansRes, setRes] = await Promise.all([
+      query("SELECT id, name, price, billing_cycle, status, data FROM saas_plans WHERE status = 'Active' ORDER BY price ASC"),
+      query("SELECT value FROM platform_settings WHERE key = 'global' LIMIT 1"),
+    ]);
+    const trialDays = Number(setRes.rows[0]?.value?.trialDays || 30);
     res.json({
       ok: true,
-      data: rows.map((r) => ({
+      trialDays,
+      data: plansRes.rows.map((r) => ({
         id: r.id,
         name: r.name,
         price: Number(r.price || 0),
         billingCycle: r.billing_cycle,
         description: r.data?.description || '',
         features: Array.isArray(r.data?.features) ? r.data.features : [],
+        trialDays: r.id === 'PLAN-TRIAL' ? trialDays : undefined,
       })),
     });
   } catch (err) {

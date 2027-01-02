@@ -58,11 +58,24 @@ export function SignUpPage() {
   const initialCtx = initialDraft?.doctorContext || {};
 
   const [step, setStep] = useState(() => (isAddBranchMode ? 2 : 1));
-  const [billingCycle, setBillingCycle] = useState('annual'); // 'annual' | 'monthly'
+  const [billingCycle, setBillingCycle] = useState('monthly'); // 'monthly' | 'annual'
   const [selectedPlanId, setSelectedPlanId] = useState('PLAN-TRIAL');
   const [onboardingPayment, setOnboardingPayment] = useState(null);
   const [payingPlanId, setPayingPlanId] = useState(null);
+  const [livePlans, setLivePlans] = useState([]);
+  const [trialDays, setTrialDays] = useState(30);
   const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+    fetch(`${apiBase}/public/plans`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.trialDays) setTrialDays(Number(json.trialDays));
+        if (json?.ok && Array.isArray(json.data)) setLivePlans(json.data);
+      })
+      .catch(() => {});
+  }, []);
   const [submittedReq, setSubmittedReq] = useState(null);
 
   const [form, setForm] = useState({
@@ -740,214 +753,227 @@ export function SignUpPage() {
             </div>
           )}
 
-          {/* STEP 4 — SUBSCRIPTION (for Owners) / PERMISSIONS (for Staff) */}
-          {step === 4 && isOwner && (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* STEP 4 — SUBSCRIPTION (for Owners — 2 Clean Live DB-Synced Cards) */}
+          {step === 4 && isOwner && (() => {
+            const dbTrial = livePlans.find((p) => p.id === 'PLAN-TRIAL' || p.price === 0);
+            const dbMonthly = livePlans.find((p) => p.id === 'PLAN-MONTHLY');
+            const dbYearly = livePlans.find((p) => p.id === 'PLAN-YEARLY');
+
+            const realCoreFeatures = [
+              'Patient Registry & Dental Charting',
+              'Appointments & Dynamic Time Slots',
+              'Follow-Up Plans & Medical Records',
+              'Digital Prescriptions & Stylus Rx Pad',
+              'Lab Orders & Auto-Billing Sync',
+              'Inventory Management & GST Invoices',
+            ];
+
+            const trialCard = {
+              id: 'PLAN-TRIAL',
+              name: dbTrial?.name || 'Free Trial',
+              price: 0,
+              cycleLabel: `${trialDays} Days`,
+              desc: dbTrial?.description || `Try all core clinic features free for ${trialDays} days after Super Admin approval.`,
+              features: (dbTrial?.features?.length ? dbTrial.features : realCoreFeatures.slice(0, 5)),
+            };
+
+            const activePaid =
+              billingCycle === 'annual'
+                ? {
+                    id: 'PLAN-YEARLY',
+                    name: dbYearly?.name || 'Annual Plan',
+                    price: Number(dbYearly?.price ?? 24999),
+                    unit: '/year',
+                    cycleLabel: '12 Months',
+                    desc: dbYearly?.description || 'Full clinic access billed annually with multi-branch support.',
+                    features: (dbYearly?.features?.length ? dbYearly.features : [...realCoreFeatures, 'Multi-Branch Site Swap & Role Permissions']),
+                  }
+                : {
+                    id: 'PLAN-MONTHLY',
+                    name: dbMonthly?.name || 'Monthly Plan',
+                    price: Number(dbMonthly?.price ?? 2999),
+                    unit: '/month',
+                    cycleLabel: '1 Month',
+                    desc: dbMonthly?.description || 'Full clinic access billed monthly. Upgrade to Annual anytime.',
+                    features: (dbMonthly?.features?.length ? dbMonthly.features : realCoreFeatures),
+                  };
+
+            const isTrialSelected = selectedPlanId === 'PLAN-TRIAL';
+            const isPaidSelected = selectedPlanId === activePaid.id;
+            const isPaidVerified = onboardingPayment?.planId === activePaid.id;
+
+            return (
+              <div className="space-y-5">
                 <div>
                   <h2 className="text-lg font-bold text-[#0B1930]">Step 4 — Subscription</h2>
                   <p className="text-xs text-[#8492A6]">
-                    Start with Free Trial or choose a plan. Clicking any plan selects it for activation.
+                    Start with a {trialDays}-day Free Trial or choose Monthly / Annual billing.
                   </p>
                 </div>
-                <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100 p-1">
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle('annual')}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                      billingCycle === 'annual' ? 'bg-[#0B1930] text-white' : 'text-slate-600'
-                    }`}
-                  >
-                    Annual
-                    <span className="rounded-full bg-[#38BDF8]/25 px-1.5 py-0.5 text-[10px] font-bold text-[#7DD3FC]">
-                      Save 20%
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle('monthly')}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                      billingCycle === 'monthly' ? 'bg-[#0B1930] text-white' : 'text-slate-600'
-                    }`}
-                  >
-                    Monthly
-                  </button>
-                </div>
-              </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                {[
-                  {
-                    id: 'PLAN-TRIAL',
-                    name: 'Free Trial',
-                    badge: 'Priority #1',
-                    cycleLabel: '1 Month (30 Days)',
-                    price: 0,
-                    unit: billingCycle === 'annual' ? '/year' : '/month',
-                    desc: 'Full-featured 30-day onboarding trial for newly approved dental clinics.',
-                    dark: true,
-                    cta: 'Start Free Trial',
-                    features: [
-                      'Up to 3 Doctors & 10 Staff Members',
-                      'Appointment & Chair Scheduling',
-                      'Digital Patient Onboarding',
-                      'Basic Billing & GST Invoices',
-                      'Email Support',
-                    ],
-                  },
-                  {
-                    id: 'PLAN-MONTHLY',
-                    name: 'Monthly',
-                    badge: 'Popular',
-                    cycleLabel: '1 Month',
-                    price: billingCycle === 'annual' ? 2399 : 2999,
-                    unit: billingCycle === 'annual' ? '/month (billed yearly)' : '/month',
-                    desc: 'Flexible monthly plan for growing single-branch dental practices.',
-                    dark: false,
-                    cta: 'Select Monthly Plan',
-                    features: [
-                      'Up to 10 Doctors & 25 Staff Members',
-                      'Unlimited Appointments & Reminders',
-                      'Treatment Plans & Dental Charting',
-                      'GST Billing & Payment Tracking',
-                      'Standard Support (24h SLA)',
-                    ],
-                  },
-                  {
-                    id: 'PLAN-YEARLY',
-                    name: 'Yearly',
-                    badge: 'Save 20%',
-                    cycleLabel: '12 Months',
-                    price: billingCycle === 'annual' ? 19999 : 24999,
-                    unit: '/year',
-                    desc: 'Enterprise annual plan for dental hospitals and multi-city clinic chains.',
-                    dark: false,
-                    cta: 'Select Yearly Plan',
-                    features: [
-                      'Unlimited Doctors & Staff Members',
-                      'Discounted Sub-Branches (50% Off)',
-                      'Custom Role Permissions & Audit Logs',
-                      'Lab Orders & Automated Billing',
-                      'Dedicated Support & 4h SLA',
-                    ],
-                  },
-                ].map((plan) => {
-                  const isSelected = selectedPlanId === plan.id;
-                  return (
-                    <div
-                      key={plan.id}
-                      onClick={() => setSelectedPlanId(plan.id)}
-                      className={`flex flex-col justify-between rounded-2xl border-2 p-5 transition cursor-pointer ${
-                        plan.dark
-                          ? isSelected
-                            ? 'border-[#38BDF8] bg-[#0B1930] text-white'
-                            : 'border-[#0B1930] bg-[#0B1930] text-white'
-                          : isSelected
-                          ? 'border-[#063B7E] bg-blue-50/40 text-[#0B1930]'
-                          : 'border-slate-200 bg-white text-[#0B1930] hover:border-slate-300'
-                      }`}
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  {/* Card 1: Free Trial (Live trialDays from Super Admin) */}
+                  <div
+                    onClick={() => {
+                      setSelectedPlanId('PLAN-TRIAL');
+                      update('requestedPlanId', 'PLAN-TRIAL');
+                      setOnboardingPayment(null);
+                    }}
+                    className={`flex flex-col justify-between rounded-2xl border-2 p-6 text-white transition cursor-pointer ${
+                      isTrialSelected ? 'border-[#38BDF8] bg-[#0B1930]' : 'border-[#0B1930] bg-[#0B1930]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xl font-extrabold text-white">{trialCard.name}</h3>
+                        <span className="rounded-full bg-white/15 px-3 py-0.5 text-[10.5px] font-bold text-sky-200">
+                          {trialDays} Days Free
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-300">{trialCard.cycleLabel}</p>
+                      <p className="mt-4 text-3xl font-extrabold text-white">
+                        ₹0
+                        <span className="text-xs font-medium text-slate-300"> / {trialDays} days</span>
+                      </p>
+                      <p className="mt-2 text-xs leading-relaxed text-slate-300">{trialCard.desc}</p>
+                      <ul className="mt-5 space-y-2.5 text-xs">
+                        {trialCard.features.map((f) => (
+                          <li key={f} className="flex items-start gap-2">
+                            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" />
+                            <span className="text-slate-100">{f}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedPlanId('PLAN-TRIAL');
+                        update('requestedPlanId', 'PLAN-TRIAL');
+                        setOnboardingPayment(null);
+                      }}
+                      className="mt-6 w-full rounded-xl bg-[#7DD3FC] px-4 py-2.5 text-xs font-bold text-[#0B1930] hover:bg-[#38BDF8] transition cursor-pointer"
                     >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className={`text-base font-extrabold ${plan.dark ? 'text-white' : 'text-[#0B1930]'}`}>{plan.name}</h3>
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                              plan.dark
-                                ? 'bg-white/15 text-sky-200'
-                                : 'bg-blue-50 text-[#0284C7] border border-blue-200'
+                      {isTrialSelected ? '✓ Free Trial Selected' : 'Start Free Trial'}
+                    </button>
+                  </div>
+
+                  {/* Card 2: Paid Plan (Inside Monthly / Annual Switch) */}
+                  <div
+                    className={`flex flex-col justify-between rounded-2xl border-2 bg-white p-6 text-[#0B1930] transition ${
+                      isPaidSelected ? 'border-[#063B7E] bg-blue-50/20' : 'border-slate-200'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 p-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBillingCycle('monthly');
+                              setSelectedPlanId('PLAN-MONTHLY');
+                              update('requestedPlanId', 'PLAN-MONTHLY');
+                            }}
+                            className={`rounded-full px-4 py-1 text-xs font-bold transition cursor-pointer ${
+                              billingCycle === 'monthly' ? 'bg-[#063B7E] text-white' : 'text-slate-600'
                             }`}
                           >
-                            {plan.badge}
-                          </span>
+                            Monthly
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBillingCycle('annual');
+                              setSelectedPlanId('PLAN-YEARLY');
+                              update('requestedPlanId', 'PLAN-YEARLY');
+                            }}
+                            className={`rounded-full px-4 py-1 text-xs font-bold transition cursor-pointer ${
+                              billingCycle === 'annual' ? 'bg-[#063B7E] text-white' : 'text-slate-600'
+                            }`}
+                          >
+                            Annual
+                          </button>
                         </div>
-                        <p className={`mt-0.5 text-[11px] ${plan.dark ? 'text-slate-300' : 'text-slate-500'}`}>
-                          {plan.cycleLabel}
-                        </p>
-                        <p className="mt-3 text-2xl font-extrabold">
-                          ₹{plan.price.toLocaleString('en-IN')}
-                          <span className={`text-xs font-medium ${plan.dark ? 'text-slate-300' : 'text-slate-500'}`}>
-                            {plan.unit}
+                        {isPaidVerified && (
+                          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700">
+                            ✓ Paid
                           </span>
-                        </p>
-                        <p className={`mt-2 text-[11.5px] leading-relaxed ${plan.dark ? 'text-slate-300' : 'text-slate-600'}`}>
-                          {plan.desc}
-                        </p>
-                        <ul className="mt-4 space-y-2 text-[11.5px]">
-                          {plan.features.map((f) => (
-                            <li key={f} className="flex items-start gap-2">
-                              <Check className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${plan.dark ? 'text-sky-300' : 'text-emerald-600'}`} />
-                              <span className={plan.dark ? 'text-slate-200' : 'text-slate-600'}>{f}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={Boolean(payingPlanId)}
-                        onClick={async (e) => {
-                          e.stopPropagation();
-                          setSelectedPlanId(plan.id);
-                          update('requestedPlanId', plan.id);
-                          if (plan.id === 'PLAN-TRIAL') {
-                            setOnboardingPayment(null);
-                            return;
-                          }
-                          setPayingPlanId(plan.id);
-                          try {
-                            const txn = await openRazorpayPlanCheckout({
-                              planId: plan.id,
-                              clinicName: form.clinicName || 'New Dental Clinic',
-                              email: form.email || '',
-                              contact: form.phone || '',
-                              auth: false,
-                            });
-                            setOnboardingPayment({
-                              method: 'Razorpay',
-                              referenceId: txn?.razorpayPaymentId || txn?.id || 'Razorpay',
-                              invoiceNo: txn?.invoiceNo || txn?.id || '',
-                              amount: plan.price,
-                              planId: plan.id,
-                              planName: plan.name,
-                              status: 'Paid',
-                            });
-                            pushToast?.(`Payment verified for ${plan.name}! Click Submit Request to finish.`, 'success');
-                          } catch (err) {
-                            const msg = err?.message || 'Razorpay payment was not completed.';
-                            if (!/cancelled by user/i.test(msg)) {
-                              pushToast?.(msg, 'error');
-                            } else {
-                              pushToast?.('Payment cancelled. Complete payment to proceed with paid plan.', 'info');
-                            }
-                          } finally {
-                            setPayingPlanId(null);
-                          }
-                        }}
-                        className={`mt-5 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer disabled:opacity-60 ${
-                          plan.dark
-                            ? 'bg-[#7DD3FC] text-[#0B1930] hover:bg-[#38BDF8]'
-                            : isSelected && onboardingPayment?.planId === plan.id
-                            ? 'bg-emerald-600 text-white'
-                            : isSelected
-                            ? 'bg-[#063B7E] text-white'
-                            : 'bg-[#0B1930] text-white hover:bg-[#142B4A]'
-                        }`}
-                      >
-                        {payingPlanId === plan.id ? (
-                          <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Opening Razorpay...</>
-                        ) : plan.id === 'PLAN-TRIAL' ? (
-                          isSelected ? '✓ Free Trial Selected' : 'Start Free Trial'
-                        ) : onboardingPayment?.planId === plan.id ? (
-                          `✓ Paid (${onboardingPayment.referenceId.slice(0, 12)})`
-                        ) : (
-                          <><CreditCard className="h-3.5 w-3.5" /> Continue with Razorpay</>
                         )}
-                      </button>
+                      </div>
+
+                      <h3 className="mt-4 text-xl font-extrabold text-[#0B1930]">{activePaid.name}</h3>
+                      <p className="text-xs text-slate-500">{activePaid.cycleLabel} billing cycle</p>
+                      <p className="mt-4 text-3xl font-extrabold text-[#0B1930]">
+                        ₹{activePaid.price.toLocaleString('en-IN')}
+                        <span className="text-xs font-medium text-slate-500"> {activePaid.unit}</span>
+                      </p>
+                      <p className="mt-2 text-xs leading-relaxed text-slate-600">{activePaid.desc}</p>
+                      <ul className="mt-5 space-y-2.5 text-xs">
+                        {activePaid.features.map((f) => (
+                          <li key={f} className="flex items-start gap-2">
+                            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                            <span className="text-slate-700">{f}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                  );
-                })}
+
+                    <button
+                      type="button"
+                      disabled={Boolean(payingPlanId)}
+                      onClick={async () => {
+                        setSelectedPlanId(activePaid.id);
+                        update('requestedPlanId', activePaid.id);
+                        setPayingPlanId(activePaid.id);
+                        try {
+                          const txn = await openRazorpayPlanCheckout({
+                            planId: activePaid.id,
+                            clinicName: form.clinicName || 'New Dental Clinic',
+                            email: form.email || '',
+                            contact: form.phone || '',
+                            auth: false,
+                          });
+                          setOnboardingPayment({
+                            method: 'Razorpay',
+                            referenceId: txn?.razorpayPaymentId || txn?.id || 'Razorpay',
+                            invoiceNo: txn?.invoiceNo || txn?.id || '',
+                            amount: activePaid.price,
+                            planId: activePaid.id,
+                            planName: activePaid.name,
+                            status: 'Paid',
+                          });
+                          pushToast?.(`Payment verified for ${activePaid.name}! Click Submit Request to finish.`, 'success');
+                        } catch (err) {
+                          const msg = err?.message || 'Razorpay payment was not completed.';
+                          if (!/cancelled by user/i.test(msg)) {
+                            pushToast?.(msg, 'error');
+                          } else {
+                            pushToast?.('Payment cancelled. Complete payment to proceed.', 'info');
+                          }
+                        } finally {
+                          setPayingPlanId(null);
+                        }
+                      }}
+                      className={`mt-6 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer disabled:opacity-60 ${
+                        isPaidVerified
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-[#063B7E] text-white hover:bg-[#042D61]'
+                      }`}
+                    >
+                      {payingPlanId === activePaid.id ? (
+                        <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Opening Razorpay...</>
+                      ) : isPaidVerified ? (
+                        `✓ Paid (${onboardingPayment.referenceId.slice(0, 12)})`
+                      ) : (
+                        <><CreditCard className="h-3.5 w-3.5" /> Continue with Razorpay</>
+                      )}
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* STEP 4 — PERMISSIONS & SUMMARY (for non-Owner Staff) */}
           {step === 4 && !isOwner && (

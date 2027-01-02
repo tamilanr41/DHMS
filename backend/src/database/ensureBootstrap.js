@@ -81,23 +81,38 @@ export async function ensureBootstrapAccounts() {
     // 2. Keep clean fresh DB on restart (do not auto-seed demo clinic CLN-001 / Dr. Aarav Sharma)
     // Only ensure Super Admin (MEM-001) and default SaaS plans exist.
 
-    // 4. Super Admin account (only if missing; rename legacy default name to ZNS Solution)
-    const superAdminCheck = await query(
-      `SELECT id, name FROM admin_members WHERE LOWER(email) = 'superadmin@dentflow.in'`
+    // 4. Super Admin account (migrate legacy superadmin@dentflow.in -> znz@slution.com)
+    const targetEmail = 'znz@slution.com';
+    const targetCheck = await query(
+      `SELECT id, name FROM admin_members WHERE LOWER(email) = $1`,
+      [targetEmail]
     );
-    if (superAdminCheck.rows.length === 0) {
-      const hash = await hashPassword('admin123');
-      await query(
-        `INSERT INTO admin_members (id, name, email, password_hash, role, department, phone, status, permissions)
-         VALUES ('MEM-001','ZNS Solution','superadmin@dentflow.in',$1,'Super Admin','Platform Governance','+91 98400 00001','Active','{}'::jsonb)
-         ON CONFLICT (email) DO NOTHING`,
-        [hash]
+    if (targetCheck.rows.length === 0) {
+      const hash = await hashPassword('Admin@znz.com');
+      const legacyCheck = await query(
+        `SELECT id FROM admin_members WHERE LOWER(email) = 'superadmin@dentflow.in' OR id = 'MEM-001' LIMIT 1`
       );
-      console.log('[bootstrap] Created default Super Admin: superadmin@dentflow.in');
-    } else if (superAdminCheck.rows[0].name === 'Dr. Arvind Krishnan') {
+      if (legacyCheck.rows.length > 0) {
+        await query(
+          `UPDATE admin_members
+           SET email = $1, password_hash = $2, name = 'ZNS Solution', role = 'Super Admin', status = 'Active', updated_at = NOW()
+           WHERE id = $3`,
+          [targetEmail, hash, legacyCheck.rows[0].id]
+        );
+        console.log('[bootstrap] Migrated Super Admin credentials to znz@slution.com');
+      } else {
+        await query(
+          `INSERT INTO admin_members (id, name, email, password_hash, role, department, phone, status, permissions)
+           VALUES ('MEM-001','ZNS Solution',$1,$2,'Super Admin','Platform Governance','+91 98400 00001','Active','{}'::jsonb)
+           ON CONFLICT (email) DO NOTHING`,
+          [targetEmail, hash]
+        );
+        console.log('[bootstrap] Created default Super Admin: znz@slution.com');
+      }
+    } else if (targetCheck.rows[0].name === 'Dr. Arvind Krishnan') {
       await query(
         `UPDATE admin_members SET name = 'ZNS Solution', updated_at = NOW() WHERE id = $1`,
-        [superAdminCheck.rows[0].id]
+        [targetCheck.rows[0].id]
       );
       console.log('[bootstrap] Updated Super Admin name to ZNS Solution');
     }

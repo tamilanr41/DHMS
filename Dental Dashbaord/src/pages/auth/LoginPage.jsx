@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Eye,
   EyeOff,
@@ -30,9 +30,33 @@ const TRUST_BADGES = [
 export function LoginPage() {
   const { login, pushToast } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
+  const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
-  const [email, setEmail] = useState('');
+  const params = new URLSearchParams(location.search);
+  const setupRequestId = params.get('setupRequest') || location.state?.setupRequestId || '';
+  const setupEmailParam = params.get('email') || location.state?.email || '';
+  const setupNameParam = params.get('name') || location.state?.fullName || '';
+
+  const [isSetupMode, setIsSetupMode] = useState(Boolean(setupRequestId));
+  const [setupFullName, setSetupFullName] = useState(setupNameParam);
+  const [setupConfirmPwd, setSetupConfirmPwd] = useState('');
+  const [email, setEmail] = useState(setupEmailParam);
   const [password, setPassword] = useState('');
+
+  useEffect(() => {
+    const p = new URLSearchParams(location.search);
+    const reqId = p.get('setupRequest') || location.state?.setupRequestId || '';
+    const em = p.get('email') || location.state?.email || '';
+    const nm = p.get('name') || location.state?.fullName || '';
+    if (reqId) {
+      setIsSetupMode(true);
+      if (em) setEmail(em);
+      if (nm) setSetupFullName(nm);
+    } else if (em) {
+      setEmail(em);
+    }
+  }, [location.search, location.state]);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
@@ -69,6 +93,43 @@ export function LoginPage() {
 
     setLoading(true);
     try {
+      if (isSetupMode && setupRequestId) {
+        if (password.length < 8) {
+          setError('Password must be at least 8 characters.');
+          setPasswordError(true);
+          setLoading(false);
+          return;
+        }
+        if (password !== setupConfirmPwd) {
+          setError('Passwords do not match.');
+          setPasswordError(true);
+          setLoading(false);
+          return;
+        }
+        const setupRes = await fetch(
+          `${apiBase}/public/clinic-request/${encodeURIComponent(setupRequestId)}/setup`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fullName: (setupFullName || email.split('@')[0] || 'Clinic Doctor').trim(),
+              email: email.trim().toLowerCase(),
+              role: 'Doctor',
+              password,
+            }),
+          }
+        );
+        const setupJson = await setupRes.json();
+        if (!setupRes.ok || !setupJson?.ok) {
+          setError(setupJson?.error?.message || 'Unable to create password. Please try again.');
+          setPasswordError(true);
+          setLoading(false);
+          return;
+        }
+        pushToast?.('Password created! Signing you in...', 'success');
+        setIsSetupMode(false);
+      }
+
       const res = await login(email.trim(), password);
       if (res?.ok) {
         navigate('/dashboard');
@@ -280,15 +341,23 @@ export function LoginPage() {
               className="mb-3 h-16 w-auto max-w-[290px] object-contain sm:h-[72px]"
             />
             <h2 className="text-[30px] sm:text-[33px] font-extrabold tracking-[-0.03em] text-[#0B1930]">
-              Welcome back
+              {isSetupMode ? 'Create Password' : 'Welcome back'}
             </h2>
             <p className="mt-1 text-xs font-medium text-[#64748B]">
-              Sign in with your approved clinic or branch credentials.
+              {isSetupMode
+                ? `Approved (${setupRequestId})! Set your new password to sign in.`
+                : 'Sign in with your approved clinic or branch credentials.'}
             </p>
             <div className="mt-3 h-0.5 w-14 rounded-full bg-[#7DD3FC]" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
+            {isSetupMode && (
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Your clinic request is <b>Approved</b>. Create your login password below.</span>
+              </div>
+            )}
             {isPending && error && (
               <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0" />
@@ -305,12 +374,15 @@ export function LoginPage() {
                 <input
                   type="email"
                   value={email}
+                  readOnly={isSetupMode && Boolean(setupEmailParam)}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     if (error) resetPasswordErrorToNormal();
                   }}
                   placeholder="name@yourclinic.in"
-                  className="h-full w-full bg-transparent text-sm font-medium text-[#0B1930] placeholder:text-[#94A3B8] focus:outline-none"
+                  className={`h-full w-full bg-transparent text-sm font-medium text-[#0B1930] placeholder:text-[#94A3B8] focus:outline-none ${
+                    isSetupMode && setupEmailParam ? 'cursor-not-allowed opacity-80' : ''
+                  }`}
                   autoComplete="email"
                 />
               </div>
@@ -369,24 +441,48 @@ export function LoginPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-0.5">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#334155]">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded accent-[#063B7E]"
-                />
-                Keep me signed in
-              </label>
-              <button
-                type="button"
-                onClick={openForgotModal}
-                className="text-[11.5px] font-bold text-[#0284C7] hover:underline cursor-pointer"
-              >
-                Forgot Password?
-              </button>
-            </div>
+            {isSetupMode && (
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-[#1E293B]">
+                  Confirm New Password
+                </label>
+                <div className="flex h-11 items-center gap-3 rounded-xl border border-[#D8E1EC] bg-white px-3.5 transition-all hover:border-[#94A3B8] focus-within:border-[#063B7E] focus-within:ring-4 focus-within:ring-[#063B7E]/10">
+                  <Lock className="h-4 w-4 shrink-0 text-[#64748B]" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={setupConfirmPwd}
+                    onChange={(e) => {
+                      setSetupConfirmPwd(e.target.value);
+                      if (error) resetPasswordErrorToNormal();
+                    }}
+                    placeholder="Re-enter new password (min 8 chars)"
+                    className="h-full w-full bg-transparent text-sm font-medium text-[#0B1930] placeholder:text-[#94A3B8] focus:outline-none"
+                    autoComplete="new-password"
+                  />
+                </div>
+              </div>
+            )}
+
+            {!isSetupMode && (
+              <div className="flex items-center justify-between pt-0.5">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#334155]">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded accent-[#063B7E]"
+                  />
+                  Keep me signed in
+                </label>
+                <button
+                  type="button"
+                  onClick={openForgotModal}
+                  className="text-[11.5px] font-bold text-[#0284C7] hover:underline cursor-pointer"
+                >
+                  Forgot Password?
+                </button>
+              </div>
+            )}
 
             <Button
               type="submit"
@@ -396,7 +492,7 @@ export function LoginPage() {
               className="h-11 w-full !rounded-xl !border-0 !bg-[#063B7E] !text-sm !font-bold !text-white !shadow-none hover:!bg-[#042D61]"
             >
               <LogIn className="h-4 w-4" />
-              Sign in to Workspace
+              {isSetupMode ? 'Create Password & Sign In' : 'Sign in to Workspace'}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </form>

@@ -10,6 +10,33 @@ const router = express.Router();
 // Every route here requires a valid Clinic JWT
 router.use(requireClinicAuth);
 
+function stripSecrets(obj) {
+  if (!obj || typeof obj !== 'object') return {};
+  const copy = { ...obj };
+  delete copy.passwordHash;
+  delete copy.password_hash;
+  delete copy.password;
+  return copy;
+}
+
+async function assertPatientInClinic(clinicId, patientId) {
+  if (!patientId) return;
+  const { rows } = await query(
+    'SELECT id FROM patients WHERE id = $1 AND clinic_id = $2 LIMIT 1',
+    [patientId, clinicId]
+  );
+  if (!rows[0]) throw badRequest('Referenced patient does not belong to this clinic');
+}
+
+async function assertDoctorInClinic(clinicId, doctorId) {
+  if (!doctorId) return;
+  const { rows } = await query(
+    'SELECT id FROM users WHERE id = $1 AND clinic_id = $2 LIMIT 1',
+    [doctorId, clinicId]
+  );
+  if (!rows[0]) throw badRequest('Referenced doctor/staff member does not belong to this clinic');
+}
+
 function mapClinicRow(row) {
   const safeBranches = Array.isArray(row.branches) && row.branches.length > 0
     ? row.branches
@@ -79,6 +106,8 @@ router.get('/bootstrap', async (req, res, next) => {
       notifRes,
       auditRes,
       platformSetRes,
+      labRes,
+      tktRes,
     ] = await Promise.all([
       query('SELECT * FROM clinics WHERE id = $1', [clinicId]),
       query('SELECT * FROM users WHERE clinic_id = $1 ORDER BY created_at ASC', [clinicId]),
@@ -98,6 +127,8 @@ router.get('/bootstrap', async (req, res, next) => {
         [clinicId]
       ),
       query("SELECT value FROM platform_settings WHERE key = 'global'"),
+      query('SELECT * FROM lab_orders WHERE clinic_id = $1 ORDER BY created_at DESC', [clinicId]).catch(() => ({ rows: [] })),
+      query('SELECT * FROM support_tickets WHERE clinic_id = $1 ORDER BY updated_at DESC LIMIT 50', [clinicId]).catch(() => ({ rows: [] })),
     ]);
 
     const rolePermissions = {};
@@ -110,7 +141,7 @@ router.get('/bootstrap', async (req, res, next) => {
       data: {
         clinics: clinicRes.rows.map(mapClinicRow),
         staff: staffRes.rows.map(mapUserRow),
-        registrationRequests: regRes.rows.map((r) => ({ id: r.id, status: r.status, ...(r.data || {}) })),
+        registrationRequests: regRes.rows.map((r) => ({ id: r.id, status: r.status, ...stripSecrets(r.data || {}) })),
         rolePermissions,
         patients: patientsRes.rows.map((r) => ({ id: r.id, name: r.name, phone: r.phone, email: r.email, status: r.status, ...(r.data || {}) })),
         appointments: apptsRes.rows.map((r) => ({ id: r.id, patientId: r.patient_id, patientName: r.patient_name, doctorId: r.doctor_id, doctorName: r.doctor_name, date: r.date, time: r.time, status: r.status, type: r.type, ...(r.data || {}) })),
@@ -118,6 +149,26 @@ router.get('/bootstrap', async (req, res, next) => {
         prescriptions: rxRes.rows.map((r) => ({ id: r.id, patientId: r.patient_id, doctorId: r.doctor_id, date: r.date, ...(r.data || {}) })),
         invoices: invRes.rows.map((r) => ({ id: r.id, patientId: r.patient_id, total: r.total, paid: r.paid, balance: r.balance, status: r.status, date: r.date, ...(r.data || {}) })),
         inventory: stockRes.rows.map((r) => ({ id: r.id, name: r.name, category: r.category, quantity: r.quantity, minStock: r.min_stock, expiryDate: r.expiry_date, ...(r.data || {}) })),
+        labOrders: (labRes?.rows || []).map((r) => ({
+          id: r.id,
+          clinicId: r.clinic_id,
+          branchId: r.branch_id || 'BR-01',
+          branch: r.branch_name || 'Main Branch',
+          patientId: r.patient_id || '',
+          patientName: r.patient_name || '',
+          doctorId: r.doctor_id || '',
+          doctorName: r.doctor_name || '',
+          labWork: r.lab_work,
+          tooth: r.tooth || '',
+          labPartner: r.lab_partner || 'External Dental Lab',
+          orderDate: r.order_date || '',
+          expectedDate: r.expected_date || '',
+          cost: Number(r.cost || 0),
+          status: r.status || 'Requested',
+          notes: r.notes || '',
+          createdAt: r.created_at,
+        })),
+        supportTickets: (tktRes?.rows || []).map((r) => ({ id: r.id, status: r.status, ...(r.data || {}) })),
         subscription: (() => {
           const row = subRes.rows[0];
           const txns = (txnRes?.rows || []).map((t) => {
@@ -181,7 +232,7 @@ router.get('/patients', requireClinicPermission('patients', 'view'), async (req,
 router.post('/patients', requireClinicPermission('patients', 'add'), async (req, res, next) => {
   try {
     const body = req.body || {};
-    const id = body.id || generateId('PAT');
+    const id = generateId('PAT');
     const name = body.name || `${body.firstName || ''} ${body.lastName || ''}`.trim() || 'Unnamed Patient';
     await query(
       `INSERT INTO patients (id, clinic_id, name, phone, email, gender, age, blood_group, status, data)
@@ -233,7 +284,9 @@ router.get('/appointments', requireClinicPermission('appointments', 'view'), asy
 router.post('/appointments', requireClinicPermission('appointments', 'add'), async (req, res, next) => {
   try {
     const body = req.body || {};
-    const id = body.id || generateId('APT');
+    if (body.patientId) await assertPatientInClinic(req.clinicId, body.patientId);
+    if (body.doctorId) await assertDoctorInClinic(req.clinicId, body.doctorId);
+    const id = generateId('APT');
     await query(
       `INSERT INTO appointments (id, clinic_id, patient_id, patient_name, doctor_id, doctor_name, date, time, status, type, data)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
@@ -279,14 +332,48 @@ router.post('/dental-records', requireClinicPermission('patients', 'edit'), asyn
   try {
     const body = req.body || {};
     if (!body.patientId) throw badRequest('patientId is required');
-    const id = body.id || generateId('DREC');
+    await assertPatientInClinic(req.clinicId, body.patientId);
+
+    const existing = await query(
+      'SELECT id, data FROM dental_records WHERE clinic_id = $1 AND patient_id = $2 ORDER BY updated_at DESC LIMIT 1',
+      [req.clinicId, body.patientId]
+    );
+    if (existing.rows[0]) {
+      const id = existing.rows[0].id;
+      const merged = { ...(existing.rows[0].data || {}), ...body, id, patientId: body.patientId };
+      await query(
+        'UPDATE dental_records SET data = $1, updated_at = NOW() WHERE id = $2 AND clinic_id = $3',
+        [merged, id, req.clinicId]
+      );
+      return res.json({ ok: true, data: merged });
+    }
+
+    const id = generateId('DREC');
+    const record = { ...body, id, patientId: body.patientId };
     await query(
       `INSERT INTO dental_records (id, clinic_id, patient_id, data)
-       VALUES ($1,$2,$3,$4)
-       ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
-      [id, req.clinicId, body.patientId, { ...body, id }]
+       VALUES ($1,$2,$3,$4)`,
+      [id, req.clinicId, body.patientId, record]
     );
-    res.status(201).json({ ok: true, data: { ...body, id } });
+    res.status(201).json({ ok: true, data: record });
+  } catch (err) { next(err); }
+});
+
+router.put('/dental-records/:id', requireClinicPermission('patients', 'edit'), async (req, res, next) => {
+  try {
+    const existing = await query('SELECT * FROM dental_records WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
+    if (!existing.rows[0]) throw notFoundErr('Dental record not found');
+    const merged = { ...(existing.rows[0].data || {}), ...(req.body || {}), id: req.params.id, patientId: existing.rows[0].patient_id };
+    await query('UPDATE dental_records SET data=$1, updated_at=NOW() WHERE id=$2 AND clinic_id=$3', [merged, req.params.id, req.clinicId]);
+    res.json({ ok: true, data: merged });
+  } catch (err) { next(err); }
+});
+
+router.delete('/dental-records/:id', requireClinicPermission('patients', 'edit'), async (req, res, next) => {
+  try {
+    const r = await query('DELETE FROM dental_records WHERE id = $1 AND clinic_id = $2 RETURNING id', [req.params.id, req.clinicId]);
+    if (!r.rows[0]) throw notFoundErr('Dental record not found');
+    res.json({ ok: true });
   } catch (err) { next(err); }
 });
 
@@ -301,7 +388,9 @@ router.get('/prescriptions', requireClinicPermission('prescriptions', 'view'), a
 router.post('/prescriptions', requireClinicPermission('prescriptions', 'add'), async (req, res, next) => {
   try {
     const body = req.body || {};
-    const id = body.id || generateId('RX');
+    if (body.patientId) await assertPatientInClinic(req.clinicId, body.patientId);
+    if (body.doctorId) await assertDoctorInClinic(req.clinicId, body.doctorId);
+    const id = generateId('RX');
     await query(
       `INSERT INTO prescriptions (id, clinic_id, patient_id, doctor_id, date, data) VALUES ($1,$2,$3,$4,$5,$6)`,
       [id, req.clinicId, body.patientId || null, body.doctorId || req.user.id, body.date || '', { ...body, id }]
@@ -373,7 +462,8 @@ function computeServerInvoiceTotals(source, fallback = {}) {
 router.post('/invoices', requireClinicPermission('billing', 'add'), async (req, res, next) => {
   try {
     const body = req.body || {};
-    const id = body.id || generateId('INV');
+    if (body.patientId) await assertPatientInClinic(req.clinicId, body.patientId);
+    const id = generateId('INV');
     const { total, paid, balance, status } = computeServerInvoiceTotals(body);
     const record = { ...body, id, total, paid, balance, totalAmount: total, paidAmount: paid, status };
     await query(
@@ -436,6 +526,15 @@ router.post('/invoices/:id/payments', requireClinicPermission('billing', 'edit')
   } catch (err) { next(err); }
 });
 
+router.delete('/invoices/:id', requireClinicPermission('billing', 'cancel'), async (req, res, next) => {
+  try {
+    const r = await query('DELETE FROM invoices WHERE id = $1 AND clinic_id = $2 RETURNING id', [req.params.id, req.clinicId]);
+    if (!r.rows[0]) throw notFoundErr('Invoice not found');
+    await logAudit({ scope: 'clinic', clinicId: req.clinicId, actorId: req.user.id, actorName: req.user.name, module: 'Billing', action: `Deleted invoice ${req.params.id}` });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 // ---- INVENTORY ----
 router.get('/inventory', requireClinicPermission('inventory', 'view'), async (req, res, next) => {
   try {
@@ -447,7 +546,7 @@ router.get('/inventory', requireClinicPermission('inventory', 'view'), async (re
 router.post('/inventory', requireClinicPermission('inventory', 'add'), async (req, res, next) => {
   try {
     const body = req.body || {};
-    const id = body.id || generateId('PRD');
+    const id = generateId('PRD');
     await query(
       `INSERT INTO inventory_items (id, clinic_id, name, category, quantity, min_stock, expiry_date, data)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
@@ -803,8 +902,8 @@ router.delete('/branches/:branchId', async (req, res, next) => {
   }
 });
 
-// ---- LAB ORDERS (PostgreSQL-backed, strict clinic_id isolation) ----
-router.get('/lab-orders', async (req, res, next) => {
+// ---- LAB ORDERS (PostgreSQL-backed, strict clinic_id isolation + RBAC) ----
+router.get('/lab-orders', requireClinicPermission('patients', 'view'), async (req, res, next) => {
   try {
     const { rows } = await query(
       'SELECT * FROM lab_orders WHERE clinic_id = $1 ORDER BY created_at DESC',
@@ -835,10 +934,11 @@ router.get('/lab-orders', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.post('/lab-orders', async (req, res, next) => {
+router.post('/lab-orders', requireClinicPermission('patients', 'edit'), async (req, res, next) => {
   try {
     const b = req.body || {};
-    const id = b.id || `LAB-${Math.floor(1000 + Math.random() * 8999)}`;
+    if (b.patientId) await assertPatientInClinic(req.clinicId, b.patientId);
+    const id = generateId('LAB');
     const labWork = String(b.labWork || '').trim();
     if (!labWork) throw badRequest('Lab work / test name is required.');
     const cost = Math.max(0, Number(b.cost || 0));
@@ -883,7 +983,7 @@ router.post('/lab-orders', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.patch('/lab-orders/:id', async (req, res, next) => {
+router.patch('/lab-orders/:id', requireClinicPermission('patients', 'edit'), async (req, res, next) => {
   try {
     const existing = await query('SELECT * FROM lab_orders WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
     if (!existing.rows[0]) throw notFoundErr('Lab order not found');
@@ -899,7 +999,7 @@ router.patch('/lab-orders/:id', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.delete('/lab-orders/:id', async (req, res, next) => {
+router.delete('/lab-orders/:id', requireClinicPermission('patients', 'delete'), async (req, res, next) => {
   try {
     await query('DELETE FROM lab_orders WHERE id = $1 AND clinic_id = $2', [req.params.id, req.clinicId]);
     res.json({ ok: true });

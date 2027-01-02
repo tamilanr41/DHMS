@@ -171,36 +171,61 @@ router.post('/logout', async (req, res, next) => {
   }
 });
 
+const registerSchema = z.object({
+  email: z.string().trim().email('Valid email is required').max(160),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(200),
+  clinicId: z.string().trim().min(2).max(60).optional(),
+  role: z.enum(['doctor', 'receptionist', 'Doctor', 'Receptionist']).optional(),
+  firstName: z.string().trim().max(100).optional(),
+  lastName: z.string().trim().max(100).optional(),
+  name: z.string().trim().max(160).optional(),
+  phone: z.string().trim().max(30).optional(),
+  qualification: z.string().trim().max(160).optional(),
+  specialty: z.string().trim().max(120).optional(),
+  assignedBranch: z.string().trim().max(120).optional(),
+});
+
 router.post('/register', authLimiter, async (req, res, next) => {
   try {
-    const body = req.body || {};
-    const email = String(body.email || '').trim().toLowerCase();
-    if (!email || !body.password) throw badRequest('Email and password are required');
+    const parsed = registerSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      throw badRequest(parsed.error.issues[0]?.message || 'Invalid registration details');
+    }
+    const input = parsed.data;
+    const email = input.email.toLowerCase();
 
     const dup = await query('SELECT id FROM users WHERE LOWER(email) = $1', [email]);
     if (dup.rows.length > 0) throw conflict('An account with this email already exists');
 
-    const clinicId = body.clinicId || 'CLN-001';
+    const clinicId = input.clinicId || '';
+    if (!clinicId) throw badRequest('Valid Clinic ID is required');
+    const clinicCheck = await query('SELECT id FROM clinics WHERE id = $1 LIMIT 1', [clinicId]);
+    if (!clinicCheck.rows[0]) throw badRequest('Specified Clinic ID does not exist');
+
     const id = generateId('REG');
-    const role = String(body.role || 'doctor').toLowerCase() === 'receptionist' ? 'receptionist' : 'doctor';
-    const passwordHash = await hashPassword(body.password);
+    const role = String(input.role || 'doctor').toLowerCase() === 'receptionist' ? 'receptionist' : 'doctor';
+    const passwordHash = await hashPassword(input.password);
     const fullName =
-      body.name ||
+      input.name ||
       (role === 'doctor'
-        ? `Dr. ${body.firstName || ''} ${body.lastName || ''}`.trim()
-        : `${body.firstName || ''} ${body.lastName || ''}`.trim()) ||
+        ? `Dr. ${input.firstName || ''} ${input.lastName || ''}`.trim()
+        : `${input.firstName || ''} ${input.lastName || ''}`.trim()) ||
       email;
     const payload = {
-      ...body,
       id,
       clinicId,
       role,
+      firstName: input.firstName || '',
+      lastName: input.lastName || '',
       name: fullName,
       email,
+      phone: input.phone || '',
+      qualification: input.qualification || '',
+      specialty: input.specialty || '',
+      assignedBranch: input.assignedBranch || 'Main Branch',
       status: 'Pending Approval',
       passwordHash,
     };
-    delete payload.password;
 
     await query(
       `INSERT INTO registration_requests (id, clinic_id, status, data)

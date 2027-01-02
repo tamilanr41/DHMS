@@ -62,7 +62,8 @@ router.get('/plans', async (_req, res, next) => {
       query("SELECT id, name, price, billing_cycle, status, data FROM saas_plans WHERE status = 'Active' ORDER BY price ASC"),
       query("SELECT value FROM platform_settings WHERE key = 'global' LIMIT 1"),
     ]);
-    const trialDays = Number(setRes.rows[0]?.value?.trialDays || 30);
+    const val = setRes.rows[0]?.value || {};
+    const trialDays = Number(val.defaultTrialDays ?? val.trialDays ?? 30);
     res.json({
       ok: true,
       trialDays,
@@ -200,8 +201,12 @@ router.post('/clinic-request', requestLimiter, async (req, res, next) => {
       [id, data.clinicName, data]
     );
 
-    // If clinic paid during onboarding (PhonePe UPI QR), record real transaction for Super Admin immediately
-    if (data.paymentInfo && Number(data.paymentInfo.amount || 0) > 0) {
+    // If clinic paid via non-Razorpay method (e.g. PhonePe UPI QR), record transaction immediately.
+    // Skip for Razorpay because /api/v1/payments/razorpay/verify-onboarding already recorded it (prevents duplicates).
+    const isRazorpayAlreadyRecorded =
+      String(data.paymentInfo?.method || '').toLowerCase() === 'razorpay' &&
+      Boolean(data.paymentInfo?.referenceId);
+    if (data.paymentInfo && Number(data.paymentInfo.amount || 0) > 0 && !isRazorpayAlreadyRecorded) {
       const txnId = generateId('TXN');
       const paidAt = new Date().toISOString();
       const invNo = data.paymentInfo.invoiceNo || `INV-${new Date().getFullYear()}-${txnId.replace('TXN-', '')}`;

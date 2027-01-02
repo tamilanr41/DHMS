@@ -37,7 +37,11 @@ pool.on('error', (err) => {
   console.error('[db] idle client error:', err.message);
 });
 
-const DB_SCHEMA = process.env.DB_SCHEMA || (isRemoteUrl ? 'dentaflow' : 'public');
+const RAW_DB_SCHEMA = (process.env.DB_SCHEMA || (isRemoteUrl ? 'dentaflow' : 'public')).trim();
+if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(RAW_DB_SCHEMA)) {
+  throw new Error(`Invalid DB_SCHEMA identifier: "${RAW_DB_SCHEMA}"`);
+}
+const DB_SCHEMA = RAW_DB_SCHEMA;
 
 // Ensure dedicated schema exists & isolate tables cleanly on cloud DBs (never collides with legacy DHMS tables in public)
 if (DB_SCHEMA !== 'public') {

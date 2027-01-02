@@ -16,4 +16,4 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ORIGINS
-        value: "*"
+        value: "https://zhanxdhms.netlify.app"

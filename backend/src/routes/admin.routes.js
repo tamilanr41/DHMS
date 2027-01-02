@@ -400,7 +400,8 @@ router.post('/requests/:id/approve', requireAdminPermission('clinics.approve'), 
 
       const d = reqRow.data || {};
       const settingsRes = await client.query("SELECT value FROM platform_settings WHERE key='global'");
-      const trialDays = Number(settingsRes.rows[0]?.value?.defaultTrialDays || 30);
+      const setVal = settingsRes.rows[0]?.value || {};
+      const trialDays = Number(setVal.defaultTrialDays ?? setVal.trialDays ?? 30);
 
       const allClinicsRes = await client.query('SELECT id FROM clinics');
       const maxNum = allClinicsRes.rows.reduce((max, c) => {
@@ -409,21 +410,39 @@ router.post('/requests/:id/approve', requireAdminPermission('clinics.approve'), 
       }, 1000);
       const clinicId = `CLN-${maxNum + 1}`;
       const startDate = todayISO();
-      const expiryDate = addDaysISO(startDate, trialDays);
+
+      const chosenPlanId = d.requestedPlanId || 'PLAN-TRIAL';
+      const hasPaidOnboarding = Boolean(d.paymentInfo && Number(d.paymentInfo.amount || 0) > 0);
+      const planRes = await client.query('SELECT * FROM saas_plans WHERE id = $1', [chosenPlanId]);
+      const chosenPlan = planRes.rows[0];
+      const finalPlanId = chosenPlan?.id || 'PLAN-TRIAL';
+      const finalPlanName = chosenPlan?.name || (hasPaidOnboarding ? d.paymentInfo.planName || chosenPlanId : 'Free Trial');
+      const finalStatus = hasPaidOnboarding && finalPlanId !== 'PLAN-TRIAL' ? 'Active' : 'Free Trial';
+      const finalAmount = hasPaidOnboarding ? Number(d.paymentInfo.amount || chosenPlan?.price || 0) : 0;
+
+      const expiryDate =
+        finalPlanId === 'PLAN-YEARLY'
+          ? addMonthsISO(startDate, 12)
+          : finalPlanId === 'PLAN-HALF-YEARLY'
+          ? addMonthsISO(startDate, 6)
+          : finalPlanId === 'PLAN-MONTHLY'
+          ? addMonthsISO(startDate, 1)
+          : addDaysISO(startDate, trialDays);
+
       const verifiedDocs = (Array.isArray(d.documents) ? d.documents : []).map((doc) => ({ ...doc, status: 'Verified' }));
 
       const clinicMeta = {
         ...d,
         id: clinicId,
-        status: 'Free Trial',
+        status: finalStatus,
         registrationDate: startDate,
-        subscriptionPlanId: 'PLAN-TRIAL',
-        subscriptionPlanName: 'Free Trial',
+        subscriptionPlanId: finalPlanId,
+        subscriptionPlanName: finalPlanName,
         subscriptionStartDate: startDate,
         subscriptionExpiryDate: expiryDate,
         documents: verifiedDocs,
         activityHistory: [
-          { date: new Date().toISOString(), action: `Clinic approved (${clinicId}) and ${trialDays}-day free trial activated`, actor: req.admin.name },
+          { date: new Date().toISOString(), action: `Clinic approved (${clinicId}) — ${finalPlanName} (${startDate} to ${expiryDate})`, actor: req.admin.name },
         ],
       };
 
@@ -433,7 +452,7 @@ router.post('/requests/:id/approve', requireAdminPermission('clinics.approve'), 
 
       await client.query(
         `INSERT INTO clinics (id, name, owner_name, phone, email, address, city, state, gst, status, plan_id, branches, meta)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Free Trial','PLAN-TRIAL',$10,$11)`,
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
         [
           clinicId,
           reqRow.clinic_name,
@@ -444,19 +463,48 @@ router.post('/requests/:id/approve', requireAdminPermission('clinics.approve'), 
           d.city || '',
           d.state || '',
           d.gst || '',
+          finalStatus,
+          finalPlanId,
           branchesJson,
           clinicMeta,
         ]
       );
 
-      const chosenPlanId = d.requestedPlanId || 'PLAN-TRIAL';
-      const hasPaidOnboarding = Boolean(d.paymentInfo && Number(d.paymentInfo.amount || 0) > 0);
-      const planRes = await client.query('SELECT * FROM saas_plans WHERE id = $1', [chosenPlanId]);
-      const chosenPlan = planRes.rows[0];
-      const finalPlanId = chosenPlan?.id || 'PLAN-TRIAL';
-      const finalPlanName = chosenPlan?.name || (hasPaidOnboarding ? d.paymentInfo.planName || chosenPlanId : 'Free Trial');
-      const finalStatus = hasPaidOnboarding && finalPlanId !== 'PLAN-TRIAL' ? 'Active' : 'Free Trial';
-      const finalAmount = hasPaidOnboarding ? Number(d.paymentInfo.amount || chosenPlan?.price || 0) : 0;
+      // Seed default role permissions for the newly approved clinic
+      const defaultDoctorPerms = {
+        dashboard: { view: true },
+        appointments: { view: true, add: true, edit: true, delete: false, cancel: false },
+        patients: { view: true, add: true, edit: true, delete: false },
+        prescriptions: { view: true, add: true, edit: true },
+        billing: { view: true, add: false, edit: false, cancel: false, export: false },
+        revenue: { view: true, export: false },
+        doctors: { view: true, add: false, edit: false, delete: false },
+        inventory: { view: true, add: false, edit: false, delete: false },
+        reports: { view: true, export: false },
+        roles: { view: false, manage: false },
+        subscriptions: { view: false, manage: false },
+        settings: { view: true, edit: true },
+      };
+      const defaultReceptionistPerms = {
+        dashboard: { view: true },
+        appointments: { view: true, add: true, edit: true, delete: false, cancel: true },
+        patients: { view: true, add: true, edit: true, delete: false },
+        prescriptions: { view: true, add: false, edit: false },
+        billing: { view: true, add: true, edit: true, cancel: false, export: false },
+        revenue: { view: true, export: false },
+        doctors: { view: true, add: false, edit: false, delete: false },
+        inventory: { view: true, add: true, edit: true, delete: false },
+        reports: { view: false, export: false },
+        roles: { view: false, manage: false },
+        subscriptions: { view: false, manage: false },
+        settings: { view: true, edit: true },
+      };
+      await client.query(
+        `INSERT INTO role_permissions (clinic_id, role, permissions)
+         VALUES ($1, 'doctor', $2), ($1, 'receptionist', $3)
+         ON CONFLICT (clinic_id, role) DO NOTHING`,
+        [clinicId, JSON.stringify(defaultDoctorPerms), JSON.stringify(defaultReceptionistPerms)]
+      );
 
       const subId = generateId('SUB');
       const subData = {
@@ -477,12 +525,6 @@ router.post('/requests/:id/approve', requireAdminPermission('clinics.approve'), 
         `INSERT INTO saas_subscriptions (id, clinic_id, plan_id, status, start_date, end_date, data)
          VALUES ($1,$2,$3,$4,$5,$6,$7)`,
         [subId, clinicId, finalPlanId, finalStatus, startDate, expiryDate, subData]
-      );
-
-      // Update clinic plan & status to match chosen paid plan
-      await client.query(
-        'UPDATE clinics SET plan_id=$1, status=$2, updated_at=NOW() WHERE id=$3',
-        [finalPlanId, finalStatus, clinicId]
       );
 
       // Link any onboarding saas_transactions row(s) to the newly assigned clinic_id

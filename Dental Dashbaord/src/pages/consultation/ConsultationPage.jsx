@@ -107,6 +107,7 @@ export function ConsultationPage() {
   const [doctorNotes, setDoctorNotes] = useState(existing.doctorNotes || '');
   const [teeth, setTeeth] = useState(existing.teeth || {});
   const [treatmentPlans, setTreatmentPlans] = useState(existing.treatmentPlans || []);
+  const [selectedTooth, setSelectedTooth] = useState(null);
 
   useEffect(() => {
     const rec = dentalRecords[patient?.id] || {};
@@ -119,7 +120,6 @@ export function ConsultationPage() {
     setSelectedTooth(null);
   }, [patient?.id, dentalRecords]);
 
-  const [selectedTooth, setSelectedTooth] = useState(null);
   const [toothForm, setToothForm] = useState({ condition: 'Healthy', status: 'Planned', notes: '' });
 
   const [planOpen, setPlanOpen] = useState(false);

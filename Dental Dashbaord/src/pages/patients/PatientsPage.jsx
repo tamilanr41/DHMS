@@ -76,13 +76,6 @@ export function PatientsPage() {
     address: '',
   });
 
-  useEffect(() => {
-    if (searchParams.get('new') === '1' && can('patients', 'add')) {
-      openAdd();
-      setSearchParams({});
-    }
-  }, [searchParams]);
-
   const openAdd = () => {
     setEditing(null);
     setForm({
@@ -100,6 +93,13 @@ export function PatientsPage() {
     setError('');
     setModalOpen(true);
   };
+
+  useEffect(() => {
+    if (searchParams.get('new') === '1' && can('patients', 'add')) {
+      openAdd();
+      setSearchParams({});
+    }
+  }, [searchParams]);
 
   const openEdit = (p) => {
     const resolvedName = getPatientName(p);

@@ -11,8 +11,11 @@ import {
   Upload,
   FileText,
   X,
+  CreditCard,
+  Loader2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { openRazorpayPlanCheckout } from '../../utils/razorpay';
 import { Button, Input, Select, Badge } from '../../components/ui';
 import { formatDate, todayISO } from '../../utils/formatters';
 import { AuthSplitShell } from '../../components/auth/AuthSplitShell';
@@ -57,6 +60,8 @@ export function SignUpPage() {
   const [step, setStep] = useState(() => (isAddBranchMode ? 2 : 1));
   const [billingCycle, setBillingCycle] = useState('annual'); // 'annual' | 'monthly'
   const [selectedPlanId, setSelectedPlanId] = useState('PLAN-TRIAL');
+  const [onboardingPayment, setOnboardingPayment] = useState(null);
+  const [payingPlanId, setPayingPlanId] = useState(null);
   const [errors, setErrors] = useState({});
   const [submittedReq, setSubmittedReq] = useState(null);
 
@@ -878,20 +883,64 @@ export function SignUpPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={(e) => {
+                        disabled={Boolean(payingPlanId)}
+                        onClick={async (e) => {
                           e.stopPropagation();
                           setSelectedPlanId(plan.id);
                           update('requestedPlanId', plan.id);
+                          if (plan.id === 'PLAN-TRIAL') {
+                            setOnboardingPayment(null);
+                            return;
+                          }
+                          setPayingPlanId(plan.id);
+                          try {
+                            const txn = await openRazorpayPlanCheckout({
+                              planId: plan.id,
+                              clinicName: form.clinicName || 'New Dental Clinic',
+                              email: form.email || '',
+                              contact: form.phone || '',
+                              auth: false,
+                            });
+                            setOnboardingPayment({
+                              method: 'Razorpay',
+                              referenceId: txn?.razorpayPaymentId || txn?.id || 'Razorpay',
+                              invoiceNo: txn?.invoiceNo || txn?.id || '',
+                              amount: plan.price,
+                              planId: plan.id,
+                              planName: plan.name,
+                              status: 'Paid',
+                            });
+                            pushToast?.(`Payment verified for ${plan.name}! Click Submit Request to finish.`, 'success');
+                          } catch (err) {
+                            const msg = err?.message || 'Razorpay payment was not completed.';
+                            if (!/cancelled by user/i.test(msg)) {
+                              pushToast?.(msg, 'error');
+                            } else {
+                              pushToast?.('Payment cancelled. Complete payment to proceed with paid plan.', 'info');
+                            }
+                          } finally {
+                            setPayingPlanId(null);
+                          }
                         }}
-                        className={`mt-5 w-full rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
+                        className={`mt-5 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer disabled:opacity-60 ${
                           plan.dark
                             ? 'bg-[#7DD3FC] text-[#0B1930] hover:bg-[#38BDF8]'
+                            : isSelected && onboardingPayment?.planId === plan.id
+                            ? 'bg-emerald-600 text-white'
                             : isSelected
                             ? 'bg-[#063B7E] text-white'
                             : 'bg-[#0B1930] text-white hover:bg-[#142B4A]'
                         }`}
                       >
-                        {isSelected ? `✓ ${plan.name} Selected` : plan.cta}
+                        {payingPlanId === plan.id ? (
+                          <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Opening Razorpay...</>
+                        ) : plan.id === 'PLAN-TRIAL' ? (
+                          isSelected ? '✓ Free Trial Selected' : 'Start Free Trial'
+                        ) : onboardingPayment?.planId === plan.id ? (
+                          `✓ Paid (${onboardingPayment.referenceId.slice(0, 12)})`
+                        ) : (
+                          <><CreditCard className="h-3.5 w-3.5" /> Continue with Razorpay</>
+                        )}
                       </button>
                     </div>
                   );
@@ -1018,8 +1067,16 @@ export function SignUpPage() {
                 <Button type="button" variant="primary" onClick={handleNext}>
                   Continue <ArrowRight className="h-4 w-4" />
                 </Button>
+              ) : isOwner && selectedPlanId !== 'PLAN-TRIAL' && onboardingPayment?.planId !== selectedPlanId ? (
+                <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2">
+                  Complete Razorpay payment above to submit your request.
+                </span>
               ) : (
-                <Button type="button" variant="primary" onClick={handleSubmit}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => handleSubmit(onboardingPayment ? { paymentInfo: onboardingPayment } : undefined)}
+                >
                   Submit Request
                 </Button>
               )}

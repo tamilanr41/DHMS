@@ -416,7 +416,7 @@ export function LoginPage() {
                     setPassword(e.target.value);
                     if (passwordError) resetPasswordErrorToNormal();
                   }}
-                  placeholder={isSetupMode ? 'Create a password (min 8 chars)' : 'Enter your password'}
+                  placeholder={isSetupMode ? 'Enter new password (min 8 chars)' : 'Enter your password'}
                   className="h-full w-full bg-transparent text-sm font-medium text-[#0B1930] placeholder:text-[#94A3B8] focus:outline-none"
                   autoComplete={isSetupMode ? 'new-password' : 'current-password'}
                 />
@@ -441,7 +441,7 @@ export function LoginPage() {
             {isSetupMode && (
               <div className="space-y-1">
                 <label className="block text-xs font-bold text-[#1E293B]">
-                  Confirm New Password
+                  Confirm Password
                 </label>
                 <div className="flex h-11 items-center gap-3 rounded-xl border border-[#D8E1EC] bg-white px-3.5 transition-all hover:border-[#94A3B8] focus-within:border-[#063B7E] focus-within:ring-4 focus-within:ring-[#063B7E]/10">
                   <Lock className="h-4 w-4 shrink-0 text-[#64748B]" />

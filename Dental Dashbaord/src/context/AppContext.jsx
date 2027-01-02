@@ -541,7 +541,7 @@ export function AppProvider({ children }) {
         doctorType: isDoc ? formData.doctorType : '',
         qualification: isDoc ? formData.qualification : '',
         clinicId: formData.clinicId,
-        hospitalName: formData.hospitalName || currentClinic.name,
+        hospitalName: formData.hospitalName || currentClinic?.name || formData.clinicName || 'New Dental Clinic',
         assignedBranch: formData.assignedBranch || 'Indiranagar Main',
         branchLocation: formData.branchLocation || 'Bengaluru East',
         parentClinicId: formData.parentClinicId || formData.clinicId,
@@ -659,7 +659,7 @@ export function AppProvider({ children }) {
         parentClinicId: req.parentClinicId,
         authorizedBranches:
           req.doctorType === 'Consulting Doctor'
-            ? currentClinic.branches.map((b) => b.name)
+            ? (Array.isArray(currentClinic?.branches) ? currentClinic.branches.map((b) => b.name) : ['Main Branch'])
             : [req.assignedBranch],
         phone: req.phone,
         email: req.email,
@@ -874,7 +874,7 @@ export function AppProvider({ children }) {
         age: Number(data.age) || 0,
         gender: cleanText(data.gender) || 'Other',
         bloodGroup: cleanText(data.bloodGroup) || 'O+',
-        clinicId: currentClinic.id,
+        clinicId: currentClinic?.id || 'CLN-001',
         branchId: data.branchId || targetWriteBranch.id,
         branch: cleanText(data.branch) || targetWriteBranch.name,
         totalVisits: 0,
@@ -965,7 +965,7 @@ export function AppProvider({ children }) {
         contact: cleanText(patient?.phone || data.contact),
         doctorId: data.doctorId,
         doctorName: cleanText(doctor?.name || data.doctorName) || 'Doctor',
-        clinicId: currentClinic.id,
+        clinicId: currentClinic?.id || 'CLN-001',
         branchId: data.branchId || patient?.branchId || targetWriteBranch.id,
         branch: cleanText(data.branch || patient?.branch) || targetWriteBranch.name,
         date: data.date,
@@ -1105,7 +1105,7 @@ export function AppProvider({ children }) {
         doctorId: doctor?.id,
         doctorName: doctor?.name,
         appointmentId: data.appointmentId || '',
-        clinicId: currentClinic.id,
+        clinicId: currentClinic?.id || 'CLN-001',
         branchId: data.branchId || patient?.branchId || targetWriteBranch.id,
         branch: cleanText(data.branch || patient?.branch) || targetWriteBranch.name,
         date: data.date || todayISO(),
@@ -1227,7 +1227,7 @@ export function AppProvider({ children }) {
         email: cleanText(patient?.email || data.email),
         doctorId: data.doctorId || currentUser?.id,
         doctorName: doctor?.name || currentUser?.name,
-        clinicId: currentClinic.id,
+        clinicId: currentClinic?.id || 'CLN-001',
         branchId: data.branchId || patient?.branchId || targetWriteBranch.id,
         branch: cleanText(data.branch || patient?.branch) || targetWriteBranch.name,
         date: data.date || todayISO(),
@@ -1369,7 +1369,7 @@ export function AppProvider({ children }) {
         price: Number(data.price) || 0,
         stock: Number(data.stock) || 0,
         lowStockThreshold: Number(data.lowStockThreshold) || 12,
-        clinicId: currentClinic.id,
+        clinicId: currentClinic?.id || 'CLN-001',
         branchId: data.branchId || targetWriteBranch.id,
         branch: cleanText(data.branch) || targetWriteBranch.name,
       };

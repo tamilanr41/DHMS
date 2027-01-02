@@ -1,4 +1,4 @@
-import { createContext, useCallback, useMemo, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useMemo, useContext, useEffect, useRef, useState } from 'react';
 import { adminApi, getAdminTokens } from '../services/api';
 import { NotificationContext } from './NotificationContext';
 import { AuthContext } from './AuthContext';
@@ -41,11 +41,13 @@ export function AppDataProvider({ children }) {
   });
   const [systemHealth, setSystemHealth] = useState(null);
   const [loading, setLoading] = useState(false);
+  const inFlightRef = useRef(false);
 
-  const refreshData = useCallback(async () => {
+  const refreshData = useCallback(async ({ silent = false } = {}) => {
     const { accessToken } = getAdminTokens();
-    if (!accessToken) return;
-    setLoading(true);
+    if (!accessToken || inFlightRef.current) return;
+    inFlightRef.current = true;
+    if (!silent) setLoading(true);
     try {
       const res = await adminApi.bootstrap();
       const d = res?.data;
@@ -69,9 +71,12 @@ export function AppDataProvider({ children }) {
         setSystemHealth(d.systemHealth);
       }
     } catch (err) {
-      notif?.showToast(err.message || 'Failed to load live platform data.', 'error');
+      if (!silent) {
+        notif?.showToast(err.message || 'Failed to load live platform data.', 'error');
+      }
     } finally {
-      setLoading(false);
+      inFlightRef.current = false;
+      if (!silent) setLoading(false);
     }
   }, [notif]);
 
@@ -98,6 +103,24 @@ export function AppDataProvider({ children }) {
         totalClinicRevenue: 0,
       });
     }
+  }, [isAuthenticated, refreshData]);
+
+  // Always auto-refresh live Super Admin data every 10s + on tab focus/visibility
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const poll = () => {
+      if (document.visibilityState === 'visible') {
+        refreshData({ silent: true });
+      }
+    };
+    const intervalId = setInterval(poll, 10000);
+    window.addEventListener('focus', poll);
+    document.addEventListener('visibilitychange', poll);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener('focus', poll);
+      document.removeEventListener('visibilitychange', poll);
+    };
   }, [isAuthenticated, refreshData]);
 
   // ---- Clinic Requests & Document Verification ----

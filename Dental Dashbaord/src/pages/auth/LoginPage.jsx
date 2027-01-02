@@ -322,7 +322,7 @@ export function LoginPage() {
       </div>
 
       {/* RIGHT PURE WHITE INTERACTIVE LOGIN FORM (~40%, shifted slightly left) */}
-      <div className="relative flex h-full w-full flex-col justify-between bg-white px-8 py-5 sm:px-12 lg:w-[40%] lg:pl-4 lg:pr-14 xl:pl-6 xl:pr-20 lg:py-6">
+      <div className="relative flex h-full w-full flex-col justify-between overflow-y-auto bg-white px-8 py-4 sm:px-12 lg:w-[40%] lg:pl-4 lg:pr-14 xl:pl-6 xl:pr-20 lg:py-5">
         {/* Top-right Encrypted Sign-In pill */}
         <div className="flex items-center justify-end">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-[#ECFDF5] px-3.5 py-1 text-[11px] font-bold text-[#047857]">
@@ -494,28 +494,32 @@ export function LoginPage() {
             </Button>
           </form>
 
-          {/* "or" divider */}
-          <div className="my-4 flex items-center gap-3">
-            <div className="h-px flex-1 bg-slate-200" />
-            <span className="text-[11px] font-semibold text-slate-400">or</span>
-            <div className="h-px flex-1 bg-slate-200" />
-          </div>
+          {!isSetupMode && (
+            <>
+              {/* "or" divider */}
+              <div className="my-4 flex items-center gap-3">
+                <div className="h-px flex-1 bg-slate-200" />
+                <span className="text-[11px] font-semibold text-slate-400">or</span>
+                <div className="h-px flex-1 bg-slate-200" />
+              </div>
 
-          {/* Single New Clinic Registration Card */}
-          <Link
-            to="/signup?flow=role"
-            state={{ flow: 'role', step: 1 }}
-            className="group flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 transition-colors hover:border-[#063B7E]/40 hover:bg-[#F0F7FF]"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#063B7E]">
-              <Building2 className="h-4 w-4" />
-            </span>
-            <div className="leading-tight text-left">
-              <span className="block text-xs font-bold text-[#0B1930]">New Clinic?</span>
-              <span className="block text-[10.5px] text-[#64748B]">Register clinic &amp; choose plan</span>
-            </div>
-            <ArrowRight className="ml-auto h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-[#063B7E]" />
-          </Link>
+              {/* Single New Clinic Registration Card */}
+              <Link
+                to="/signup?flow=role"
+                state={{ flow: 'role', step: 1 }}
+                className="group flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 transition-colors hover:border-[#063B7E]/40 hover:bg-[#F0F7FF]"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#063B7E]">
+                  <Building2 className="h-4 w-4" />
+                </span>
+                <div className="leading-tight text-left">
+                  <span className="block text-xs font-bold text-[#0B1930]">New Clinic?</span>
+                  <span className="block text-[10.5px] text-[#64748B]">Register clinic &amp; choose plan</span>
+                </div>
+                <ArrowRight className="ml-auto h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-[#063B7E]" />
+              </Link>
+            </>
+          )}
         </div>
 
         <p className="text-center text-[11px] font-medium text-[#64748B]">
